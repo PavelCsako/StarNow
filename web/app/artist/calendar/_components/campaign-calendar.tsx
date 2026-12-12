@@ -204,7 +204,7 @@ export function CampaignCalendar() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-heading">Calendarul campaniei</h1>
+          <h1 className="font-heading">Calendarul „{campaign.song_title}”</h1>
           <p className="text-sm text-muted-foreground">
             {formatDate(initialDate, false)} – {formatDate(addDays(campaign.release_date, campaign.days_after))} · lansare {formatDate(campaign.release_date)}
           </p>

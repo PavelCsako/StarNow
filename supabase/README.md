@@ -16,8 +16,8 @@
 | Fișier | Ce face | Când îl rulezi |
 |---|---|---|
 | `schema.sql` | Tabelele, accesul pentru demo, Realtime, bucket-urile `raw`, `clips` și `kits` | O dată (se poate rula din nou fără probleme) |
-| `seed.sql` | Datele demo: INNA (Global Records), campania „Flashbacks”, 47 de fan page-uri (cu capcanele pentru Fan Radar), ferestrele de postare, statistici fictive. Piesa și clipul se încarcă din aplicație, clipurile le face worker-ul | La început, apoi oricând vrei să o iei de la zero |
-| `flashbacks.sql` | O singură dată, pe baza de date folosită acum: șterge campania „Neon pe asfalt” cu clipurile ei și face campania demo „Flashbacks” | O dată |
+| `seed.sql` | Datele demo: INNA (Global Records), campania „Flashbacks”, 47 de fan page-uri (cu capcanele pentru Fan Radar), clipuri, calendar, statistici | La început, apoi oricând vrei să o iei de la zero |
+| `flashbacks.sql` | O singură dată, pe baza de date folosită acum: campania demo devine „Flashbacks” și își păstrează clipurile și calendarul, campania de test „Flashbacks…” se unește cu ea, iar „Neon pe asfalt” dispare | O dată |
 | `reset_demo.sql` | Șterge ce s-a creat în timpul demo-ului (aplicări din QR, drop-uri noi, statistici live) | Înainte de fiecare repetiție și înainte de demo |
 
 ## Reguli

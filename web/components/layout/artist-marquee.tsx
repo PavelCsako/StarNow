@@ -4,16 +4,17 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
-// Colajul de pe prima pagină: pozele artiștilor Global Records, pe două rânduri care curg continuu de la dreapta
-// la stânga (rândul de jos puțin mai încet), ca pe globalrecords.com. Pozele și numele vin din roster-ul sincronizat
-// de pe site-ul label-ului (tabela artists); le afișăm, nu le copiem. Pe hover, rândul se oprește.
+// Colajul de pe prima pagină: pozele artiștilor Global Records pe două benzi care curg continuu de la dreapta
+// la stânga (cea de jos puțin mai încet), ca pe globalrecords.com. Ce primește ca `children` (titlul și zonele)
+// stă între cele două benzi. Pozele și numele vin din roster-ul sincronizat de pe site-ul label-ului (tabela artists);
+// le afișăm, nu le copiem. Înălțimea pozelor ține de înălțimea ecranului, ca pagina să încapă fără scroll.
 
 type Face = { id: string; name: string; image_url: string };
 
-// Lățimi diferite, ca rândul să arate a colaj, nu a grilă.
-const WIDTHS = ["w-36 sm:w-44", "w-48 sm:w-60", "w-40 sm:w-48", "w-44 sm:w-52"] as const;
+// Proporții diferite, ca banda să arate a colaj, nu a grilă.
+const SHAPES = ["aspect-[4/5]", "aspect-[21/20]", "aspect-[9/10]", "aspect-[5/6]"] as const;
 
-export function ArtistMarquee() {
+export function ArtistMarquee({ children }: { children: React.ReactNode }) {
   const [faces, setFaces] = useState<Face[]>([]);
 
   useEffect(() => {
@@ -33,34 +34,34 @@ export function ArtistMarquee() {
     };
   }, []);
 
-  if (faces.length < 4) return null;
-
-  // Două rânduri: unul cu artiștii de pe poziții pare, altul cu cei de pe poziții impare, ca să nu se repete unul sub altul.
+  const ready = faces.length >= 4;
+  // Două benzi: artiștii de pe poziții pare sus, cei de pe poziții impare jos, ca să nu se repete unul sub altul.
   const top = faces.filter((_, i) => i % 2 === 0);
   const bottom = faces.filter((_, i) => i % 2 === 1);
 
   return (
-    <section aria-label="Artiștii Global Records" className="flex flex-col gap-3 sm:gap-4">
-      <Row faces={top} duration={70} />
-      <Row faces={bottom.length >= 2 ? bottom : top} duration={88} offset />
-    </section>
+    <>
+      {ready && <Band faces={top} duration={70} label="Artiștii Global Records" />}
+      {children}
+      {ready && <Band faces={bottom.length >= 2 ? bottom : top} duration={88} offset />}
+    </>
   );
 }
 
-function Row({ faces, duration, offset = false }: { faces: Face[]; duration: number; offset?: boolean }) {
+function Band({ faces, duration, offset = false, label }: { faces: Face[]; duration: number; offset?: boolean; label?: string }) {
   // Lista apare de două ori la rând: banda se mută cu jumătate din lățimea ei și reîncepe fără să se vadă tăietura.
   // (Spațiul dintre poze e margine pe fiecare poză, nu gap, ca jumătatea benzii să fie exact o listă.)
   const loop = [...faces, ...faces];
   return (
-    <div className="sn-fade-edges overflow-hidden">
+    <div className="sn-fade-edges w-full shrink-0 overflow-hidden" aria-label={label} aria-hidden={label ? undefined : true}>
       <ul className="sn-marquee m-0 flex w-max list-none p-0" style={{ animationDuration: `${duration}s` }}>
         {loop.map((face, i) => (
           <li
             key={`${face.id}-${i}`}
             aria-hidden={i >= faces.length}
             className={cn(
-              "relative mr-3 h-48 shrink-0 overflow-hidden rounded-2xl bg-muted sm:mr-4 sm:h-60",
-              WIDTHS[((i % faces.length) + (offset ? 2 : 0)) % WIDTHS.length],
+              "relative mr-2.5 h-[clamp(72px,16.5vh,168px)] shrink-0 overflow-hidden rounded-2xl bg-muted sm:mr-3",
+              SHAPES[((i % faces.length) + (offset ? 2 : 0)) % SHAPES.length],
             )}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -70,7 +71,7 @@ function Row({ faces, duration, offset = false }: { faces: Face[]; duration: num
               style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.78) 100%)" }}
               aria-hidden
             />
-            <span className="absolute inset-x-3 bottom-2.5 font-display text-2xl leading-none text-white uppercase [overflow-wrap:anywhere] sm:text-[1.7rem]">
+            <span className="absolute inset-x-2.5 bottom-2 font-display text-[clamp(0.95rem,2.1vh,1.45rem)] leading-none text-white uppercase [overflow-wrap:anywhere]">
               {face.name}
             </span>
           </li>
