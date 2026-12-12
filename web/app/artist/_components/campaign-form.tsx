@@ -221,7 +221,7 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Label htmlFor="song-title">Titlul piesei</Label>
-            <Input id="song-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Neon pe asfalt" required />
+            <Input id="song-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Flashbacks" required />
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="release-date">Data lansării</Label>

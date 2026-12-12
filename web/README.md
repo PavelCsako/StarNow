@@ -30,7 +30,7 @@ Comun, cu un singur proprietar (Vlad): `package.json`, `app/layout.tsx`, `app/gl
 
 - `lib/supabase.ts`: clientul Supabase (`null` dacă lipsesc cheile)
 - `lib/types.ts`: tipurile tabelelor și valorile fixe din contracte, plus textele în română
-- `lib/demo.ts`: ID-urile campaniei demo (INNA, „Neon pe asfalt”) și `DEMO_MODE`
+- `lib/demo.ts`: ID-urile campaniei demo (INNA, „Flashbacks”) și `DEMO_MODE`
 - `lib/fictional.ts`: statisticile fictive ale fiecărui artist din roster (dashboard-urile label-ului, arhiva din istoricul artistului), generate determinist din slug. Ecranele care le arată au eticheta „Date fictive”.
 - `components/campaign/`: campania curentă (`CampaignProvider`, `CampaignGate`, `CampaignSelect`), comună pentru `/artist` și `/manager`
 - `components/auth/use-artist-scope.ts`: ce artist e în lucru. Artistul și managerul văd artistul din codul lor, label-ul pe cel ales în `/label`

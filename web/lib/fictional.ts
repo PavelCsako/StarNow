@@ -84,7 +84,7 @@ export type FictionalArtistStats = {
 };
 
 const TITLES = [
-  "Neon pe asfalt", "Lumini de mai", "Ritm de noapte", "Vară pe repeat", "Inimă de oraș", "Ecou în sticlă",
+  "Străzi de vară", "Lumini de mai", "Ritm de noapte", "Vară pe repeat", "Inimă de oraș", "Ecou în sticlă",
   "Până la ziuă", "Valuri de catifea", "Aur pe nisip", "Noapte de cristal", "Dans pe acoperiș", "Departe de radar",
   "Semnal slab", "Cer de neon", "Fără frână", "Zbor de hârtie", "Ultimul tren", "Febră de iulie",
 ];
