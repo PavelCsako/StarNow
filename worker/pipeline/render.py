@@ -2,7 +2,8 @@
 
 Versiune minimală, ca să avem repede primul clip cap-coadă. De dezvoltat (plan/tehnic.md):
 potrivirea mai bună scenă ↔ snippet, subtitrări ASS karaoke, hook-ul din primele 2 secunde,
-crop-ul care urmărește fața, tăieturile pe beat, ID-ul paginii în metadatele kiturilor.
+fișierele kitului (kits/{campaign_id}/scenes/{scene_id}.mp4 și kits/{campaign_id}/snippet.mp3),
+crop-ul care urmărește fața, tăieturile pe beat.
 """
 
 import os
