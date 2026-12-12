@@ -8,6 +8,11 @@ StarNow transformă filmările unui artist într-o campanie completă de lansare
 
 **Landing page:** [`docs/index.html`](docs/index.html). Cum îl publici online: [Cum vezi landing page-ul](#cum-vezi-landing-page-ul).
 
+**Documente de lucru:**
+- [`plan/hackathon.md`](plan/hackathon.md): rolurile, planul pe ore, regulamentul, întrebările juriului
+- [`plan/cercetare.md`](plan/cercetare.md): ce merge pe social media, exemple, biblioteca de clipuri, concurența
+- [`plan/tehnic.md`](plan/tehnic.md): propuneri tehnice, descoperirea fan page-urilor, API-uri, legal
+
 ---
 
 ## Pe scurt
@@ -280,9 +285,13 @@ Randarea clipurilor durează câteva minute, așa că în demo pornim de la o ca
 
 ```
 .
-├── README.md        # acest document
-└── docs/
-    └── index.html   # landing page-ul (HTML + CSS, fără build)
+├── README.md          # acest document
+├── docs/
+│   └── index.html     # landing page-ul (HTML + CSS, fără build)
+└── plan/
+    ├── hackathon.md   # roluri, plan pe ore, regulament, juriu
+    ├── cercetare.md   # cercetare de piață, biblioteca de clipuri, concurență
+    └── tehnic.md      # propuneri tehnice, Fan Radar, API-uri, legal
 ```
 
 Propunere pentru restul codului: `web/` pentru aplicația Next.js și `worker/` pentru procesarea video în Python.
@@ -294,13 +303,20 @@ Propunere pentru restul codului: `web/` pentru aplicația Next.js și `worker/` 
 
 ## Echipa
 
-**StarNow** · _[de completat: membrii echipei și rolurile]_
+| Cine | Rol |
+|---|---|
+| **Pavel Csako-Anghelescu** | Worker-ul video și AI: scene, potrivire, clipuri 9:16, subtitrări, kitul |
+| **Alex Illes** | Fan page-ul (PWA), ecranul pentru fan page-uri și dashboard-ul |
+| **Vlad Branoiu** | Aplicația artistului, Supabase, integrarea, pitch-ul |
+
+Detalii pe ecrane și sarcini: [`plan/hackathon.md`](plan/hackathon.md#echipa-și-rolurile).
 
 ## Folosirea AI (declarație pentru juriu)
 
 Regulamentul HACKSTAGE cere să declarăm uneltele AI folosite și ce părți sunt generate sau asistate de AI.
 
 - Landing page-ul (`docs/index.html`) și acest README au fost scrise cu ajutorul Claude (Anthropic), pe baza ideii și a deciziilor echipei.
+- Documentele din `plan/` (cercetarea, planul și detaliile tehnice) au fost scrise cu ajutorul Claude (Claude Code), pe baza discuțiilor echipei. Lista completă a uneltelor: [`plan/hackathon.md`](plan/hackathon.md#declarația-ai-detaliată).
 - _[de completat: uneltele AI folosite în cod, de exemplu Google Antigravity, și ce părți au generat]_
 - Conținutul generat cu AI în aplicație e etichetat în interfață.
 
