@@ -1,6 +1,6 @@
 "use client";
 
-import { artistImage } from "@/lib/artist-image";
+import { artistImage, fallbackToOriginal } from "@/lib/artist-image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Clapperboard, ExternalLink, Users } from "lucide-react";
@@ -90,7 +90,7 @@ export function ArtistDashboard({
       <section className="relative overflow-hidden rounded-[28px] border border-line bg-card p-5 sm:p-6">
         {artist.image_url && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={artistImage(artist.image_url, 256)} alt="" aria-hidden className="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-15 blur-2xl" />
+          <img src={artistImage(artist.image_url, 256)} onError={fallbackToOriginal(artist.image_url)} alt="" aria-hidden className="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-15 blur-2xl" />
         )}
         <div className="relative flex flex-col gap-5 md:flex-row md:items-center">
           <ArtistAvatar artist={artist} size={128} className="ring-4 ring-role-label/70" />

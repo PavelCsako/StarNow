@@ -1,6 +1,6 @@
 "use client";
 
-import { artistImage } from "@/lib/artist-image";
+import { artistImage, fallbackToOriginal } from "@/lib/artist-image";
 import Link from "next/link";
 import { History, Plus, QrCode } from "lucide-react";
 import { useCampaign } from "@/components/campaign/campaign-context";
@@ -30,7 +30,7 @@ export function ArtistHero({ onQr }: { onQr: () => void }) {
     >
       {artist.image_url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={artistImage(artist.image_url, 828)} alt="" className="absolute inset-0 -z-20 size-full object-cover object-top" />
+        <img src={artistImage(artist.image_url, 828)} onError={fallbackToOriginal(artist.image_url)} alt="" className="absolute inset-0 -z-20 size-full object-cover object-top" />
       ) : (
         <div
           className="absolute inset-0 -z-20"

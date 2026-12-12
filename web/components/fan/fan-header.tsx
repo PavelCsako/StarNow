@@ -1,6 +1,6 @@
 "use client";
 
-import { artistImage } from "@/lib/artist-image";
+import { artistImage, fallbackToOriginal } from "@/lib/artist-image";
 import { useEffect, useState } from "react";
 import { BadgeCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -33,12 +33,12 @@ export function FanHeader() {
   return (
     <header className="relative isolate flex aspect-square flex-col justify-end overflow-hidden rounded-[24px] bg-black text-white ring-1 ring-line">
       {imageUrl && !broken && (
-        // Poza vine de pe site-ul label-ului; <img> simplu, ca să nu cerem configurare în next.config.
+        // Poza vine de pe site-ul label-ului, micșorată (lib/artist-image.ts); dacă nu merge, se ia originalul.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={artistImage(imageUrl, 828)}
           alt={artistName}
-          onError={() => setBroken(true)}
+          onError={fallbackToOriginal(imageUrl, () => setBroken(true))}
           className="absolute inset-0 -z-20 size-full object-cover object-top"
         />
       )}

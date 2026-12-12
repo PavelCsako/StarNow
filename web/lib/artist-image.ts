@@ -16,3 +16,19 @@ export function artistImage(url: string | null | undefined, width: ArtistImageWi
   if (!url.startsWith(GLOBAL_RECORDS_UPLOADS)) return url;
   return `/_next/image?url=${encodeURIComponent(url)}&w=${width}&q=75`;
 }
+
+/**
+ * Rezerva pentru <img onError>: dacă poza micșorată nu vine (optimizarea nu merge), încearcă o dată poza originală.
+ * Folosire: <img src={artistImage(url, 256)} onError={fallbackToOriginal(url)} />.
+ */
+export function fallbackToOriginal(url: string | null | undefined, onFail?: () => void) {
+  return (event: { currentTarget: HTMLImageElement }) => {
+    const img = event.currentTarget;
+    if (url && img.dataset.original !== "1" && img.src !== url) {
+      img.dataset.original = "1";
+      img.src = url;
+    } else {
+      onFail?.();
+    }
+  };
+}
