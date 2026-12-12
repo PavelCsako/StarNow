@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Drop" };
 
 export default function DropPage() {
   return (
-    <CampaignGate>
+    <CampaignGate roles={["admin", "manager"]}>
       <DropSender />
     </CampaignGate>
   );

@@ -8,7 +8,7 @@
 4. **Project Settings → API Keys**:
    - **Project URL** și cheia publică (**anon** sau **publishable**) merg în `web/.env.local`. Le trimiți lui Alex pe chat.
    - Cheia secretă (**service_role** sau **secret**) merge **doar** în `worker/.env`, la Pavel. Nu ajunge niciodată în aplicația web sau în repo.
-5. **Conturile** (opțional, pentru login): **SQL Editor** → `auth.sql` → **Run**. Înainte, adaugă în SQL Editor adresele adminilor: `insert into admin_emails (email) values ('...');`. Apoi **Authentication → Users → Add user**: emailul adminului, o parolă și **Auto Confirm User**. Pașii completi sunt în `web/README.md` → „Conturile”.
+5. **Conturile** (opțional, pentru login): **SQL Editor** → `auth.sql` → **Run**. Înainte, adaugă în SQL Editor adresele adminilor: `insert into admin_emails (email) values ('...');`. Apoi **Authentication → Users → Add user**: emailul adminului, o parolă și **Auto Confirm User**. Pașii completi sunt în `web/README.md` → „Conturile”. Pe o bază unde l-ai rulat deja, rulează-l încă o dată: adaugă rolul `manager` (label → manager → artist).
 6. Pornești aplicația web (`cd web`, apoi `npm run dev`). Pe http://localhost:3000 trebuie să apară „Conectat la Supabase”.
 
 ## Ce face fiecare fișier
