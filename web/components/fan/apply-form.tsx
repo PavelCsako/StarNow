@@ -163,6 +163,15 @@ export function ApplyForm({ onSubmitted }: { onSubmitted: (id: string) => void }
 
           <div className="flex flex-col gap-3">
             <Label>Acordul</Label>
+            {/* „Accept toate” bifează sau debifează cele cinci puncte deodată, ca aplicarea să meargă repede pe scenă. */}
+            <label className="flex items-start gap-3 rounded-lg border border-line p-3 text-sm font-medium leading-snug">
+              <Checkbox
+                checked={allAgreed}
+                onCheckedChange={(v) => setAgreed(AGREEMENT.map(() => v === true))}
+                className="mt-0.5 size-5"
+              />
+              <span>Accept toate</span>
+            </label>
             {AGREEMENT.map((text, i) => (
               // <label> în jurul checkbox-ului face tot rândul apăsabil, nu doar pătrățelul mic.
               <label key={text} className="flex items-start gap-3 text-sm leading-snug">
