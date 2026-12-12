@@ -2,7 +2,7 @@
 
 Din filmarea de o zi face clipurile 9:16 ale artistului și fișierele kitului pentru fan page-uri. Ia joburile din tabela `jobs` (Supabase), lucrează local și scrie rezultatele în `scenes`, `clips` și Storage.
 
-Worker-ul ia numele artistului și al piesei din baza de date, deci merge la fel pentru NOVA sau pentru Zodier. Filmările generate de `make_test_media.py` sunt fictive (regulament, Art. 9.5).
+Worker-ul ia numele artistului și al piesei din baza de date, deci merge la fel pentru INNA sau pentru orice alt artist. Filmările generate de `make_test_media.py` sunt fictive (regulament, Art. 9.5).
 
 ## Ce face, pe scurt
 
