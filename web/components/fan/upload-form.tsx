@@ -133,9 +133,9 @@ export function UploadForm({
   }
 
   return (
-    <Card className="border border-line">
+    <Card>
       <CardHeader>
-        <CardTitle className="font-heading text-lg">Încarcă o postare</CardTitle>
+        <CardTitle>Încarcă o postare</CardTitle>
         <CardDescription>Pune linkul postării tale și, dacă vrei, clipul editat.</CardDescription>
       </CardHeader>
       <CardContent>

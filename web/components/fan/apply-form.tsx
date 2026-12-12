@@ -80,9 +80,9 @@ export function ApplyForm({ onSubmitted }: { onSubmitted: (id: string) => void }
   }
 
   return (
-    <Card className="mx-auto w-full max-w-md border border-line">
+    <Card className="mx-auto w-full max-w-md">
       <CardHeader>
-        <CardTitle className="font-heading text-2xl">Aplică ca fan page</CardTitle>
+        <CardTitle className="text-xl">Aplică ca fan page</CardTitle>
         <CardDescription>
           Primești materiale oficiale de la {info.artistName} înainte de lansare. Durează un minut.
         </CardDescription>

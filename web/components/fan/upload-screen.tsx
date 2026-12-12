@@ -40,6 +40,8 @@ export function UploadScreen({ fanPageId, active }: { fanPageId: string; active:
     for (const delivery of deliveriesRes.data as DropDelivery[]) {
       const files = Array.isArray(delivery.files) ? delivery.files : [];
       for (const path of files) {
+        // Același fișier din kit vine în mai multe drop-uri; îl arătăm o singură dată.
+        if (list.some((m) => m.path === path)) continue;
         list.push({ path, label: `${titles.get(delivery.drop_id) ?? "Drop"} · ${path.split("/").pop()}` });
       }
     }

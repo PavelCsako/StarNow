@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DropsScreen } from "./drops-screen";
+import { FanHeader } from "./fan-header";
 import { UploadScreen } from "./upload-screen";
 
 // Taburile paginii aprobate. Ambele rămân montate (forceMount) și doar ascundem tabul inactiv:
@@ -28,8 +29,9 @@ export function FanTabs({ fanPageId, handle }: { fanPageId: string; handle: stri
 
   return (
     <Tabs value={tab} onValueChange={changeTab} className="gap-4">
-      <TabsList className="h-12 w-full">
-        <TabsTrigger value="drops" className="text-base">
+      <FanHeader />
+      <TabsList variant="line" className="h-12 w-full border-b border-line">
+        <TabsTrigger value="drops" className="text-base after:bg-brand">
           Drop-uri
           {unseenDrop && (
             <span
@@ -39,7 +41,7 @@ export function FanTabs({ fanPageId, handle }: { fanPageId: string; handle: stri
             />
           )}
         </TabsTrigger>
-        <TabsTrigger value="upload" className="text-base">
+        <TabsTrigger value="upload" className="text-base after:bg-brand">
           Încarcă
         </TabsTrigger>
       </TabsList>

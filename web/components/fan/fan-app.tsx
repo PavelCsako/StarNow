@@ -135,9 +135,9 @@ export function FanApp() {
 
   if (page.status === "rejected") {
     return (
-      <Card className="mx-auto w-full max-w-md border border-line">
+      <Card className="mx-auto w-full max-w-md">
         <CardHeader>
-          <CardTitle className="font-heading text-2xl">Aplicare respinsă</CardTitle>
+          <CardTitle className="text-xl">Aplicare respinsă</CardTitle>
           <CardDescription>
             Managerul nu a aprobat pagina {page.handle} de data aceasta. Mulțumim pentru interes!
           </CardDescription>
@@ -147,9 +147,9 @@ export function FanApp() {
   }
 
   return (
-    <Card className="mx-auto w-full max-w-md border border-line">
+    <Card className="mx-auto w-full max-w-md">
       <CardHeader>
-        <CardTitle className="font-heading text-2xl">Aplicare trimisă</CardTitle>
+        <CardTitle className="text-xl">Aplicare trimisă</CardTitle>
         <CardDescription>
           Pagina {page.handle} așteaptă aprobarea managerului. Poți lăsa pagina deschisă: se actualizează singură.
         </CardDescription>

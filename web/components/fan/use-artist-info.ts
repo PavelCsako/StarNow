@@ -12,6 +12,8 @@ export type ArtistInfo = {
   artistHandle: string; // primul handle din artists.connected_accounts, cu „@”; la fel, cu DEMO_ARTIST_HANDLE ca rezervă
   campaignTitle: string | null; // campaigns.song_title
   hashtag: string | null; // construit din titlul campaniei, de ex. „Hot summer” → „#HotSummer”
+  imageUrl: string | null; // artists.image_url (poza din antetul /fan)
+  releaseDate: string | null; // campaigns.release_date, „YYYY-MM-DD”
 };
 
 const withAt = (handle: string) => (handle.startsWith("@") ? handle : `@${handle}`);
@@ -20,7 +22,7 @@ const withAt = (handle: string) => (handle.startsWith("@") ? handle : `@${handle
 const FALLBACK_NAME = DEMO_ARTIST_NAME;
 const FALLBACK_HANDLE = withAt(DEMO_ARTIST_HANDLE);
 
-const EMPTY: ArtistInfo = { loaded: false, artistName: FALLBACK_NAME, artistHandle: FALLBACK_HANDLE, campaignTitle: null, hashtag: null };
+const EMPTY: ArtistInfo = { loaded: false, artistName: FALLBACK_NAME, artistHandle: FALLBACK_HANDLE, campaignTitle: null, hashtag: null, imageUrl: null, releaseDate: null };
 
 // În connected_accounts handle-urile sunt pe platformă ({"tiktok": "@inna", …}); le luăm în această ordine.
 const HANDLE_ORDER = ["tiktok", "instagram", "facebook", "youtube"];
@@ -62,8 +64,8 @@ function load(): Promise<ArtistInfo> {
   const db = supabase;
   inflight = (async () => {
     const [artist, campaign] = await Promise.all([
-      db.from("artists").select("name, connected_accounts").eq("id", DEMO_ARTIST_ID).maybeSingle(),
-      db.from("campaigns").select("song_title").eq("id", DEMO_CAMPAIGN_ID).maybeSingle(),
+      db.from("artists").select("name, connected_accounts, image_url").eq("id", DEMO_ARTIST_ID).maybeSingle(),
+      db.from("campaigns").select("song_title, release_date").eq("id", DEMO_CAMPAIGN_ID).maybeSingle(),
     ]);
     inflight = null;
     if (artist.error || campaign.error) return { ...EMPTY, loaded: true }; // fără cache: se reîncearcă la următoarea montare
@@ -73,6 +75,8 @@ function load(): Promise<ArtistInfo> {
       artistHandle: pickHandle(artist.data?.connected_accounts) ?? FALLBACK_HANDLE,
       campaignTitle: campaign.data?.song_title ?? null,
       hashtag: hashtagFromTitle(campaign.data?.song_title),
+      imageUrl: artist.data?.image_url ?? null,
+      releaseDate: campaign.data?.release_date ?? null,
     };
     return cached;
   })();

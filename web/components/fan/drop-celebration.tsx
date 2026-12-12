@@ -2,12 +2,13 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { FAN_ACCENT } from "./fan-theme";
 
 const SHOW_MS = 3000; // cât stă ecranul de sărbătoare
 const FADE_MS = 300; // ultima parte din SHOW_MS: se micșorează și dispare
 
 // Explozia: 24 de bucățele care pleacă din centru, pe două cercuri (aproape și departe).
-const COLORS = ["bg-brand", "bg-fan", "bg-white", "bg-brand"];
+const COLORS = ["bg-brand", "bg-brand/60", "bg-white", "bg-brand"];
 const PARTICLES = Array.from({ length: 24 }, (_, i) => {
   const angle = (i / 24) * 2 * Math.PI;
   const distance = i % 2 ? 130 : 210; // în pixeli
@@ -42,7 +43,7 @@ export function DropCelebration({ artist, title, onDone }: { artist: string; tit
     <div
       role="alert"
       onClick={onDone}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 overflow-hidden bg-background px-6 text-center ${
+      className={`${FAN_ACCENT} fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 overflow-hidden bg-background px-6 text-center ${
         leaving
           ? "motion-safe:animate-out motion-safe:fade-out motion-safe:zoom-out-95 motion-safe:duration-300 motion-safe:fill-mode-forwards"
           : "motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
