@@ -82,12 +82,16 @@ function bucharestMidnight(isoDate: string): string {
   return new Date(Date.UTC(y, m - 1, d, -2)).toISOString();
 }
 
-/** Combinația de scene a paginii i: până la 4, prin rotație. */
+/** Toate grupele de k elemente din listă. */
+function combinations<T>(items: T[], k: number): T[][] {
+  if (k === 0) return [[]];
+  return items.flatMap((item, i) => combinations(items.slice(i + 1), k - 1).map((rest) => [item, ...rest]));
+}
+
+/** Combinația de scene a paginii i: până la 4, alta pentru fiecare pagină cât timp mai sunt grupe nefolosite. */
 function pickScenes(paths: string[], i: number): string[] {
-  const n = paths.length;
-  if (n === 0) return [];
-  const start = (i * 3) % n;
-  return Array.from({ length: Math.min(4, n) }, (_, k) => paths[(start + k) % n]);
+  const all = combinations(paths, Math.min(4, paths.length));
+  return all[i % all.length];
 }
 
 type EmbargoMode = "now" | "release" | "custom";
