@@ -146,7 +146,9 @@ export function useArtistScope(): ArtistScope {
       return { artistId: profile.artist_id, ready: true, unlinked: !profile.artist_id, chosenByLabel: false, managerArtistIds: own };
     }
     if (!managerIds) return { artistId: null, ready: false, unlinked: false, chosenByLabel: false, managerArtistIds: null };
-    const artistId = choice && managerIds.includes(choice) ? choice : (managerIds[0] ?? null);
+    // Fără o alegere: artista demo, dacă e a lui (are campania demo), altfel primul artist.
+    const fallback = managerIds.includes(DEMO_ARTIST_ID) ? DEMO_ARTIST_ID : (managerIds[0] ?? null);
+    const artistId = choice && managerIds.includes(choice) ? choice : fallback;
     return { artistId, ready: true, unlinked: managerIds.length === 0, chosenByLabel: false, managerArtistIds: managerIds };
   }
   return { artistId: choice ?? DEMO_ARTIST_ID, ready: true, unlinked: false, chosenByLabel: true, managerArtistIds: null };

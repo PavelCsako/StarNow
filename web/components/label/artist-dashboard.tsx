@@ -10,7 +10,7 @@ import { FICTIONAL_PLATFORMS, MINUTES_SAVED_PER_VIDEO, VIDEO_KIND_LABEL, type Fi
 import { supabase } from "@/lib/supabase";
 import { LABELS } from "@/lib/types";
 import { AgesChart, FollowersChart, HoursChart, MonthlyViewsChart } from "./charts";
-import { AccessPills, ArtistAvatar, type AccessFlags, type RosterArtist } from "./roster";
+import { AccessPills, ArtistAvatar, ManagerAvatar, type AccessFlags, type RosterArtist } from "./roster";
 import { BarList, ChartCard, DataTable, Delta, FictionalBadge, Legend, SplitBar, StatTile } from "./viz";
 import { SERIES, VIZ, fmtInt, fmtPct, hourLabel, plural } from "./viz-theme";
 
@@ -108,6 +108,18 @@ export function ArtistDashboard({
                 </a>
               )}
               <AccessPills flags={access} />
+              {access?.manager && (
+                <span
+                  className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-role-manager/40 bg-role-manager/10 py-0.5 pr-2.5 pl-0.5 text-xs"
+                  title={access.manager.focus ?? undefined}
+                >
+                  <ManagerAvatar manager={access.manager} size={20} />
+                  <span className="truncate">
+                    Manager: <span className="font-medium">{access.manager.name}</span>
+                    {access.manager.demo && <span className="text-muted-foreground"> · demo</span>}
+                  </span>
+                </span>
+              )}
             </div>
             <div className="flex flex-wrap gap-2 pt-1">
               <Button onClick={() => open("/artist")} className="bg-role-artist text-black hover:bg-role-artist/85">

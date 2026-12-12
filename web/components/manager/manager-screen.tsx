@@ -163,12 +163,13 @@ export function ManagerScreen() {
       )}
 
       <Tabs value={tab} onValueChange={changeTab} className="gap-4">
-        <TabsList className="h-14 w-full">
+        {/* Pe telefon cele patru stări nu încap: lista se derulează lateral. */}
+        <TabsList className="h-14 w-full justify-start overflow-x-auto [scrollbar-width:none] sm:justify-center">
           {TABS.map((s) => {
             const count = pages.filter((p) => p.status === s).length;
             const pulsing = pages.some((p) => p.status === s && freshIds.includes(p.id));
             return (
-              <TabsTrigger key={s} value={s} className="gap-2 text-base">
+              <TabsTrigger key={s} value={s} className="shrink-0 gap-2 text-base sm:shrink">
                 {LABELS.fanPageStatus[s]}
                 <span
                   className={`rounded-full px-2 text-sm ${

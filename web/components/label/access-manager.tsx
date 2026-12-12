@@ -3,48 +3,30 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { QRCodeSVG } from "qrcode.react";
-import { ArrowLeft, Clapperboard, Copy, KeyRound, Loader2, RefreshCw, Search, Trash2, Users } from "lucide-react";
+import { Clapperboard, Copy, KeyRound, Loader2, RefreshCw, Search, Trash2, Users } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { adminFetch, type Account, type CodeResult, type CodeRole } from "@/lib/accounts";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { adminFetch, type Account, type CodeResult } from "@/lib/accounts";
 import { isCodeAccount } from "@/lib/access-code";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-import { ArtistAvatar, RosterGrid, accessByArtist, type RosterArtist } from "./roster";
+import { CodeReveal, codeLink, copyText, formatLogin } from "./code-reveal";
+import { ManagersBoard, useManagers, type ManagersState } from "./managers-board";
+import { ArtistAvatar, ManagerAvatar, RosterGrid, accessByArtist, type RosterArtist } from "./roster";
+import { plural } from "./viz-theme";
 
-// Label → Acces: label-ul dă acces artiștilor și managerilor lor.
-// Trage un artist pe „Cont de artist” (face videoclipurile) sau pe „Cont de manager” (se ocupă de fan page-uri),
-// ori apasă pe poza lui și alege. Primești un cod de acces (text + QR), pe care îl trimiți pe privat.
-// „Cod nou” îl înlocuiește pe cel vechi; „Scoate accesul” șterge contul.
+// Label → Acces: label-ul dă acces artiștilor și își împarte artiștii între manageri.
+// Trage un artist pe „Cont de artist” (face videoclipurile) sau apasă pe poza lui: primești un cod de acces (text + QR),
+// pe care îl trimiți pe privat. „Cod nou” îl înlocuiește pe cel vechi; „Scoate accesul” șterge contul.
+// Mai jos, managerii (managers-board.tsx): trage un artist pe cardul unui manager ca să treacă la el.
 
 type Loaded = { artists: RosterArtist[]; sqlMissing: boolean; error: string | null; accounts: Account[]; accountsError: string | null };
 
 const DRAG_TYPE = "text/starnow-artist";
-
-const ROLE = {
-  artist: {
-    title: "Cont de artist",
-    text: "Artistul face videoclipurile: piesa, filmările, clipurile.",
-    icon: Clapperboard,
-    pill: "border-role-artist/50 bg-role-artist/10 text-role-artist",
-    drop: "border-role-artist/50 text-role-artist",
-    over: "scale-[1.01] border-role-artist bg-role-artist/15",
-  },
-  manager: {
-    title: "Cont de manager",
-    text: "Managerul se ocupă de fan page-uri: aprobări, drop-uri, rezultate.",
-    icon: Users,
-    pill: "border-role-manager/50 bg-role-manager/10 text-role-manager",
-    drop: "border-role-manager/50 text-role-manager",
-    over: "scale-[1.01] border-role-manager bg-role-manager/15",
-  },
-} as const;
-
-/** „INNA” sau „managerul lui INNA”: pentru cine e codul. */
-const whoFor = (role: CodeRole, name: string) => (role === "artist" ? name : `managerul lui ${name}`);
+const NO_MANAGER = "none";
 
 async function fetchAll(withAccounts: boolean): Promise<Loaded> {
   const out: Loaded = { artists: [], sqlMissing: false, error: null, accounts: [], accountsError: null };
@@ -66,27 +48,9 @@ async function fetchAll(withAccounts: boolean): Promise<Loaded> {
   return out;
 }
 
-function formatLogin(iso: string | null) {
-  if (!iso) return "încă nu a intrat";
-  return new Date(iso).toLocaleString("ro-RO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+function ArtistPill() {
+  return <span className="rounded-full border border-role-artist/50 bg-role-artist/10 px-2 py-0.5 text-xs font-medium text-role-artist">Artist</span>;
 }
-
-async function copyText(text: string, ok: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success(ok);
-  } catch {
-    toast.error("Nu am putut copia");
-  }
-}
-
-function RolePill({ role }: { role: CodeRole }) {
-  return (
-    <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", ROLE[role].pill)}>{role === "artist" ? "Artist" : "Manager"}</span>
-  );
-}
-
-type DialogState = { artist: RosterArtist; role: CodeRole | null };
 
 export function AccessManager() {
   const { session } = useAuth();
@@ -94,11 +58,13 @@ export function AccessManager() {
   const [data, setData] = useState<Loaded | null>(null);
   const [tick, setTick] = useState(0);
   const [query, setQuery] = useState("");
+  const [onlyFree, setOnlyFree] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [over, setOver] = useState<CodeRole | null>(null);
-  const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [over, setOver] = useState(false);
+  const [dialog, setDialog] = useState<RosterArtist | null>(null);
   const [removeFor, setRemoveFor] = useState<Account | null>(null);
+  const managers = useManagers(token);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,14 +80,15 @@ export function AccessManager() {
 
   const artists = useMemo(() => data?.artists ?? [], [data]);
   const accounts = useMemo(() => data?.accounts ?? [], [data]);
+  const managerList = managers.state?.list;
   const byId = useMemo(() => new Map(artists.map((a) => [a.id, a])), [artists]);
-  const access = useMemo(() => accessByArtist(accounts), [accounts]);
+  const access = useMemo(() => accessByArtist(accounts, managerList ?? []), [accounts, managerList]);
   const adminAccounts = accounts.filter((a) => a.role === "admin");
-  // Conturile de artist și de manager, grupate pe artist (în ordinea numelui).
+  // Conturile de artist (și conturile vechi de manager, legate direct de un artist), grupate pe artist.
   const groups = useMemo(() => {
     const map = new Map<string, Account[]>();
     for (const acc of accounts) {
-      if (acc.role === "admin") continue;
+      if (acc.role === "admin" || (acc.role === "manager" && acc.manager_id)) continue;
       const key = acc.artist_id ?? "?";
       map.set(key, [...(map.get(key) ?? []), acc]);
     }
@@ -130,8 +97,14 @@ export function AccessManager() {
       .sort((a, b) => (a.artist?.name ?? "~").localeCompare(b.artist?.name ?? "~", "ro"));
   }, [accounts, byId]);
 
+  // Artiștii fără manager (doar când managerii există în baza de date).
+  const managersReady = Boolean(managers.state && !managers.state.sqlMissing && !managers.state.error);
+  const free = managersReady ? artists.filter((a) => !access.get(a.id)?.manager) : [];
+  const filterFree = onlyFree && free.length > 0;
+
   const q = query.trim().toLowerCase();
-  const visible = q ? artists.filter((a) => a.name.toLowerCase().includes(q)) : artists;
+  const base = filterFree ? free : artists;
+  const visible = q ? base.filter((a) => a.name.toLowerCase().includes(q)) : base;
 
   async function sync() {
     setSyncing(true);
@@ -146,20 +119,25 @@ export function AccessManager() {
     }
   }
 
-  function openDialog(artist: RosterArtist, role: CodeRole | null) {
+  function openDialog(artist: RosterArtist) {
     if (!token) {
       toast.error("Intră cu contul label-ului ca să dai acces");
       return;
     }
-    setDialog({ artist, role });
+    setDialog(artist);
   }
 
-  function onDrop(e: React.DragEvent, role: CodeRole) {
+  function onDrop(e: React.DragEvent) {
     e.preventDefault();
-    setOver(null);
+    setOver(false);
     setDragging(false);
     const artist = byId.get(e.dataTransfer.getData(DRAG_TYPE));
-    if (artist) openDialog(artist, role);
+    if (artist) openDialog(artist);
+  }
+
+  function onDragState(d: boolean) {
+    setDragging(d);
+    if (!d) setOver(false);
   }
 
   if (!data) return <p className="text-sm text-muted-foreground">Se încarcă…</p>;
@@ -188,37 +166,53 @@ export function AccessManager() {
           </Button>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          {(["artist", "manager"] as const).map((role) => {
-            const r = ROLE[role];
-            const Icon = r.icon;
-            return (
-              <div
-                key={role}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setOver(role);
-                }}
-                onDragLeave={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
-                }}
-                onDrop={(e) => onDrop(e, role)}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl border-2 border-dashed px-4 py-4 transition-all duration-200",
-                  r.drop,
-                  over === role ? r.over : dragging && "animate-pulse",
-                )}
-              >
-                <Icon className="size-7 shrink-0" />
-                <div className="min-w-0">
-                  <p className="font-heading text-lg font-semibold">{r.title}</p>
-                  <p className="text-sm text-muted-foreground">{r.text}</p>
-                  <p className="text-xs text-muted-foreground">Trage aici un artist, sau apasă pe poza lui și alege.</p>
-                </div>
-              </div>
-            );
-          })}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOver(true);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+          }}
+          onDrop={onDrop}
+          className={cn(
+            "flex items-center gap-3 rounded-xl border-2 border-dashed border-role-artist/50 px-4 py-4 text-role-artist transition-all duration-200",
+            over ? "scale-[1.01] border-role-artist bg-role-artist/15" : dragging && "animate-pulse",
+          )}
+        >
+          <Clapperboard className="size-7 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-heading text-lg font-semibold">Cont de artist</p>
+            <p className="text-sm text-muted-foreground">Artistul face videoclipurile: piesa, filmările, clipurile.</p>
+            <p className="text-xs text-muted-foreground">Trage aici un artist, sau apasă pe poza lui. Pe un card de manager, artistul trece la acel manager.</p>
+          </div>
         </div>
+
+        {managersReady && (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <Users className="size-4 shrink-0 text-role-manager" />
+            {free.length === 0 ? (
+              "Toți artiștii au un manager."
+            ) : (
+              <>
+                <span>
+                  Fără manager: <span className="font-medium text-foreground">{plural(free.length, "artist", "artiști")}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setOnlyFree((v) => !v)}
+                  aria-pressed={filterFree}
+                  className={cn(
+                    "rounded-full border px-2.5 py-0.5 text-xs transition-colors",
+                    filterFree ? "border-role-manager bg-role-manager text-role-manager-ink" : "border-role-manager/40 text-foreground hover:bg-role-manager/10",
+                  )}
+                >
+                  {filterFree ? "Arată toți artiștii" : "Arată doar artiștii fără manager"}
+                </button>
+              </>
+            )}
+          </p>
+        )}
 
         {visible.length === 0 ? (
           <p className="text-sm text-muted-foreground">{artists.length ? "Niciun artist găsit." : "Nu există artiști în listă."}</p>
@@ -226,22 +220,30 @@ export function AccessManager() {
           <RosterGrid
             artists={visible}
             access={access}
-            onPick={(a) => openDialog(a, null)}
-            hint={(_, flags) => (flags?.artist || flags?.manager ? "Cod nou sau alt cont" : "Dă acces")}
+            onPick={openDialog}
+            hint={(_, flags) => (flags?.artist ? "Cod nou sau alt manager" : "Dă acces")}
             dragType={DRAG_TYPE}
-            onDragState={(d) => {
-              setDragging(d);
-              if (!d) setOver(null);
-            }}
+            onDragState={onDragState}
           />
         )}
       </section>
 
+      <ManagersBoard
+        state={managers.state}
+        artists={artists}
+        canEdit={Boolean(token)}
+        dragType={DRAG_TYPE}
+        dragging={dragging}
+        onDragState={onDragState}
+        onAssign={managers.assign}
+        onChanged={managers.reload}
+      />
+
       {token && (
         <section className="flex flex-col gap-3 rounded-[20px] border border-line bg-card p-4 sm:p-5">
-          <h2 className="font-heading text-xl font-semibold">Conturile artiștilor și ale managerilor</h2>
+          <h2 className="font-heading text-xl font-semibold">Conturile artiștilor</h2>
           {data.accountsError && <p className="text-sm text-destructive">{data.accountsError}</p>}
-          {groups.length === 0 && !data.accountsError && <p className="text-sm text-muted-foreground">Label-ul nu a dat încă acces nimănui.</p>}
+          {groups.length === 0 && !data.accountsError && <p className="text-sm text-muted-foreground">Label-ul nu a dat încă acces niciunui artist.</p>}
           <ul className="flex flex-col gap-2">
             {groups.map((g) => (
               <li key={g.id} className="flex flex-col gap-3 rounded-lg border border-line p-3 md:flex-row md:items-start">
@@ -250,41 +252,44 @@ export function AccessManager() {
                   <p className="min-w-0 truncate font-medium">{g.artist?.name ?? "Artist necunoscut"}</p>
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  {(["artist", "manager"] as const).map((role) => {
-                    const list = g.list.filter((a) => a.role === role);
-                    if (list.length === 0) {
-                      return (
-                        <div key={role} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                          <span className="opacity-60">
-                            <RolePill role={role} />
-                          </span>
-                          <span className="flex-1">Fără cont de {role}</span>
-                          {g.artist && (
-                            <Button size="sm" variant="ghost" onClick={() => g.artist && openDialog(g.artist, role)}>
-                              <KeyRound /> Dă acces
-                            </Button>
-                          )}
-                        </div>
-                      );
-                    }
-                    return list.map((acc) => (
-                      <div key={acc.id} className="flex flex-wrap items-center gap-2 text-sm">
-                        <RolePill role={role} />
-                        <div className="min-w-0 flex-1 basis-40">
-                          <p className="truncate">{isCodeAccount(acc.email) ? "Intră cu cod de acces" : acc.email}</p>
-                          <p className="text-xs text-muted-foreground">Ultima conectare: {formatLogin(acc.last_sign_in_at)}</p>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline" disabled={!g.artist} onClick={() => g.artist && openDialog(g.artist, role)}>
+                  {!g.list.some((a) => a.role === "artist") && (
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                      <span className="opacity-60">
+                        <ArtistPill />
+                      </span>
+                      <span className="flex-1">Fără cont de artist</span>
+                      {g.artist && (
+                        <Button size="sm" variant="ghost" onClick={() => g.artist && openDialog(g.artist)}>
+                          <KeyRound /> Dă acces
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  {g.list.map((acc) => (
+                    <div key={acc.id} className="flex flex-wrap items-center gap-2 text-sm">
+                      {acc.role === "artist" ? (
+                        <ArtistPill />
+                      ) : (
+                        <span className="rounded-full border border-role-manager/50 bg-role-manager/10 px-2 py-0.5 text-xs font-medium text-role-manager">
+                          Manager (cont vechi)
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1 basis-40">
+                        <p className="truncate">{isCodeAccount(acc.email) ? "Intră cu cod de acces" : acc.email}</p>
+                        <p className="text-xs text-muted-foreground">Ultima conectare: {formatLogin(acc.last_sign_in_at)}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        {acc.role === "artist" && (
+                          <Button size="sm" variant="outline" disabled={!g.artist} onClick={() => g.artist && openDialog(g.artist)}>
                             <KeyRound /> Cod nou
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => setRemoveFor(acc)}>
-                            <Trash2 /> Scoate accesul
-                          </Button>
-                        </div>
+                        )}
+                        <Button size="sm" variant="outline" onClick={() => setRemoveFor(acc)}>
+                          <Trash2 /> Scoate accesul
+                        </Button>
                       </div>
-                    ));
-                  })}
+                    </div>
+                  ))}
                 </div>
               </li>
             ))}
@@ -311,11 +316,13 @@ export function AccessManager() {
       )}
 
       {dialog && (
-        <CodeDialog
-          key={dialog.artist.id}
-          artist={dialog.artist}
-          initialRole={dialog.role}
-          has={access.get(dialog.artist.id) ?? { artist: false, manager: false }}
+        <ArtistDialog
+          key={dialog.id}
+          artist={dialog}
+          hasAccount={Boolean(access.get(dialog.id)?.artist)}
+          managers={managers.state}
+          managerId={access.get(dialog.id)?.manager?.id ?? null}
+          onAssign={(managerId) => managers.assign(dialog, managerId)}
           onClose={() => setDialog(null)}
           onGenerated={reload}
         />
@@ -336,36 +343,36 @@ export function AccessManager() {
   );
 }
 
-function CodeDialog({
+/** Apăsat pe poza unui artist (sau tras pe „Cont de artist”): codul lui de artist și managerul care îl coordonează. */
+function ArtistDialog({
   artist,
-  initialRole,
-  has,
+  hasAccount,
+  managers,
+  managerId,
+  onAssign,
   onClose,
   onGenerated,
 }: {
   artist: RosterArtist;
-  initialRole: CodeRole | null;
-  has: { artist: boolean; manager: boolean };
+  hasAccount: boolean;
+  managers: ManagersState | null;
+  managerId: string | null;
+  onAssign: (managerId: string | null) => Promise<void>;
   onClose: () => void;
   onGenerated: () => void;
 }) {
-  const [role, setRole] = useState<CodeRole | null>(initialRole);
   const [busy, setBusy] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ code: string; link: string; role: CodeRole } | null>(null);
+  const [result, setResult] = useState<{ code: string; link: string } | null>(null);
 
-  async function generate(forRole: CodeRole) {
+  async function generate() {
     setBusy(true);
     setError(null);
     try {
-      const r = await adminFetch<CodeResult>("/api/admin/accounts", {
-        method: "POST",
-        body: JSON.stringify({ artistId: artist.id, role: forRole }),
-      });
-      // QR-ul deschide pagina de login cu codul completat (după #, deci nu ajunge în log-urile serverului).
-      setResult({ code: r.code, link: `${window.location.origin}/login#cod=${encodeURIComponent(r.code)}`, role: forRole });
-      const who = whoFor(forRole, artist.name);
-      toast.success(r.renewed ? `Cod nou pentru ${who}. Cel vechi nu mai merge.` : `Label-ul i-a dat acces lui ${who}`);
+      const r = await adminFetch<CodeResult>("/api/admin/accounts", { method: "POST", body: JSON.stringify({ artistId: artist.id }) });
+      setResult({ code: r.code, link: codeLink(r.code) });
+      toast.success(r.renewed ? `Cod nou pentru ${artist.name}. Cel vechi nu mai merge.` : `Label-ul i-a dat acces lui ${artist.name}`);
       onGenerated();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Nu am putut genera codul";
@@ -376,57 +383,85 @@ function CodeDialog({
     }
   }
 
-  const renew = role ? has[role] : false;
-  const title = result
-    ? `Codul de ${result.role === "artist" ? "artist" : "manager"}`
-    : role
-      ? `${renew ? "Cod nou" : "Dă acces"}: ${ROLE[role].title.toLowerCase()}`
-      : "Ce acces îi dai?";
+  async function pickManager(value: string) {
+    setMoving(true);
+    await onAssign(value === NO_MANAGER ? null : value);
+    setMoving(false);
+  }
+
+  const list = managers?.list ?? [];
+  const current = list.find((m) => m.id === managerId) ?? null;
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle>{result ? "Codul de artist" : artist.name}</DialogTitle>
           <DialogDescription>
             {result
-              ? `Pentru ${whoFor(result.role, artist.name)}. Trimite-i codul pe privat sau lasă-l să scaneze QR-ul. Codul e ca o parolă: cine îl are intră în cont.`
-              : role
-                ? renew
-                  ? `Contul există deja. Un cod nou pentru ${whoFor(role, artist.name)} îl înlocuiește pe cel vechi, care nu mai merge.`
-                  : `${ROLE[role].text} Intră doar cu un cod, fără email și parolă.`
-                : `Label-ul alege ce cont primește ${artist.name}. Fiecare intră cu codul lui.`}
+              ? `Pentru ${artist.name}. Trimite-i codul pe privat sau lasă-l să scaneze QR-ul. Codul e ca o parolă: cine îl are intră în cont.`
+              : "Contul de artist (videoclipurile) și managerul care îi face fan page-urile."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex items-center gap-3">
           <ArtistAvatar artist={artist} size={56} />
           <div className="min-w-0">
-            <p className="truncate text-lg font-medium">{(result?.role ?? role) === "manager" ? `Managerul lui ${artist.name}` : artist.name}</p>
-            {(result?.role ?? role) && <RolePill role={(result?.role ?? role) as CodeRole} />}
+            <p className="truncate text-lg font-medium">{artist.name}</p>
+            <ArtistPill />
           </div>
         </div>
 
-        {!role && !result && (
-          <div className="grid gap-2">
-            {(["artist", "manager"] as const).map((r) => {
-              const Icon = ROLE[r].icon;
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRole(r)}
-                  className={cn("flex items-start gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-muted/40", ROLE[r].drop)}
-                >
-                  <Icon className="mt-0.5 size-5 shrink-0" />
-                  <span className="min-w-0">
-                    <span className="block font-medium">{ROLE[r].title}</span>
-                    <span className="block text-sm text-muted-foreground">{ROLE[r].text}</span>
-                    <span className="block text-xs text-muted-foreground">{has[r] ? "Are deja cont: primește un cod nou." : "Fără cont încă."}</span>
-                  </span>
-                </button>
-              );
-            })}
+        {!result && (
+          <div className="flex flex-col gap-2 rounded-xl border border-role-artist/50 p-3">
+            <p className="flex items-center gap-2 font-medium text-role-artist">
+              <Clapperboard className="size-4" /> Cont de artist
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {hasAccount
+                ? "Are deja cont. Un cod nou îl înlocuiește pe cel vechi, care nu mai merge."
+                : "Artistul face videoclipurile: piesa, filmările, clipurile. Intră doar cu un cod, fără email și parolă."}
+            </p>
+            <Button onClick={() => void generate()} disabled={busy} className="self-start">
+              {busy ? <Loader2 className="animate-spin" /> : <KeyRound />}
+              {hasAccount ? "Generează un cod nou" : "Generează codul de acces"}
+            </Button>
+          </div>
+        )}
+
+        {!result && managers && (
+          <div className="flex flex-col gap-2 rounded-xl border border-role-manager/50 p-3">
+            <p className="flex items-center gap-2 font-medium text-role-manager">
+              <Users className="size-4" /> Managerul lui
+            </p>
+            {managers.sqlMissing ? (
+              <p className="text-sm text-muted-foreground">Rulează din nou supabase/auth.sql în Supabase → SQL Editor ca să apară managerii.</p>
+            ) : managers.error ? (
+              <p className="text-sm text-destructive">{managers.error}</p>
+            ) : (
+              <div className="flex min-w-0 items-center gap-2">
+                {current ? (
+                  <ManagerAvatar manager={current} size={32} />
+                ) : (
+                  <span className="size-8 shrink-0 rounded-full border-2 border-dashed border-role-manager/40" />
+                )}
+                <Select value={managerId ?? NO_MANAGER} onValueChange={(v) => void pickManager(v)} disabled={moving}>
+                  <SelectTrigger className="min-w-0 flex-1" aria-label={`Managerul lui ${artist.name}`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_MANAGER}>Fără manager</SelectItem>
+                    {list.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>
+                        {m.name}
+                        {m.focus ? ` · ${m.focus}` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {moving && <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" />}
+              </div>
+            )}
           </div>
         )}
 
@@ -437,17 +472,7 @@ function CodeDialog({
           </p>
         )}
 
-        {result && (
-          <div className="flex flex-col items-center gap-3">
-            <p className="w-full rounded-lg border border-role-label/60 bg-muted px-3 py-3 text-center font-mono text-xl font-semibold tracking-wider break-all select-all">
-              {result.code}
-            </p>
-            <div className="rounded-xl bg-white p-2">
-              <QRCodeSVG value={result.link} size={168} marginSize={1} title={`Codul de acces pentru ${whoFor(result.role, artist.name)}`} />
-            </div>
-            <p className="text-center text-xs text-muted-foreground">Scanat cu telefonul, QR-ul îl conectează direct.</p>
-          </div>
-        )}
+        {result && <CodeReveal code={result.code} link={result.link} title={`Codul de acces pentru ${artist.name}`} />}
 
         <DialogFooter>
           {result ? (
@@ -459,19 +484,11 @@ function CodeDialog({
                 <Copy /> Copiază codul
               </Button>
             </>
-          ) : role ? (
-            <>
-              {!initialRole && (
-                <Button variant="ghost" onClick={() => setRole(null)} disabled={busy}>
-                  <ArrowLeft /> Alt cont
-                </Button>
-              )}
-              <Button onClick={() => void generate(role)} disabled={busy}>
-                {busy ? <Loader2 className="animate-spin" /> : <KeyRound />}
-                {renew ? "Generează un cod nou" : "Generează codul de acces"}
-              </Button>
-            </>
-          ) : null}
+          ) : (
+            <Button variant="outline" onClick={onClose}>
+              Închide
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -480,7 +497,7 @@ function CodeDialog({
 
 function RemoveDialog({ account, name, onClose, onDone }: { account: Account; name?: string; onClose: () => void; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
-  const who = account.role === "manager" ? `Managerul lui ${name ?? "artist"}` : (name ?? "Artistul");
+  const who = account.role === "manager" ? `Contul vechi de manager al lui ${name ?? "artist"}` : (name ?? "Artistul");
 
   async function remove() {
     setBusy(true);

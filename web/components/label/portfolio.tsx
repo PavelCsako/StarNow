@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { adminFetch, type Account } from "@/lib/accounts";
 import { fictionalStats, type FictionalArtistStats } from "@/lib/fictional";
 import { formatCompact } from "@/lib/format";
+import { fetchManagers, type ManagerWithArtists } from "@/lib/managers";
 import { supabase } from "@/lib/supabase";
 import { ArtistDashboard } from "./artist-dashboard";
 import { MonthlyViewsChart, TopArtistsChart, type ArtistRow, type MonthPoint } from "./charts";
@@ -18,15 +19,15 @@ import { SERIES, fmtInt, fmtPct, plural } from "./viz-theme";
 // /label → Portofoliu: cifrele întregului roster Global Records, grila artiștilor și dashboard-ul fiecăruia.
 // Artistul deschis stă în adresă (/label#inna), ca linkul să poată fi trimis sau redeschis.
 
-type Loaded = { artists: RosterArtist[]; accounts: Account[]; error: string | null };
+type Loaded = { artists: RosterArtist[]; accounts: Account[]; managers: ManagerWithArtists[]; error: string | null };
 
 async function fetchPortfolio(withAccounts: boolean): Promise<Loaded> {
-  if (!supabase) return { artists: [], accounts: [], error: "Lipsesc cheile Supabase din web/.env.local." };
-  const res = await supabase
-    .from("artists")
-    .select("id, name, slug, image_url, profile_url, label")
-    .not("slug", "is", null)
-    .order("name");
+  if (!supabase) return { artists: [], accounts: [], managers: [], error: "Lipsesc cheile Supabase din web/.env.local." };
+  // Managerii sunt publici; fără tabelele lor (auth.sql nerulat) lista e goală și nu arătăm nimic.
+  const [res, mgr] = await Promise.all([
+    supabase.from("artists").select("id, name, slug, image_url, profile_url, label").not("slug", "is", null).order("name"),
+    fetchManagers(),
+  ]);
   let accounts: Account[] = [];
   if (withAccounts) {
     try {
@@ -36,7 +37,7 @@ async function fetchPortfolio(withAccounts: boolean): Promise<Loaded> {
     }
   }
   const error = res.error ? (/column|schema cache/i.test(res.error.message) ? "Rulează supabase/auth.sql în Supabase." : res.error.message) : null;
-  return { artists: (res.data ?? []) as RosterArtist[], accounts, error };
+  return { artists: (res.data ?? []) as RosterArtist[], accounts, managers: mgr.managers, error };
 }
 
 // Hash-ul din adresă ca „store”: replaceState nu declanșează hashchange, așa că anunțăm noi schimbarea.
@@ -90,7 +91,7 @@ export function Portfolio() {
   }, [withAccounts]);
 
   const artists = useMemo(() => data?.artists ?? [], [data]);
-  const access = useMemo(() => accessByArtist(data?.accounts ?? []), [data]);
+  const access = useMemo(() => accessByArtist(data?.accounts ?? [], data?.managers ?? []), [data]);
   // Cifrele fictive se calculează doar în browser, după ce s-a încărcat roster-ul.
   const stats = useMemo(() => new Map(artists.map((a) => [a.id, fictionalStats(a)])), [artists]);
 

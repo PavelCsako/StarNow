@@ -1,9 +1,10 @@
 "use client";
 
 import type { Account } from "@/lib/accounts";
+import { managerInitials, type Manager, type ManagerWithArtists } from "@/lib/managers";
 import { cn } from "@/lib/utils";
 
-// Roster-ul Global Records, comun pentru Portofoliu și Acces: poza (cerc), numele și ce conturi are artistul.
+// Roster-ul Global Records, comun pentru Portofoliu și Acces: poza (cerc), numele, contul de artist și managerul lui.
 
 export type RosterArtist = {
   id: string;
@@ -14,16 +15,26 @@ export type RosterArtist = {
   label: string | null;
 };
 
-export type AccessFlags = { artist: boolean; manager: boolean };
+/** Managerul unui artist, cât trebuie pentru insignă și pentru eticheta din dashboard. */
+export type ManagerRef = Pick<Manager, "id" | "name" | "focus" | "photo_url" | "demo">;
 
-/** Ce conturi (artist / manager) are fiecare artist, după lista de conturi din API. */
-export function accessByArtist(accounts: readonly Account[]): Map<string, AccessFlags> {
+/** artist = are cont de artist; manager = managerul care îl coordonează (manager_artists), dacă are. */
+export type AccessFlags = { artist: boolean; manager: ManagerRef | null };
+
+/** Contul de artist (din lista de conturi) și managerul (din manager_artists) pentru fiecare artist. */
+export function accessByArtist(accounts: readonly Account[], managers: readonly ManagerWithArtists[] = []): Map<string, AccessFlags> {
   const map = new Map<string, AccessFlags>();
+  const flagsFor = (id: string) => {
+    const flags = map.get(id) ?? { artist: false, manager: null };
+    map.set(id, flags);
+    return flags;
+  };
   for (const acc of accounts) {
-    if (!acc.artist_id || (acc.role !== "artist" && acc.role !== "manager")) continue;
-    const flags = map.get(acc.artist_id) ?? { artist: false, manager: false };
-    flags[acc.role] = true;
-    map.set(acc.artist_id, flags);
+    if (acc.artist_id && acc.role === "artist") flagsFor(acc.artist_id).artist = true;
+  }
+  for (const m of managers) {
+    const ref: ManagerRef = { id: m.id, name: m.name, focus: m.focus, photo_url: m.photo_url, demo: m.demo };
+    for (const id of m.artist_ids) flagsFor(id).manager = ref;
   }
   return map;
 }
@@ -54,7 +65,7 @@ export function ArtistAvatar({
   );
 }
 
-/** Insignele „Artist” (verde) și „Manager” (albastru) pentru conturile existente. */
+/** Insigna „Artist” (verde) când artistul are cont de artist. */
 export function AccessPills({ flags, className }: { flags?: AccessFlags; className?: string }) {
   return (
     <span className={cn("flex h-4 items-center justify-center gap-1", className)}>
@@ -63,11 +74,36 @@ export function AccessPills({ flags, className }: { flags?: AccessFlags; classNa
           Artist
         </span>
       )}
-      {flags?.manager && (
-        <span className="rounded-full border border-role-manager/50 bg-role-manager/10 px-1.5 text-[10px] leading-3.5 text-role-manager" title="Are cont de manager">
-          Manager
-        </span>
+    </span>
+  );
+}
+
+/** Cercul managerului: poza lui sau inițialele pe un gradient albastru. */
+export function ManagerAvatar({
+  manager,
+  size = 64,
+  className,
+}: {
+  manager: Pick<Manager, "name" | "photo_url">;
+  size?: number;
+  className?: string;
+}) {
+  const style = { width: size, height: size };
+  if (manager.photo_url) {
+    // Poza e în bucket-ul public „clips”: <img> simplu.
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={manager.photo_url} alt={manager.name} style={style} className={cn("shrink-0 rounded-full object-cover", className)} draggable={false} />;
+  }
+  return (
+    <span
+      style={{ ...style, fontSize: Math.max(9, size / 2.8) }}
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full bg-linear-135 from-role-manager via-role-manager/80 to-role-manager/45 font-heading font-semibold tracking-wide text-role-manager-ink",
+        className,
       )}
+      aria-label={manager.name}
+    >
+      {managerInitials(manager.name)}
     </span>
   );
 }
@@ -121,7 +157,14 @@ export function RosterGrid({
                   "group-focus-visible:-translate-y-1 group-focus-visible:scale-110 group-focus-visible:ring-role-label/70 group-active:scale-95",
                 )}
               >
-                <ArtistAvatar artist={a} />
+                <span className="relative block">
+                  <ArtistAvatar artist={a} />
+                  {flags?.manager && (
+                    <span title={`Manager: ${flags.manager.name}`} className="absolute -right-1 -bottom-1 rounded-full ring-2 ring-card">
+                      <ManagerAvatar manager={flags.manager} size={26} />
+                    </span>
+                  )}
+                </span>
               </span>
               <span className="w-full truncate font-display text-lg leading-tight tracking-wide uppercase transition-colors group-hover:text-role-label">{a.name}</span>
               <AccessPills flags={flags} />

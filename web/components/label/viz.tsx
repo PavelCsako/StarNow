@@ -7,8 +7,8 @@ import { VIZ, fmtPct } from "./viz-theme";
 // bara împărțită oficial/fani și varianta tabel a graficelor. Cifrele sunt în culoarea textului; culoarea seriei
 // stă doar pe semnul de lângă ele (pătrățel, bară, punct).
 
-/** Eticheta obligatorie lângă orice cifră din lib/fictional.ts: nu sunt cifrele reale ale artiștilor. */
-export function FictionalBadge({ className }: { className?: string }) {
+/** Eticheta obligatorie lângă orice cifră din lib/fictional.ts: nu sunt cifrele reale ale artiștilor. Textul se poate schimba (ex. managerii demo). */
+export function FictionalBadge({ className, children }: { className?: string; children?: React.ReactNode }) {
   return (
     <span
       className={cn(
@@ -17,7 +17,7 @@ export function FictionalBadge({ className }: { className?: string }) {
       )}
     >
       <Info className="size-3.5 shrink-0" aria-hidden />
-      {FICTIONAL_NOTE}
+      {children ?? FICTIONAL_NOTE}
     </span>
   );
 }

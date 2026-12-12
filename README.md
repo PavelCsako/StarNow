@@ -151,9 +151,9 @@ Fără bani și fără clasament între pagini. Recompensa e accesul: material o
 
 ## Labelul: Global Records (web)
 
-*În aplicație: `/label` (Portofoliu, cu dashboard pe fiecare artist) și `/label/acces` (codurile pentru artiști și manageri). Statisticile din dashboard-uri sunt fictive, generate pentru demo, și au eticheta „Date fictive”. Restul punctelor de mai jos rămân propunere.*
+*În aplicație: `/label` (Portofoliu, cu dashboard pe fiecare artist) și `/label/acces` (codurile pentru artiști și cardurile managerilor, fiecare cu artiștii lui; managerii din demo sunt fictivi). Statisticile din dashboard-uri sunt fictive, generate pentru demo, și au eticheta „Date fictive”. Restul punctelor de mai jos rămân propunere.*
 
-Interfața de admin a labelului (șefii). Vede tot ce se întâmplă pe artiștii lui, într-un singur loc, și dă acces: artistul primește un cod pentru zona lui (videoclipurile), iar managerul lui un cod pentru fan page-uri.
+Interfața de admin a labelului (șefii). Vede tot ce se întâmplă pe artiștii lui, într-un singur loc, și dă acces: artistul primește un cod pentru zona lui (videoclipurile), iar managerul un cod pentru fan page-urile tuturor artiștilor pe care îi coordonează.
 
 - **Roster:** toți artiștii labelului, cu lansările active, reach-ul, fan page-urile și ultima campanie.
 - **Campanii și aprobări:** toate campaniile din roster, pe zile. Labelul alege bucata din piesă care pleacă la fani (15–30 de secunde) și aprobă momentul drop-ului.

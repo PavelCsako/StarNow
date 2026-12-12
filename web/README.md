@@ -20,7 +20,7 @@ Trei zone cu cont, fiecare cu culoarea ei în antet (`components/layout/section-
 | Ruta | Folder | Cine o folosește | Cine o construiește |
 |---|---|---|---|
 | `/label` (Portofoliu: dashboard pe fiecare artist) și `/label/acces` (coduri) | `app/label/`, `components/label/` | Label-ul (rolul `admin`, auriu) | Vlad |
-| `/manager` (Fan page-uri), `/manager/drop`, `/manager/rezultate` | `app/manager/`, `components/manager/` | Managerul artistului (albastru) | Alex (fan page-uri, rezultate), Vlad (drop) |
+| `/manager` (Fan page-uri), `/manager/drop`, `/manager/rezultate` | `app/manager/`, `components/manager/` | Managerul (albastru): fan page-urile artiștilor lui, câte unul pe rând | Alex (fan page-uri, rezultate), Vlad (drop) |
 | `/artist` (campania, snippeturi, clipuri, calendar, `/artist/istoric`) | `app/artist/` | Artistul (verde) | Vlad |
 | `/fan` | `app/fan/` | Fan page-urile, fără cont | Alex |
 
@@ -33,7 +33,7 @@ Comun, cu un singur proprietar (Vlad): `package.json`, `app/layout.tsx`, `app/gl
 - `lib/demo.ts`: ID-urile campaniei demo (INNA, „Flashbacks”) și `DEMO_MODE`
 - `lib/fictional.ts`: statisticile fictive ale fiecărui artist din roster (dashboard-urile label-ului, arhiva din istoricul artistului), generate determinist din slug. Ecranele care le arată au eticheta „Date fictive”.
 - `components/campaign/`: campania curentă (`CampaignProvider`, `CampaignGate`, `CampaignSelect`), comună pentru `/artist` și `/manager`
-- `components/auth/use-artist-scope.ts`: ce artist e în lucru. Artistul și managerul văd artistul din codul lor, label-ul pe cel ales în `/label`
+- `components/auth/use-artist-scope.ts`: ce artist e în lucru. Artistul vede artistul din codul lui, managerul pe unul dintre artiștii lui (ales în antet), label-ul pe cel ales în `/label`
 
 Culorile StarNow sunt disponibile ca `bg-brand` / `text-brand` (#3CB371), `bg-fan` (#228B22) și `border-line` (#2F4F4F). Titlurile folosesc Space Grotesk, textul Inter.
 
@@ -94,11 +94,12 @@ import "@fullcalendar/react/themes/classic/palette.css";
 ## Conturile (login)
 - **Roluri** (tabela `profiles`, `supabase/auth.sql`):
   - `admin` = **label-ul** (șefii): vede toți artiștii, dashboard-urile lor și dă acces. Adresele sunt predefinite în `admin_emails`, iar label-ul intră cu email și parolă.
-  - `manager`: se ocupă de fan page-urile unui artist (aprobări, drop, rezultate).
+  - `manager`: se ocupă de fan page-urile artiștilor lui (aprobări, drop, rezultate). Un manager coordonează mai mulți artiști; un artist are cel mult un manager.
   - `artist`: face videoclipurile (piesa, filmările, snippeturi, clipuri, calendar, istoric).
-  - Managerul și artistul sunt legați de un artist (`profiles.artist_id`). Aplicația îl detectează din codul cu care au intrat și le arată doar datele lui.
-- **Accesul:** label-ul intră în **Label → Acces** și trage cerculețul artistului (lista vine de pe globalrecords.com) pe „Cont de artist” sau pe „Cont de manager”. Primește un **cod de acces**: `INNA-7K3P-Q9XM-2DFA` pentru artistă, `INNA-MGR-7K3P-Q9XM-2DFA` pentru managerul ei. Îl trimite pe privat, ca text sau ca QR de pe ecran, iar codul se scrie pe `/login`. „Cod nou” îl înlocuiește pe cel vechi.
-- **Codul** (`lib/access-code.ts`): în Supabase Auth, contul are emailul intern `{slug}@starnow.invalid` (managerul: `{slug}-mgr@starnow.invalid`; domeniul `.invalid` nu primește emailuri), iar parola e partea aleatorie a codului, 12 caractere. Codul nu folosește 0/O și 1/I/L, ca să nu se confunde la dictat.
+  - Artistul e legat de un artist (`profiles.artist_id`), managerul de un manager (`profiles.manager_id` → `manager_artists`). Aplicația îi detectează din codul cu care au intrat și le arată doar datele lor; managerul își alege artistul din antet.
+- **Accesul:** label-ul intră în **Label → Acces** și trage cerculețul artistului (lista vine de pe globalrecords.com) pe „Cont de artist”, ca să primească un **cod de acces** de forma `INNA-7K3P-Q9XM-2DFA`. Îl trimite pe privat, ca text sau ca QR de pe ecran, iar codul se scrie pe `/login`. „Cod nou” îl înlocuiește pe cel vechi.
+- **Managerii:** tot în **Label → Acces**, fiecare manager are un card (albastru, cu poza sau inițialele în cerc, „rostul” lui și artiștii pe care îi coordonează). Tragi un artist pe card ca să i-l dai (trece de la managerul vechi), „Cod de acces” îi face contul (`MGR-IOANA-STAN-7K3P-Q9XM-2DFA`), „Manager nou” adaugă unul (nume, rost, poză, artiști). Cei șase manageri din demo sunt **fictivi** (nume inventate, marcați „demo”), cu artiștii puși din `supabase/auth.sql`. API: `app/api/admin/managers/` (listă, manager nou, mutare, ștergere) și `app/api/admin/managers/code/`.
+- **Codul** (`lib/access-code.ts`): în Supabase Auth, contul are emailul intern `{slug}@starnow.invalid` (managerul: `mgr-{slug}@starnow.invalid`; domeniul `.invalid` nu primește emailuri), iar parola e partea aleatorie a codului, 12 caractere. Codul nu folosește 0/O și 1/I/L, ca să nu se confunde la dictat.
 - **Comutatorul:** cu `NEXT_PUBLIC_AUTH_REQUIRED=true`, `/label`, `/manager` și `/artist` cer login, fiecare pentru rolul lui (label-ul intră peste tot). `/fan` rămâne deschis, pentru QR. Cu `false`, aplicația merge ca înainte, pe artistul ales în `/label` (implicit artista demo).
 - **Protecția** stă în pagini (`<AuthGate roles={[...]}>` din `components/auth/`), nu în layout-uri. Next.js 16 cere ca layout-ul să randeze mereu `{children}`.
 - **Pe server:** `SUPABASE_SERVICE_ROLE_KEY`, fără `NEXT_PUBLIC_`, pentru `app/api/admin/accounts` (crearea conturilor) și `app/api/roster/sync`. Pe Vercel o pui în **Settings → Environment Variables**. După ce schimbi o variabilă `NEXT_PUBLIC_`, faci redeploy.
@@ -107,10 +108,10 @@ import "@fullcalendar/react/themes/classic/palette.css";
 ### Pornirea conturilor
 1. Supabase → SQL Editor:
    - mai întâi `insert into admin_emails (email) values ('adresa-adminului@gmail.com');`
-   - apoi tot `supabase/auth.sql` → **Run** (rulează-l din nou și pe o bază veche: adaugă rolul `manager`)
+   - apoi tot `supabase/auth.sql` → **Run** (rulează-l din nou și pe o bază veche: adaugă rolul `manager`, tabelele `managers` și `manager_artists` și managerii fictivi)
 2. Supabase → **Authentication → Users → Add user → Create new user**: același email, o parolă, bifezi **Auto Confirm User**.
 3. `web/.env.local` (și Vercel): `SUPABASE_SERVICE_ROLE_KEY=...` și `NEXT_PUBLIC_AUTH_REQUIRED=true`.
-4. Intri pe `/login` cu contul label-ului, apoi **Label → Acces → Actualizează lista** și dai acces primului artist și managerului lui.
+4. Intri pe `/login` cu contul label-ului, apoi **Label → Acces → Actualizează lista** și dai acces primului artist; din cardul unui manager îi generezi codul.
 5. Recomandat: Supabase → **Authentication → Sign In / Providers** → oprești „Allow new users to sign up”. Conturile le creează doar label-ul, prin API.
 
 **Pentru demo e suficient, dar nu e securitate completă:** tabelele campaniei au încă politica deschisă `demo_all`. În producție primesc reguli pe `auth.uid()`: artistul doar pe `artist_id`-ul lui, iar fan page-ul doar pe livrările lui.
