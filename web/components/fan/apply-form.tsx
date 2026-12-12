@@ -10,27 +10,33 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
 import { DEMO_ARTIST_ID, DEMO_MODE } from "@/lib/demo";
 import { LABELS, PLATFORMS, type Platform } from "@/lib/types";
+import { officialLabel, useArtistInfo, type ArtistInfo } from "./use-artist-info";
 
 const MIN_FOLLOWERS = 1000; // criteriul din README: minimum 1.000 de urmăritori
 
-// Cele cinci puncte ale acordului (plan/prompturi/alex.md, punctul 1).
-const AGREEMENT = [
-  "Nu redistribui snippetul din piesă.",
-  "Respect ferestrele de postare stabilite de artist.",
-  "Îl menționez pe artist (@nova.oficial) în postări.",
-  "Folosesc sunetul oficial pe TikTok.",
-  "Pun eticheta „Material oficial de la @nova.oficial”.",
-];
+// Cele cinci puncte ale acordului (plan/prompturi/alex.md, punctul 1). Handle-ul artistului vine din baza de date.
+const AGREEMENT_COUNT = 5;
+function buildAgreement(info: ArtistInfo) {
+  return [
+    "Nu redistribui snippetul din piesă.",
+    "Respect ferestrele de postare stabilite de artist.",
+    `Îl menționez pe artist${info.artistHandle ? ` (${info.artistHandle})` : ""} în postări.`,
+    "Folosesc sunetul oficial pe TikTok.",
+    `Pun eticheta „${officialLabel(info)}”.`,
+  ];
+}
 
 type AgeChoice = "adult" | "parents" | null;
 
 // Ecranul 6: formularul de aplicare. Când inserarea reușește, cheamă onSubmitted cu ID-ul noii pagini.
 export function ApplyForm({ onSubmitted }: { onSubmitted: (id: string) => void }) {
+  const info = useArtistInfo();
+  const agreement = buildAgreement(info);
   const [handle, setHandle] = useState("");
   const [platform, setPlatform] = useState<Platform>("tiktok");
   const [followers, setFollowers] = useState("");
   const [age, setAge] = useState<AgeChoice>(null);
-  const [agreed, setAgreed] = useState<boolean[]>(AGREEMENT.map(() => false));
+  const [agreed, setAgreed] = useState<boolean[]>(Array.from({ length: AGREEMENT_COUNT }, () => false));
   const [saving, setSaving] = useState(false);
 
   // În baza de date handle-urile sunt fără „@” (ca în seed.sql); îl scoatem dacă l-a scris fanul.
@@ -78,7 +84,7 @@ export function ApplyForm({ onSubmitted }: { onSubmitted: (id: string) => void }
       <CardHeader>
         <CardTitle className="font-heading text-2xl">Aplică ca fan page</CardTitle>
         <CardDescription>
-          Primești materiale oficiale de la NOVA înainte de lansare. Durează un minut.
+          Primești materiale oficiale de la {info.artistName ?? "artist"} înainte de lansare. Durează un minut.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -167,14 +173,14 @@ export function ApplyForm({ onSubmitted }: { onSubmitted: (id: string) => void }
             <label className="flex items-start gap-3 rounded-lg border border-line p-3 text-sm font-medium leading-snug">
               <Checkbox
                 checked={allAgreed}
-                onCheckedChange={(v) => setAgreed(AGREEMENT.map(() => v === true))}
+                onCheckedChange={(v) => setAgreed(Array.from({ length: AGREEMENT_COUNT }, () => v === true))}
                 className="mt-0.5 size-5"
               />
               <span>Accept toate</span>
             </label>
-            {AGREEMENT.map((text, i) => (
+            {agreement.map((text, i) => (
               // <label> în jurul checkbox-ului face tot rândul apăsabil, nu doar pătrățelul mic.
-              <label key={text} className="flex items-start gap-3 text-sm leading-snug">
+              <label key={i} className="flex items-start gap-3 text-sm leading-snug">
                 <Checkbox
                   checked={agreed[i]}
                   onCheckedChange={(v) => setAgreed((prev) => prev.map((a, j) => (j === i ? v === true : a)))}

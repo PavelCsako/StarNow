@@ -9,10 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
 import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
+import { useArtistInfo } from "./use-artist-info";
 import { useDevFlag } from "./use-dev-flag";
-
-// Hashtag-ul campaniei: îl schimbi aici dacă se schimbă artistul sau campania din demo.
-export const CAMPAIGN_HASHTAG = "#NeonPeAsfalt";
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024; // limita bucket-ului pe Supabase Free
 
@@ -60,7 +58,10 @@ export function UploadForm({
   const dev = useDevFlag();
   const fileInput = useRef<HTMLInputElement>(null);
   const [postUrl, setPostUrl] = useState("");
-  const [hashtag, setHashtag] = useState(CAMPAIGN_HASHTAG);
+  // Hashtag-ul campaniei vine din titlul ei (use-artist-info.ts). Cât timp fanul n-a scris nimic, câmpul arată valoarea implicită.
+  const info = useArtistInfo();
+  const [hashtagEdit, setHashtagEdit] = useState<string | null>(null);
+  const hashtag = hashtagEdit ?? info.hashtag ?? "";
   const [file, setFile] = useState<File | null>(null);
   const [used, setUsed] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -161,7 +162,7 @@ export function UploadForm({
             <Input
               id="hashtag"
               value={hashtag}
-              onChange={(e) => setHashtag(e.target.value)}
+              onChange={(e) => setHashtagEdit(e.target.value)}
               autoCapitalize="none"
               autoCorrect="off"
               className="h-12 text-base"

@@ -9,19 +9,22 @@ import { supabase } from "@/lib/supabase";
 import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import type { Drop } from "@/lib/types";
 import { DropCard, formatDate } from "./drop-card";
+import { officialLabel, useArtistInfo, type ArtistInfo } from "./use-artist-info";
 import { useDevFlag } from "./use-dev-flag";
 import { useDrops } from "./use-drops";
 
 const ALLOWED_LABELS: Record<string, string> = { kit: "Kit", snippet: "Snippet" };
 
-// Pe scurt, ghidul din plan/algoritmi.md → „Ce înseamnă pentru fan page-uri”.
-const GUIDE = [
-  "Adaugă text propriu și montează în stilul paginii tale. Nu repostezi clipul gata făcut.",
-  "Fiecare pagină primește altă combinație de scene, deci nu posta scena identică cu alte pagini.",
-  "Pe TikTok și Instagram folosește sunetul oficial din bibliotecă, nu piesa urcată ca audio propriu.",
-  "Maximum 3–5 hashtag-uri specifice: artistul, piesa, campania.",
-  "Pune eticheta „Material oficial de la @nova.oficial” și postează și conținut propriu, nu doar din kit.",
-];
+// Pe scurt, ghidul din plan/algoritmi.md → „Ce înseamnă pentru fan page-uri”. Eticheta vine din baza de date.
+function buildGuide(info: ArtistInfo) {
+  return [
+    "Adaugă text propriu și montează în stilul paginii tale. Nu repostezi clipul gata făcut.",
+    "Fiecare pagină primește altă combinație de scene, deci nu posta scena identică cu alte pagini.",
+    "Pe TikTok și Instagram folosește sunetul oficial din bibliotecă, nu piesa urcată ca audio propriu.",
+    "Maximum 3–5 hashtag-uri specifice: artistul, piesa, campania.",
+    `Pune eticheta „${officialLabel(info)}” și postează și conținut propriu, nu doar din kit.`,
+  ];
+}
 
 // Ecranul 7: drop-urile primite, în timp real.
 export function DropsScreen({
@@ -36,16 +39,19 @@ export function DropsScreen({
   const [banner, setBanner] = useState<string | null>(null);
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dev = useDevFlag(); // butonul de test apare doar cu ?dev=1
+  const info = useArtistInfo();
+  const artist = info.artistName ?? "artist";
+  const guide = buildGuide(info);
   const [sending, setSending] = useState(false);
 
   // Chemat de hook când vine un drop nou: notificare + banner animat care dispare după 8 secunde.
   const handleNewDrop = useCallback((drop: Drop) => {
-    toast.success("Ai primit un drop de la NOVA", { description: drop.title });
+    toast.success(`Ai primit un drop de la ${artist}`, { description: drop.title });
     setBanner(drop.title);
     if (bannerTimer.current) clearTimeout(bannerTimer.current);
     bannerTimer.current = setTimeout(() => setBanner(null), 8000);
     onNewDrop?.(); // anunță taburile, ca să arate punctul pe „Drop-uri” dacă ești pe alt tab
-  }, [onNewDrop]);
+  }, [onNewDrop, artist]);
   useEffect(
     () => () => {
       if (bannerTimer.current) clearTimeout(bannerTimer.current);
@@ -99,7 +105,7 @@ export function DropsScreen({
           role="status"
           className="animate-pulse rounded-xl border-2 border-brand bg-brand/15 p-4 text-center"
         >
-          <p className="font-heading text-lg font-semibold text-brand">Ai primit un drop de la NOVA</p>
+          <p className="font-heading text-lg font-semibold text-brand">Ai primit un drop de la {artist}</p>
           <p className="text-sm">{banner}</p>
         </div>
       )}
@@ -139,7 +145,7 @@ export function DropsScreen({
       <details className="rounded-xl border border-line bg-card p-4 text-sm">
         <summary className="cursor-pointer font-heading text-base font-semibold">Ghid de postare</summary>
         <ul className="mt-3 list-disc space-y-2 pl-5">
-          {GUIDE.map((g) => (
+          {guide.map((g) => (
             <li key={g}>{g}</li>
           ))}
         </ul>
@@ -151,7 +157,7 @@ export function DropsScreen({
         <Card className="border border-line">
           <CardHeader>
             <CardDescription>
-              Niciun drop încă. Când NOVA trimite unul, apare aici singur: nu trebuie să reîncarci pagina.
+              Niciun drop încă. Când {artist} trimite unul, apare aici singur: nu trebuie să reîncarci pagina.
             </CardDescription>
           </CardHeader>
         </Card>

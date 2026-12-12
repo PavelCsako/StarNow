@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { LABELS, type FanPage, type FanPageStatus } from "@/lib/types";
+import { useArtistInfo } from "../fan/use-artist-info";
 import { ApplyQr, useApplyUrl } from "./apply-qr";
 import { FanPageCard } from "./fan-page-card";
 import { isRecommended } from "./recommend";
@@ -30,6 +31,7 @@ function sortFor(status: FanPageStatus, list: FanPage[]) {
 // Ecranul 4, vederea artistului: „Fan page-urile mele”. Artistul (sau managerul lui) decide ce pagini intră, pe baza statisticilor.
 export function ManagerScreen() {
   const { applyUrl } = useApplyUrl();
+  const artistName = useArtistInfo().artistName ?? "Artistul";
   const [tab, setTab] = useState<FanPageStatus>("pending");
   const [notice, setNotice] = useState<{ tab: FanPageStatus; count: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null); // ID-ul paginii în lucru, sau „bulk”
@@ -102,7 +104,7 @@ export function ManagerScreen() {
 
   // „Invită”: copiază un mesaj cu linkul de aplicare. Pe adrese http:// clipboard-ul poate lipsi: atunci arătăm textul, de copiat de mână.
   async function invite(page: FanPage) {
-    const text = `Salut, @${page.handle}! NOVA te invită în programul de fan page-uri și îți trimite material oficial înainte de lansare. Aplică aici: ${applyUrl}`;
+    const text = `Salut, @${page.handle}! ${artistName} te invită în programul de fan page-uri și îți trimite material oficial înainte de lansare. Aplică aici: ${applyUrl}`;
     try {
       await navigator.clipboard.writeText(text);
       toast.success(`Mesajul pentru @${page.handle} a fost copiat`);
@@ -198,6 +200,7 @@ export function ManagerScreen() {
                   key={page.id}
                   page={page}
                   now={now}
+                  artistName={artistName}
                   fresh={freshIds.includes(page.id)}
                   busy={busy !== null}
                   onApprove={() => setStatus(page, "approved")}
