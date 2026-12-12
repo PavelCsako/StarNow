@@ -39,7 +39,7 @@ begin
   values (
     new.id,
     lower(new.email),
-    case when exists (select 1 from public.admin_emails a where a.email = lower(new.email)) then 'admin' else 'artist' end,
+    case when exists (select 1 from public.admin_emails a where lower(trim(a.email)) = lower(new.email)) then 'admin' else 'artist' end,
     nullif(new.raw_user_meta_data ->> 'artist_id', '')::uuid
   )
   on conflict (id) do nothing;
@@ -73,6 +73,6 @@ on conflict (id) do nothing;
 -- Adminii: pune adresele voastre în SQL Editor, NU în repo (e public).
 --   insert into admin_emails (email) values ('adresa@gmail.com') on conflict do nothing;
 -- Apoi, pentru conturile deja create:
-update profiles set role = 'admin' where email in (select email from admin_emails);
+update profiles set role = 'admin' where email in (select lower(trim(email)) from admin_emails);
 
 notify pgrst, 'reload schema';
