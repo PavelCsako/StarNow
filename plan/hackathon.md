@@ -167,10 +167,51 @@ Pornim sâmbătă la 11:45. Deadline-ul e duminică la 10:00, deci avem aproxima
 - **Rezerva:** video-ul de backup stă pe laptop și merge fără internet.
 
 ## Reguli de lucru
-- Fiecare lucrează în folderul lui: `worker/` (Pavel), `web/app/fan` și `web/app/dashboard` (Alex), `web/app/artist` și `supabase/` (Vlad).
-- `main` trebuie să meargă mereu, fiindcă Vercel publică automat din el.
-- Commit-uri mici, `git pull --rebase` înainte de push, fără force push.
-- Cheile stau doar în `.env`, care e în `.gitignore`. Repo-ul e public.
+
+### Branch-uri
+Fiecare lucrează pe branch-ul lui, pornit din `main` **după ce scheletul e pe `main`**. Altfel fiecare și-ar face propriul proiect Next.js, iar la final nu s-ar mai putea uni.
+
+| Cine | Branch | Folder |
+|---|---|---|
+| Pavel | `pavel/worker` | `worker/` |
+| Alex | `alex/fan` | `web/app/fan`, `web/app/manager`, `web/app/dashboard` |
+| Vlad | `vlad/artist` | `web/app/artist`, `supabase/` |
+
+- **Merge în `main` des:** de fiecare dată când o bucată merge și obligatoriu înainte de checkpoint-urile de la 15:00 și 20:00. Niciun branch nu stă mai mult de 3 ore fără merge.
+- **Cum faci merge:** `git pull origin main` în branch-ul tău, rezolvi conflictele local și faci push. Apoi deschizi un Pull Request și îl faci merge singur, după ce merge preview-ul Vercel. Nu așteptăm review.
+- **Fișierele comune au un singur proprietar:** `supabase/schema.sql`, `web/package.json` și layout-ul comun sunt ale lui Vlad, `worker/requirements.txt` e al lui Pavel. Ceilalți cer modificarea în grup.
+- **`main` trebuie să meargă mereu.** Vercel publică din el linkul pentru demo, iar pentru fiecare branch face un preview separat.
+- Commit-uri mici, fără force push.
+- Cheile stau doar în `.env` sau `.env.local`, care sunt în `.gitignore`. Repo-ul e public.
+
+### Cum pornește fiecare
+```bash
+git clone https://github.com/PavelCsako/StarNow.git
+cd StarNow
+git checkout -b pavel/worker        # sau alex/fan, vlad/artist
+
+# aplicația web (Alex, Vlad): copiezi web/.env.example în web/.env.local și pui cheile Supabase
+cd web
+npm install
+npm run dev
+
+# worker-ul (Pavel): Python 3.11 sau 3.12, fiindcă pachetele ML pot lipsi pe versiunile mai noi
+cd worker
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Când o bucată merge:
+```bash
+git add .
+git commit -m "ce ai făcut"
+git pull origin main                 # aduci ce au urcat ceilalți
+git push -u origin pavel/worker
+# pe GitHub: Pull request → Merge
+```
+
+### În echipă
 - **Dacă ești blocat de peste 30 de minute, ceri ajutor** în grup.
 - La fiecare checkpoint, fiecare spune într-un minut: ce e gata, unde s-a blocat, ce urmează.
 
