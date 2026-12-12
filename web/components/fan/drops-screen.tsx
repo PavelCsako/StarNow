@@ -24,7 +24,15 @@ const GUIDE = [
 ];
 
 // Ecranul 7: drop-urile primite, în timp real.
-export function DropsScreen({ fanPageId, handle }: { fanPageId: string; handle: string }) {
+export function DropsScreen({
+  fanPageId,
+  handle,
+  onNewDrop,
+}: {
+  fanPageId: string;
+  handle: string;
+  onNewDrop?: () => void;
+}) {
   const [banner, setBanner] = useState<string | null>(null);
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dev = useDevFlag(); // butonul de test apare doar cu ?dev=1
@@ -36,7 +44,8 @@ export function DropsScreen({ fanPageId, handle }: { fanPageId: string; handle: 
     setBanner(drop.title);
     if (bannerTimer.current) clearTimeout(bannerTimer.current);
     bannerTimer.current = setTimeout(() => setBanner(null), 8000);
-  }, []);
+    onNewDrop?.(); // anunță taburile, ca să arate punctul pe „Drop-uri” dacă ești pe alt tab
+  }, [onNewDrop]);
   useEffect(
     () => () => {
       if (bannerTimer.current) clearTimeout(bannerTimer.current);
