@@ -13,14 +13,13 @@ import { Button } from "@/components/ui/button";
 const ON_PHOTO = "border-white/40 bg-black/35 text-white backdrop-blur hover:border-white hover:bg-black/55 hover:text-white";
 
 export function ArtistHero({ onQr }: { onQr: () => void }) {
-  const { artist, campaign, campaigns } = useCampaign();
+  const { artist, campaign } = useCampaign();
   if (!artist) return null;
 
   // Numele se micșorează după lungime, ca „Carla's Dreams” să încapă la fel de bine ca „INNA”.
   const letters = Math.max(4, artist.name.length);
   const nameSize = `clamp(3.25rem, ${Math.min(26, 190 / letters).toFixed(1)}cqw, 15rem)`;
   const until = campaign ? daysUntil(campaign.release_date, new Date()) : null;
-  const songs = campaigns.slice(0, 4).map((c) => c.song_title);
 
   return (
     <section
@@ -49,15 +48,6 @@ export function ArtistHero({ onQr }: { onQr: () => void }) {
       <div className="sn-sweep" aria-hidden />
 
       <div className="grid gap-4 px-5 pt-24 pb-7 sm:px-10 sm:pb-9">
-        {songs.length > 0 && (
-          <ul className="flex flex-wrap gap-2" aria-label="Campaniile din StarNow">
-            {songs.map((song) => (
-              <li key={song} className="rounded-full border border-white/30 bg-black/35 px-3 py-1.5 text-[13px] backdrop-blur">
-                {song}
-              </li>
-            ))}
-          </ul>
-        )}
         <h1 className="font-display leading-[0.85] font-normal uppercase [overflow-wrap:anywhere]" style={{ fontSize: nameSize }}>
           {artist.name}
           <span className="sn-eq" aria-hidden>
