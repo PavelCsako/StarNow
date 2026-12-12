@@ -8,8 +8,10 @@ import { ThemeToggle } from "@/components/theme-toggle";
 export default function FanPage() {
   return (
     <div className={`${FAN_ACCENT} flex min-h-full flex-col`}>
+      {/* Fundalul zonei: aurora violet (globals.css → .sn-fan-sky), ca fan page-urile să aibă culoarea lor. */}
+      <div className="sn-fan-sky" aria-hidden="true" />
       <header className="sn-glass sticky top-0 z-30 border-b border-line">
-        <div className="mx-auto flex w-full max-w-md items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 py-3">
           <Link href="/" className="font-display text-[26px] leading-none tracking-wide text-foreground uppercase">
             StarNow
           </Link>
@@ -20,7 +22,7 @@ export default function FanPage() {
           <ThemeToggle className="ml-auto" />
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-6">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-5 py-8 sm:py-10">
         <FanApp />
       </main>
     </div>

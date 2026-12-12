@@ -1,9 +1,9 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { AlertTriangle, Check, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { LABELS, type FanPage } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { BLOCKING_FLAGS, isRecommended } from "./recommend";
 
 const FLAG_LABELS: Record<string, string> = {
@@ -16,6 +16,7 @@ const FLAG_LABELS: Record<string, string> = {
   below_threshold: "Sub prag",
 };
 const SOURCE_LABELS = { application: "Aplicare directă", invitation: "Invitație", discovery: "Descoperită" } as const;
+const PLATFORM_SHORT = { tiktok: "TT", instagram: "IG", facebook: "FB", youtube: "YT" } as const;
 
 const fmt = (n: number) => n.toLocaleString("ro-RO");
 const pct = (v: number | null, digits = 0) => (v === null ? "–" : `${(v * 100).toFixed(digits)}%`);
@@ -38,113 +39,141 @@ type Props = {
   onInvite: () => void;
 };
 
-// Un fan page, cu statisticile lângă butoane, ca artistul sau managerul să decidă pe baza lor.
+/** Scorul de încredere ca un inel: verde de la 75, auriu de la 40, roșu sub. */
+function ScoreRing({ score }: { score: number | null }) {
+  const r = 30;
+  const circ = 2 * Math.PI * r;
+  const value = score ?? 0;
+  const color = score === null ? "var(--line)" : value >= 75 ? "#3cb371" : value >= 40 ? "#e8b04b" : "var(--destructive)";
+  return (
+    <div className="relative grid size-20 shrink-0 place-items-center" title="Scorul de încredere: cât de reală și activă e pagina">
+      <svg viewBox="0 0 72 72" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+        <circle cx="36" cy="36" r={r} fill="none" stroke="var(--line)" strokeWidth="6" />
+        {score !== null && (
+          <circle
+            cx="36"
+            cy="36"
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeDasharray={`${(value / 100) * circ} ${circ}`}
+          />
+        )}
+      </svg>
+      <span className="flex flex-col items-center leading-none">
+        <span className="font-display text-[26px]">{score ?? "?"}</span>
+        <span className="mt-0.5 text-[10px] text-muted-foreground">încredere</span>
+      </span>
+    </div>
+  );
+}
+
+// Un fan page: cine e (contul, platforma, de unde a venit), cât de credibil e (inelul cu scorul), cifrele lui
+// în plăcuțe, motivele ca etichete, iar deciziile în dreapta. Artistul sau managerul decide pe baza lor.
 export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onReject, onInvite }: Props) {
   const warnings = page.flags.filter((f) => (BLOCKING_FLAGS as readonly string[]).includes(f));
+  const otherFlags = page.flags.filter((f) => !warnings.includes(f));
   const recommended = isRecommended(page);
   const status = page.status;
 
   const stats: [string, string][] = [
-    ["Urmăritori", fmt(page.followers)],
-    ["Postări / 30 de zile", String(page.posts_last_30d)],
-    ["Engagement", pct(page.engagement_rate, 1)],
-    [`Despre ${artistName}`, pct(page.posts_about_artist_pct)],
-    ["Sunet oficial", `${page.official_sound_uses}×`],
-    ["Vechime", ageMonths(page.first_post_at, now)],
+    ["urmăritori", fmt(page.followers)],
+    ["postări în 30 de zile", String(page.posts_last_30d)],
+    ["engagement", pct(page.engagement_rate, 1)],
+    [`despre ${artistName}`, pct(page.posts_about_artist_pct)],
+    ["cu sunetul oficial", `${page.official_sound_uses}×`],
+    ["vechime", ageMonths(page.first_post_at, now)],
   ];
 
   return (
     <article
-      className={`rounded-[20px] border bg-card p-5 transition-all duration-500 ${
-        fresh
-          ? "animate-in fade-in slide-in-from-top-4 border-brand bg-brand/15 ring-2 ring-brand"
-          : "border-line"
-      }`}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-heading text-2xl font-semibold">@{page.handle}</h3>
-          <Badge variant="outline">{LABELS.platform[page.platform]}</Badge>
-          <span className="text-xs text-muted-foreground">{SOURCE_LABELS[page.source]}</span>
-          {fresh && <Badge className="bg-brand text-black">Nou</Badge>}
-          {recommended && status !== "approved" && status !== "rejected" && (
-            <Badge variant="outline" className="border-brand text-brand">
-              Recomandată
-            </Badge>
-          )}
-        </div>
-        {page.flags.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {page.flags.map((f) => (
-              <Badge key={f} variant="outline" className={warnings.includes(f) ? "border-destructive text-destructive" : ""}>
-                {FLAG_LABELS[f] ?? f}
-              </Badge>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {warnings.length > 0 && (
-        <p role="alert" className="mt-3 rounded-xl border border-destructive/60 bg-destructive/10 p-2.5 text-sm text-destructive">
-          ⚠️ Atenție: {warnings.map((w) => FLAG_LABELS[w]).join(" · ")}. Verifică înainte să aprobi.
-        </p>
+      className={cn(
+        "relative overflow-hidden rounded-[24px] border p-5 transition-all duration-500 sm:p-6",
+        "[background:linear-gradient(135deg,color-mix(in_oklab,var(--role-manager)_12%,transparent),transparent_45%),var(--card)]",
+        fresh ? "animate-in fade-in slide-in-from-top-4 border-brand ring-2 ring-brand" : "border-line",
       )}
-
-      {/* Statisticile (stânga) și butoanele (dreapta) stau pe același rând pe ecran lat. */}
-      <div className="mt-3 grid gap-4 md:grid-cols-[1fr_auto] md:items-start">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            {page.trust_score === null ? (
-              <span className="text-sm text-muted-foreground">Scor de încredere: încă necalculat (aplicare directă)</span>
-            ) : (
-              <>
-                <span className="w-28 shrink-0 text-sm text-muted-foreground">Încredere</span>
-                <Progress
-                  value={page.trust_score}
-                  aria-label="Scor de încredere"
-                  className={`h-2.5 ${page.trust_score < 40 ? "[&>div]:bg-destructive" : "[&>div]:bg-brand"}`}
-                />
-                <span className="w-10 shrink-0 text-right font-semibold">{page.trust_score}</span>
-              </>
-            )}
+    >
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* Cine e */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <ScoreRing score={page.trust_score} />
+            <div className="flex min-w-0 flex-col gap-1">
+              <h3 className="truncate text-2xl font-semibold tracking-tight">@{page.handle}</h3>
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-1.5 py-0.5 text-[11px] font-bold text-background">
+                  {PLATFORM_SHORT[page.platform]}
+                </span>
+                {LABELS.platform[page.platform]}
+                <span aria-hidden>·</span>
+                {SOURCE_LABELS[page.source]}
+                {fresh && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-black">Nou</span>}
+                {recommended && status !== "approved" && status !== "rejected" && (
+                  <span className="rounded-full border border-brand px-2 py-0.5 text-xs font-medium text-brand">Recomandată</span>
+                )}
+              </p>
+            </div>
           </div>
 
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+          {/* Cifrele */}
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
             {stats.map(([label, value]) => (
-              <div key={label} className="flex flex-col">
-                <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="font-medium">{value}</dd>
+              <div key={label} className="flex flex-col gap-0.5 rounded-2xl bg-muted/50 px-3 py-2.5">
+                <dt className="order-last text-xs leading-tight text-muted-foreground">{label}</dt>
+                <dd className="text-lg leading-tight font-semibold tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>
 
-          {page.reasons.length > 0 && (
-            <ul className="list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">
+          {/* Motivele și semnalele */}
+          {(page.reasons.length > 0 || page.flags.length > 0) && (
+            <ul className="flex flex-wrap gap-1.5" aria-label="De ce are scorul ăsta">
+              {warnings.map((w) => (
+                <li
+                  key={w}
+                  className="inline-flex items-center gap-1 rounded-full border border-destructive/50 bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive"
+                >
+                  <AlertTriangle className="size-3.5" aria-hidden />
+                  {FLAG_LABELS[w] ?? w}
+                </li>
+              ))}
+              {otherFlags.map((f) => (
+                <li key={f} className="rounded-full border border-line px-2.5 py-1 text-xs font-medium">
+                  {FLAG_LABELS[f] ?? f}
+                </li>
+              ))}
               {page.reasons.map((r) => (
-                <li key={r}>{r}</li>
+                <li key={r} className="rounded-full bg-muted/60 px-2.5 py-1 text-xs text-muted-foreground">
+                  {r.replace(/^⚠️\s*/, "")}
+                </li>
               ))}
             </ul>
           )}
         </div>
 
-        {!page.is_official && (
-          <div className="flex gap-2 md:w-44 md:flex-col">
+        {/* Decizia */}
+        {!page.is_official ? (
+          <div className="flex gap-2 lg:w-44 lg:flex-col">
             {status === "discovered" && (
-              <Button size="lg" disabled={busy} onClick={onInvite} className="h-12 flex-1 bg-brand text-base font-semibold text-black hover:bg-brand/90">
-                Invită
+              <Button size="lg" disabled={busy} onClick={onInvite} className="h-12 flex-1 text-base font-semibold lg:flex-none">
+                <Send data-icon="inline-start" /> Invită
               </Button>
             )}
             {(status === "pending" || status === "rejected") && (
-              <Button size="lg" disabled={busy} onClick={onApprove} className="h-12 flex-1 bg-brand text-base font-semibold text-black hover:bg-brand/90">
-                Aprobă
+              <Button size="lg" disabled={busy} onClick={onApprove} className="h-12 flex-1 text-base font-semibold lg:flex-none">
+                <Check data-icon="inline-start" /> Aprobă
               </Button>
             )}
             {status !== "rejected" && (
-              <Button size="lg" variant="outline" disabled={busy} onClick={onReject} className="h-12 flex-1 text-base">
-                Respinge
+              <Button size="lg" variant="outline" disabled={busy} onClick={onReject} className="h-12 flex-1 text-base lg:flex-none">
+                <X data-icon="inline-start" /> Respinge
               </Button>
             )}
           </div>
+        ) : (
+          <p className="text-sm text-muted-foreground lg:w-44">Contul oficial al artistului: nu intră în program.</p>
         )}
       </div>
     </article>

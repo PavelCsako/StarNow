@@ -1,5 +1,6 @@
 "use client";
 
+import { Send, TrendingUp, Users } from "lucide-react";
 import { AUTH_REQUIRED, useAuth } from "@/components/auth/auth-provider";
 import { setScopeArtist, useArtistScope, useManagerArtists } from "@/components/auth/use-artist-scope";
 import { CampaignProvider, useCampaign } from "@/components/campaign/campaign-context";
@@ -8,9 +9,9 @@ import { ArtistBadge, SectionHeader } from "@/components/layout/section-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const TABS = [
-  { href: "/manager", label: "Fan page-uri", exact: true },
-  { href: "/manager/drop", label: "Drop" },
-  { href: "/manager/rezultate", label: "Rezultate" },
+  { href: "/manager", label: "Fan page-uri", exact: true, icon: Users },
+  { href: "/manager/drop", label: "Drop", icon: Send },
+  { href: "/manager/rezultate", label: "Rezultate", icon: TrendingUp },
 ] as const;
 
 /** Managerul coordonează mai mulți artiști: îl alege pe cel la care lucrează. Apare doar dacă are cel puțin doi. */

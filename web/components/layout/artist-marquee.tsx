@@ -60,7 +60,7 @@ function Band({ faces, duration, offset = false, label }: { faces: Face[]; durat
             key={`${face.id}-${i}`}
             aria-hidden={i >= faces.length}
             className={cn(
-              "relative mr-2.5 h-[clamp(72px,16.5vh,168px)] shrink-0 overflow-hidden rounded-2xl bg-muted sm:mr-3",
+              "relative mr-2.5 h-[clamp(72px,15vh,150px)] shrink-0 overflow-hidden rounded-2xl bg-muted sm:mr-3",
               SHAPES[((i % faces.length) + (offset ? 2 : 0)) % SHAPES.length],
             )}
           >
