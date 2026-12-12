@@ -54,16 +54,21 @@ Ai nevoie de **Python 3.11 sau 3.12** și de **FFmpeg** (`winget install Gyan.FF
 ### Test rapid, fără Supabase și fără material real
 
 ```bash
-python make_test_media.py          # piesă + filmări FICTIVE în input/00000000-0000-0000-0000-0000000000c1/
-python main.py --local             # analiză + 6 clipuri + kitul, totul local
+python make_test_media.py          # piesă + filmări FICTIVE în input/test/ (separat de filmările reale)
+python main.py --local             # analiză + 6 clipuri + kitul pe input/test/, totul local
 ```
 
 Totul ajunge în `worker/output/`:
-- clipurile sunt în `output/<campanie>/clips/`
-- kitul e în `output/<campanie>/kit/`
+- clipurile sunt în `output/test/clips/`
+- kitul e în `output/test/kit/`
 - „Storage-ul” și baza de date locală sunt în `output/local/`
 
 Pe filmările de test scrie secunda din piesă, ca să verifici lip-sync-ul pe clipul final. Durează în jur de 1–2 minute.
+
+**Bine de știut:**
+- Filmările HDR de pe iPhone (HLG) sunt convertite automat în SDR, ca să nu iasă culorile spălate. Tot e mai bine să filmați cu HDR oprit.
+- Bitrate-ul e plafonat la 6 Mbit/s, deci și un clip de 45 s rămâne sub limita de 50 MB din Storage.
+- La fiecare randare, clipurile vechi și fișierele kitului rămase de la analize vechi se șterg din Storage, ca să nu se umple cei 1 GB.
 
 ## Unde pui filmările
 
@@ -125,6 +130,7 @@ Opțiuni pentru `payload` la `render`:
 |---|---|
 | `scenes` | Toate coloanele, inclusiv `song_offset_s` (null = nu se aude piesa). `destination` final: după `render`. |
 | `clips` | Pe lângă coloanele obișnuite, și `scheduled_at`. `status` = `draft`. `hashtags`: maximum 5. `hooks`: 3 variante, primul e pe clip. |
+| `jobs.payload.progress` | Unde a ajuns jobul, de exemplu „filmarea 2/7 · take_02.mp4” sau „clip 3/6 · lipsync”. Aplicația îl poate arăta cât timp jobul e `running`. |
 | `clips.checks` | `{"probleme": [...], "sugestii": [...], "lista": [{"regula", "ok", "detalii", "obligatoriu"}], "lipsync": 0.95, "loudness_lufs": -14.2, "crop": [...]}`. Doar `probleme` scad scorul. |
 | Storage `clips/` | `{campaign_id}/{clip_id}_song.mp4` și `_nosong.mp4` (1080×1920, 30 fps, H.264, AAC) |
 | Storage `kits/` | `{campaign_id}/scenes/{scene_id}.mp4` pentru fiecare scenă cu `destination = 'kit'` (1080×1920, fără muzică; behind the scenes și bloopers cu sunetul original) și `{campaign_id}/snippet.mp3` (15–30 s din refren) |

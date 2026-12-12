@@ -1,7 +1,7 @@
 """Filmări și piesă FICTIVE, ca să testezi worker-ul fără material real (regulament, Art. 9.5).
 
-    python make_test_media.py                      # scrie în input/00000000-0000-0000-0000-0000000000c1/
-    python make_test_media.py --campaign <id> --artist Zodier
+    python make_test_media.py                      # scrie în input/test/ (separat de filmările reale)
+    python make_test_media.py --artist Zodier --title "Piesă demo"
 
 Ce face:
 - piesa.mp3: o piesă sintetizată (136 s, 120 BPM): tobe, bas, acorduri și o melodie pe care o „cântă” artistul
@@ -29,7 +29,7 @@ SR = 44100
 BPM = 120
 SONG_LEN = 136.0
 W, H, FPS = 1280, 720, 30
-DEMO_CAMPAIGN = "00000000-0000-0000-0000-0000000000c1"
+TEST_CAMPAIGN = "test"  # nu se amestecă cu filmările reale din input/<id campanie>/
 
 LYRICS = """[00:15.00] Orașul doarme, noi nu
 [00:19.00] Luminile ne țin de mână
@@ -229,7 +229,7 @@ def make_video(path: Path, song: np.ndarray, env100: np.ndarray, start: float | 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--campaign", default=DEMO_CAMPAIGN)
+    parser.add_argument("--campaign", default=TEST_CAMPAIGN)
     parser.add_argument("--artist", default="Zodier")
     parser.add_argument("--title", default="Piesă demo")
     args = parser.parse_args()

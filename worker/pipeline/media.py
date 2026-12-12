@@ -62,6 +62,22 @@ def video_size(path: Path) -> tuple[int, int]:
     return (h, w) if abs(rotation) % 180 == 90 else (w, h)
 
 
+HDR_TRANSFERS = {"arib-std-b67", "smpte2084"}  # HLG (iPhone) și PQ
+
+
+def hdr_transfer(path: Path) -> str | None:
+    """Transferul HDR al filmării (HLG sau PQ), sau None dacă e SDR."""
+    stream = next((s for s in probe(path).get("streams", []) if s.get("codec_type") == "video"), {})
+    transfer = stream.get("color_transfer")
+    return transfer if transfer in HDR_TRANSFERS else None
+
+
+@lru_cache(maxsize=None)
+def has_filter(name: str) -> bool:
+    out = subprocess.run([FFMPEG, "-hide_banner", "-filters"], capture_output=True, text=True, errors="replace").stdout
+    return any(line.split()[1:2] == [name] for line in out.splitlines() if line.strip())
+
+
 def decode_audio(path: Path, sr: int = 8000, start: float | None = None, length: float | None = None) -> np.ndarray:
     """Audio mono float32 la `sr` Hz, direct din FFmpeg (fără librosa). Gol dacă fișierul n-are sunet."""
     cmd = [FFMPEG, "-v", "error", "-nostdin"]

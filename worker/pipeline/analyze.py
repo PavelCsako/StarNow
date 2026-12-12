@@ -43,7 +43,12 @@ def run(db, job) -> None:
     frames_dir = config.OUTPUT_DIR / campaign_id / "frames"
 
     rows, extras = [], {}
-    for path in files:
+    for index, path in enumerate(files, start=1):
+        try:  # progresul, ca aplicația să-l poată arăta (jobs.payload.progress)
+            db.table("jobs").update({"payload": {**payload, "progress": f"filmarea {index}/{len(files)} · {path.name}"}}) \
+                .eq("id", job["id"]).execute()
+        except Exception:
+            pass
         found = scenes.detect(path, min_len_s=float(payload.get("min_scene_s", 1.0)))
         print(f"   {path.name}: {len(found)} scene")
         for start, end in found:

@@ -19,3 +19,31 @@ def upload(db, bucket: str, local: Path, remote: str) -> str:
         file_options={"content-type": CONTENT_TYPES.get(local.suffix.lower(), "application/octet-stream"), "upsert": "true"},
     )
     return f"{bucket}/{remote}"
+
+
+def remove(db, full_paths: list[str]) -> int:
+    """Șterge fișiere din Storage (căi cu bucket, ca în tabele). O eroare aici nu oprește jobul."""
+    by_bucket: dict[str, list[str]] = {}
+    for full in full_paths:
+        if full:
+            bucket, _, remote = str(full).partition("/")
+            by_bucket.setdefault(bucket, []).append(remote)
+    removed = 0
+    for bucket, paths in by_bucket.items():
+        for i in range(0, len(paths), 100):
+            try:
+                db.storage.from_(bucket).remove(paths[i:i + 100])
+                removed += len(paths[i:i + 100])
+            except Exception as exc:
+                print(f"   (n-am putut șterge {len(paths[i:i + 100])} fișiere vechi din {bucket}: {exc})")
+    return removed
+
+
+def list_names(db, bucket: str, folder: str) -> list[str]:
+    """Numele fișierelor dintr-un folder din Storage (gol dacă nu se poate citi)."""
+    try:
+        items = db.storage.from_(bucket).list(folder, {"limit": 1000})
+    except Exception as exc:
+        print(f"   (n-am putut citi {bucket}/{folder}: {exc})")
+        return []
+    return [item["name"] for item in items or [] if item.get("name") and not item["name"].startswith(".")]

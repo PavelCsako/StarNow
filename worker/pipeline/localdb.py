@@ -113,6 +113,15 @@ class _Bucket:
     def download(self, path):
         return (self.root / path).read_bytes()
 
+    def list(self, path=None, options=None):
+        folder = self.root / (path or "")
+        return [{"name": f.name} for f in sorted(folder.glob("*"))] if folder.exists() else []
+
+    def remove(self, paths):
+        for path in paths:
+            (self.root / path).unlink(missing_ok=True)
+        return [{"name": p} for p in paths]
+
 
 class _Storage:
     def __init__(self, root: Path):

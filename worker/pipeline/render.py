@@ -26,6 +26,16 @@ def _face_hints(campaign_id: str) -> dict:
     return {key: extra.get("face_x") for key, extra in json.loads(f.read_text(encoding="utf-8")).items()}
 
 
+def _progress(db, job, text: str) -> None:
+    """Progresul jobului în `jobs.payload.progress`, ca aplicația să-l poată arăta (ex. „clip 3/6 · lipsync”)."""
+    try:
+        payload = dict(job.get("payload") or {})
+        payload["progress"] = text
+        db.table("jobs").update({"payload": payload}).eq("id", job["id"]).execute()
+    except Exception:
+        pass
+
+
 def _energy(plan: dict) -> float:
     total = sum(seg["dur"] for seg in plan["segments"]) or 1.0
     return sum(int(seg["scene"].get("energy") or 3) * seg["dur"] for seg in plan["segments"]) / total
@@ -60,7 +70,8 @@ def run(db, job) -> None:
     work = config.OUTPUT_DIR / campaign_id / "clips"
     hints = _face_hints(campaign_id)
     rows, used = [], set()
-    for plan in plans:
+    for n, plan in enumerate(plans, start=1):
+        _progress(db, job, f"clip {n}/{len(plans)} · {plan['kind']}")
         clip_id = str(uuid.uuid4())
         main_id = planner.main_scene_id(plan)
         main_scene = next((s for s in scene_rows if s["id"] == main_id), None)
@@ -102,10 +113,15 @@ def run(db, job) -> None:
         print(f"   clip {plan['kind']:<9} {plan['phase']:<7} {plan['length']:5.1f} s · {len(plan['segments'])} cadre{lip} · "
               f"{len(verificari['probleme'])} probleme · scor {rows[-1]['potential_score']}")
 
-    # Clipurile noi le înlocuiesc pe cele vechi ale campaniei (inclusiv cele fictive din seed).
+    # Clipurile noi le înlocuiesc pe cele vechi ale campaniei (inclusiv cele fictive din seed),
+    # iar fișierele vechi se șterg din Storage, ca cele 1 GB din Supabase Free să nu se umple la fiecare randare.
+    old = db.table("clips").select("id,file_song,file_nosong").eq("campaign_id", campaign_id).execute().data
     db.table("clips").delete().eq("campaign_id", campaign_id).execute()
     db.table("clips").insert(rows).execute()
+    storage.remove(db, [f for c in old for f in (c.get("file_song"), c.get("file_nosong")) if f and f.startswith("clips/")])
 
     kits.set_destinations(db, campaign_id, used)
     if payload.get("kit", True):
+        _progress(db, job, "kitul pentru fan page-uri")
         kits.build(db, campaign, artist, scene_rows, used, folder, song, snippets, hints)
+    _progress(db, job, f"gata: {len(rows)} clipuri")

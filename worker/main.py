@@ -4,7 +4,7 @@ Pornire:
     python main.py                        # bucla: verifică joburile la 5 secunde
     python main.py --once                 # rulează ce e în coadă și se oprește
     python main.py --enqueue analyze render   # adaugă joburi pentru campania demo (fără SQL Editor)
-    python main.py --local                # fără Supabase: analiză + clipuri + kit pe input/<campanie>/campaign.json
+    python main.py --local                # fără Supabase: analiză + clipuri + kit pe input/test/ (filmări fictive)
     python make_test_media.py             # filmări și piesă fictive, pentru teste
 
 Contractul (plan/hackathon.md → „Contractele dintre părți”):
@@ -14,6 +14,7 @@ Contractul (plan/hackathon.md → „Contractele dintre părți”):
 
 import argparse
 import json
+import shutil
 import sys
 import time
 import traceback
@@ -23,6 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 from pipeline import analyze, config, render
 
 DEMO_CAMPAIGN = "00000000-0000-0000-0000-0000000000c1"
+TEST_CAMPAIGN = "test"  # filmările fictive din make_test_media.py
 HANDLERS = {"analyze": analyze.run, "render": render.run}
 TABLES = ["artists", "campaigns", "snippets", "scenes", "clips", "jobs"]
 
@@ -108,6 +110,7 @@ def local(campaign_id: str, max_clips: int) -> None:
     db = LocalDB(config.OUTPUT_DIR / "local")
     for table in TABLES:
         db.tables[table] = []
+    shutil.rmtree(db.folder / "storage", ignore_errors=True)  # o rulare locală nouă pornește de la zero
 
     artist_id = str(uuid.uuid4())
     db.table("artists").insert({"id": artist_id, "name": info["artist"]}).execute()
@@ -138,8 +141,8 @@ def local(campaign_id: str, max_clips: int) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Worker-ul video StarNow")
     parser.add_argument("--once", action="store_true", help="rulează joburile din coadă și se oprește")
-    parser.add_argument("--local", nargs="?", const=DEMO_CAMPAIGN, metavar="CAMPANIE",
-                        help="fără Supabase, pe input/<campanie>/campaign.json")
+    parser.add_argument("--local", nargs="?", const=TEST_CAMPAIGN, metavar="CAMPANIE",
+                        help="fără Supabase, pe input/<campanie>/campaign.json (implicit: input/test/)")
     parser.add_argument("--enqueue", nargs="+", metavar="TIP", help="adaugă joburi: analyze, render")
     parser.add_argument("--campaign", default=DEMO_CAMPAIGN, help="campania pentru --enqueue")
     parser.add_argument("--max-clips", type=int, default=6)

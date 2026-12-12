@@ -21,6 +21,10 @@ def _face_cache_file() -> Path:
 
 
 UNKNOWN = "necunoscut"
+# H.264 1080×1920 la 30 fps. Plafonul de 6 Mbit/s ține și un clip de 45 s sub limita de 50 MB din Storage.
+VIDEO_ARGS = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-maxrate", "6M", "-bufsize", "12M",
+              "-r", str(config.FPS), "-pix_fmt", "yuv420p",
+              "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
 
 
 def face_x(src: Path, start: float, dur: float) -> float | None:
@@ -39,9 +43,32 @@ def face_x(src: Path, start: float, dur: float) -> float | None:
     return _face_cache[key]
 
 
+_hdr_warned = False
+
+
+def _sdr(src: Path) -> str:
+    """Filmările HDR (iPhone: HLG) devin SDR, altfel culorile ies spălate. Se aplică după micșorare, ca să fie rapid."""
+    global _hdr_warned
+    transfer = media.hdr_transfer(src)
+    if transfer is None:
+        return ""
+    if not (media.has_filter("zscale") and media.has_filter("tonemap")):
+        if not _hdr_warned:
+            print("   (filmare HDR, dar FFmpeg n-are zscale/tonemap: culorile pot ieși spălate; filmați cu HDR oprit)")
+            _hdr_warned = True
+        return ""
+    return (f",zscale=tin={transfer}:pin=bt2020:min=bt2020nc:t=linear:npl=100,format=gbrpf32le,"
+            "zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
+
+
 def crop_filter(src: Path, start: float, dur: float, label: str, mode: str | None = None,
                 face=UNKNOWN) -> tuple[str, str]:
     """Lanțul de filtre care face din cadrul sursei un cadru 1080×1920. Returnează (filtru, modul folosit)."""
+    chain, used = _crop_chain(src, start, dur, label, mode, face)
+    return chain + _sdr(src), used
+
+
+def _crop_chain(src: Path, start: float, dur: float, label: str, mode: str | None, face) -> tuple[str, str]:
     mode = (mode or config.CROP_MODE).lower()
     w, h = media.video_size(src)
     W, H = config.WIDTH, config.HEIGHT
@@ -142,8 +169,7 @@ def render_clip(plan: dict, folder: Path, song: Path | None, work_dir: Path, cli
 
     cmd += [
         "-filter_complex", ";".join(filters), "-map", "[vout]", "-map", "[aout]", "-t", f"{length:.3f}",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-r", str(config.FPS), "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+        *VIDEO_ARGS, "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
         "-metadata", f"comment={meta_comment}", "-movflags", "+faststart", out_song.name,
     ]
     media.run(cmd, cwd=work_dir)  # cwd = folderul cu .ass, ca filtrul subtitles să nu aibă căi cu „C:\”
@@ -178,8 +204,7 @@ def render_plain(src: Path, start: float, dur: float, out: Path, keep_audio: boo
         cmd += ["-map", "0:a:0", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000", "-c:a", "aac", "-b:a", "192k"]
     else:
         cmd += ["-an"]
-    cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-r", str(config.FPS), "-pix_fmt", "yuv420p",
-            "-metadata", f"comment={meta_comment}", "-movflags", "+faststart", str(out)]
+    cmd += [*VIDEO_ARGS, "-metadata", f"comment={meta_comment}", "-movflags", "+faststart", str(out)]
     media.run(cmd)
     return out
 

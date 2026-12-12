@@ -59,6 +59,12 @@ def build(db, campaign: dict, artist: str, scene_rows: list[dict], used_ids: set
         editor.render_plain(src, start, dur, local, keep_audio, meta, face=face_hints.get(key, editor.UNKNOWN))
         paths.append(storage.upload(db, "kits", local, f"{campaign_id}/scenes/{scene['id']}.mp4"))
 
+    # scenele din analizele vechi (alte ID-uri) nu mai sunt în kit: le ștergem, ca Storage-ul (1 GB) să nu se umple
+    current = {f"{s['id']}.mp4" for s in kit_scenes}
+    stale = [n for n in storage.list_names(db, "kits", f"{campaign_id}/scenes") if n not in current]
+    if stale:
+        storage.remove(db, [f"kits/{campaign_id}/scenes/{n}" for n in stale])
+
     snippet, start, length = snippet_window(snippets, media.duration(song) if song else 0.0)
     if song is not None and snippet is not None:
         local = editor.render_snippet(song, start, length, out / "snippet.mp3", meta)
