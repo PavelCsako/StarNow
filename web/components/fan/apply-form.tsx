@@ -81,15 +81,16 @@ export function ApplyForm({ onSubmitted }: { onSubmitted: (id: string) => void }
   }
 
   return (
-    <Card className="mx-auto w-full max-w-md">
+    <Card className="mx-auto w-full max-w-4xl">
       <CardHeader>
-        <CardTitle className="text-xl">Aplică ca fan page</CardTitle>
+        <CardTitle className="font-display text-4xl font-normal uppercase">Aplică ca fan page</CardTitle>
         <CardDescription>
           Primești materiale oficiale de la {info.artistName} înainte de lansare. Durează un minut.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={submit} className="flex flex-col gap-6">
+        <form onSubmit={submit} className="grid gap-8 md:grid-cols-2 md:gap-10">
+          <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
             <Label htmlFor="handle">Handle-ul paginii</Label>
             <Input
@@ -168,6 +169,9 @@ export function ApplyForm({ onSubmitted }: { onSubmitted: (id: string) => void }
             </div>
           </div>
 
+          </div>
+
+          <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
             <Label>Acordul</Label>
             {/* „Accept toate” bifează sau debifează cele cinci puncte deodată, ca aplicarea să meargă repede pe scenă. */}
@@ -196,10 +200,11 @@ export function ApplyForm({ onSubmitted }: { onSubmitted: (id: string) => void }
             type="submit"
             size="lg"
             disabled={!canSubmit}
-            className="h-14 bg-brand text-base font-semibold text-black hover:bg-brand/90"
+            className="h-14 bg-brand text-base font-semibold text-white hover:bg-brand/90"
           >
             {saving ? "Se trimite…" : "Trimite aplicarea"}
           </Button>
+          </div>
         </form>
       </CardContent>
     </Card>

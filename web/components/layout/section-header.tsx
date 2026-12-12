@@ -13,7 +13,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 // Clasele Tailwind sunt scrise întregi (nu compuse din bucăți), ca Tailwind să le găsească la build.
 
 export type SectionKind = "label" | "manager" | "artist" | "fan";
-export type SectionTab = { href: string; label: string; exact?: boolean };
+export type SectionTab = { href: string; label: string; exact?: boolean; icon?: React.ComponentType<{ className?: string }> };
 
 export const SECTION_STYLE = {
   label: {
@@ -102,13 +102,13 @@ export function SectionHeader({
           <AccountMenu />
         </div>
       </div>
-      <TabNav kind={kind} tabs={tabs} maxWidth={maxWidth} />
+      <TabNav kind={kind} tabs={tabs} />
     </header>
   );
 }
 
 /** Taburile zonei: pastile, cu un indicator colorat care alunecă la tabul activ. Pe telefon se derulează lateral. */
-function TabNav({ kind, tabs, maxWidth }: { kind: SectionKind; tabs: readonly SectionTab[]; maxWidth: string }) {
+function TabNav({ kind, tabs }: { kind: SectionKind; tabs: readonly SectionTab[] }) {
   const pathname = usePathname();
   const navRef = useRef<HTMLElement | null>(null);
   const [box, setBox] = useState<{ left: number; width: number } | null>(null);
@@ -140,9 +140,10 @@ function TabNav({ kind, tabs, maxWidth }: { kind: SectionKind; tabs: readonly Se
   }, [pathname, tabs]);
 
   return (
+    // Centrat când încape; pe ecrane înguste bara ocupă toată lățimea și se derulează lateral, de la început.
     <nav
       ref={navRef}
-      className={cn("relative mx-auto flex w-full gap-1 overflow-x-auto px-4 py-2.5 [scrollbar-width:none]", maxWidth)}
+      className="relative mx-auto flex w-fit max-w-full gap-1 overflow-x-auto px-4 py-2.5 [scrollbar-width:none]"
       aria-label={`Secțiunile zonei ${style.name}`}
     >
       <span
@@ -162,10 +163,11 @@ function TabNav({ kind, tabs, maxWidth }: { kind: SectionKind; tabs: readonly Se
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative z-10 shrink-0 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors",
+              "relative z-10 inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors",
               active ? (box ? style.ink : style.fill) : "text-muted-foreground hover:text-foreground",
             )}
           >
+            {tab.icon && <tab.icon className="size-4" aria-hidden />}
             {tab.label}
           </Link>
         );

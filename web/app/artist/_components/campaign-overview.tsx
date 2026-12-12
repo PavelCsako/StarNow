@@ -161,7 +161,7 @@ export function CampaignOverview() {
 
       <section className="grid gap-4 sm:grid-cols-2">
         <StepCard
-          title="1 · Piesa și filmările"
+          title="Piesa și filmările"
           done={Boolean(data?.songInStorage && lyricsLines > 0)}
           href="/artist/campanie"
           action="Deschide"
@@ -174,7 +174,7 @@ export function CampaignOverview() {
         </StepCard>
 
         <StepCard
-          title="2 · Snippeturi"
+          title="Snippeturi"
           done={(data?.snippets.length ?? 0) >= 3}
           href="/artist/snippeturi"
           action="Marchează"

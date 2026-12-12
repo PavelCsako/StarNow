@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { CalendarCheck, Film, History, House, Music, Plus, Scissors, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AUTH_REQUIRED, useAuth } from "@/components/auth/auth-provider";
 import { useArtistScope } from "@/components/auth/use-artist-scope";
@@ -10,14 +10,15 @@ import { CampaignSelect } from "@/components/campaign/campaign-select";
 import { ArtistBadge, SectionHeader } from "@/components/layout/section-header";
 
 // Drop-ul e la manager; artistul face videoclipurile și își vede rezultatele (Acasă și Rezultate).
+// Ordinea e drumul unei lansări: piesa și filmările, bucățile din piesă, clipurile, calendarul, apoi rezultatele.
 const TABS = [
-  { href: "/artist", label: "Acasă", exact: true },
-  { href: "/artist/campanie", label: "1 · Piesa și filmările" },
-  { href: "/artist/snippeturi", label: "2 · Snippeturi" },
-  { href: "/artist/clipuri", label: "Clipuri" },
-  { href: "/artist/calendar", label: "3 · Calendar" },
-  { href: "/artist/rezultate", label: "Rezultate" },
-  { href: "/artist/istoric", label: "Istoric" },
+  { href: "/artist", label: "Acasă", exact: true, icon: House },
+  { href: "/artist/campanie", label: "Piesa și filmările", icon: Music },
+  { href: "/artist/snippeturi", label: "Snippeturi", icon: Scissors },
+  { href: "/artist/clipuri", label: "Clipuri", icon: Film },
+  { href: "/artist/calendar", label: "Calendar", icon: CalendarCheck },
+  { href: "/artist/rezultate", label: "Rezultate", icon: TrendingUp },
+  { href: "/artist/istoric", label: "Istoric", icon: History },
 ] as const;
 
 export function ArtistShell({ children }: { children: React.ReactNode }) {

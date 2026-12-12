@@ -99,12 +99,12 @@ export function FanApp() {
   }
 
   if (phase === "loading") {
-    return <div className="mx-auto h-96 w-full max-w-md animate-pulse rounded-xl bg-muted" />;
+    return <div className="mx-auto h-96 w-full max-w-4xl animate-pulse rounded-[24px] bg-muted" />;
   }
 
   if (phase === "error") {
     return (
-      <Card className="mx-auto w-full max-w-md border border-destructive/50">
+      <Card className="mx-auto w-full max-w-2xl border border-destructive/50">
         <CardHeader>
           <CardTitle>Nu mă pot conecta</CardTitle>
           <CardDescription>{errorMessage}</CardDescription>
@@ -135,7 +135,7 @@ export function FanApp() {
 
   if (page.status === "rejected") {
     return (
-      <Card className="mx-auto w-full max-w-md">
+      <Card className="mx-auto w-full max-w-2xl">
         <CardHeader>
           <CardTitle className="text-xl">Aplicare respinsă</CardTitle>
           <CardDescription>
@@ -147,7 +147,7 @@ export function FanApp() {
   }
 
   return (
-    <Card className="mx-auto w-full max-w-md">
+    <Card className="mx-auto w-full max-w-2xl">
       <CardHeader>
         <CardTitle className="text-xl">Aplicare trimisă</CardTitle>
         <CardDescription>

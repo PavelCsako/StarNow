@@ -1,11 +1,12 @@
 "use client";
 
+import { Building2, KeyRound } from "lucide-react";
 import { SectionHeader } from "@/components/layout/section-header";
 
 // Antetul zonei Label (auriu): Portofoliu și Acces.
 const TABS = [
-  { href: "/label", label: "Portofoliu", exact: true },
-  { href: "/label/acces", label: "Acces" },
+  { href: "/label", label: "Portofoliu", exact: true, icon: Building2 },
+  { href: "/label/acces", label: "Acces", icon: KeyRound },
 ] as const;
 
 export function LabelShell({ children }: { children: React.ReactNode }) {

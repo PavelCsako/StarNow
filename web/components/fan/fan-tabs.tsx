@@ -28,8 +28,12 @@ export function FanTabs({ fanPageId, handle }: { fanPageId: string; handle: stri
   }
 
   return (
+    // Pe ecran lat: fan club-ul în stânga (rămâne pe loc la derulare), drop-urile și încărcarea în dreapta.
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-10">
+      <div className="lg:sticky lg:top-24">
+        <FanHeader />
+      </div>
     <Tabs value={tab} onValueChange={changeTab} className="gap-4">
-      <FanHeader />
       <TabsList className="h-12 w-full">
         <TabsTrigger value="drops" className="text-base">
           Drop-uri
@@ -52,5 +56,6 @@ export function FanTabs({ fanPageId, handle }: { fanPageId: string; handle: stri
         <UploadScreen fanPageId={fanPageId} active={tab === "upload"} />
       </TabsContent>
     </Tabs>
+    </div>
   );
 }
