@@ -1,36 +1,41 @@
-import type { Account, CodeResult, CodeRole } from "@/lib/accounts";
-import { accountSlug, codeEmail, formatCode, newSecret, slugify } from "@/lib/access-code";
+import type { Account, CodeResult } from "@/lib/accounts";
+import { codeEmail, formatCode, newSecret, slugify } from "@/lib/access-code";
 import { jsonError, requireAdmin } from "@/lib/supabase-server";
 
-// Conturile cu cod de acces, gestionate de label (admin): listă, cod nou (creare sau reînnoire), ștergere.
-// Fiecare artist poate avea un cont de artist (face videoclipurile) și un cont de manager (se ocupă de fan page-uri).
-// Contul are emailul intern {slug}@starnow.invalid (managerul: {slug}-mgr@...) și parola = partea secretă a codului.
-
-const ROLE_MISSING =
-  "Rolul de manager nu există încă în baza de date. Rulează din nou supabase/auth.sql în Supabase → SQL Editor.";
+// Conturile cu cod de acces, gestionate de label (admin): listă, cod nou pentru artist (creare sau reînnoire), ștergere.
+// Contul de artist are emailul intern {slug}@starnow.invalid și parola = partea secretă a codului.
+// Codurile managerilor se fac în /api/admin/managers/code (un manager coordonează mai mulți artiști).
 
 export async function GET(request: Request) {
   const check = await requireAdmin(request);
   if (!check.ok) return jsonError(check.status, check.error);
   const { db } = check;
-  const [profiles, users] = await Promise.all([
-    db.from("profiles").select("id, email, role, artist_id, created_at").order("created_at"),
+  const [withManager, users] = await Promise.all([
+    db.from("profiles").select("id, email, role, artist_id, manager_id, created_at").order("created_at"),
     db.auth.admin.listUsers({ page: 1, perPage: 500 }),
   ]);
+  // Înainte de auth.sql cu managerii, coloana manager_id nu există: citim fără ea.
+  const profiles = withManager.error
+    ? await db.from("profiles").select("id, email, role, artist_id, created_at").order("created_at")
+    : withManager;
   if (profiles.error) return jsonError(500, profiles.error.message);
   const lastSignIn = new Map((users.data?.users ?? []).map((u) => [u.id, u.last_sign_in_at ?? null]));
-  const accounts: Account[] = (profiles.data ?? []).map((p) => ({ ...p, last_sign_in_at: lastSignIn.get(p.id) ?? null }));
+  const accounts: Account[] = (profiles.data ?? []).map((p) => ({
+    manager_id: null,
+    ...p,
+    last_sign_in_at: lastSignIn.get(p.id) ?? null,
+  }));
   return Response.json({ accounts });
 }
 
-/** Dă acces: creează contul de artist sau de manager al unui artist, ori îi generează un cod nou (cel vechi nu mai merge). */
+/** Dă acces: creează contul de artist al unui artist, ori îi generează un cod nou (cel vechi nu mai merge). */
 export async function POST(request: Request) {
   const check = await requireAdmin(request);
   if (!check.ok) return jsonError(check.status, check.error);
   const { db } = check;
-  const body = (await request.json().catch(() => ({}))) as { artistId?: string; role?: string };
+  const body = (await request.json().catch(() => ({}))) as { artistId?: string };
   if (!body.artistId) return jsonError(400, "Alege artistul");
-  const role: CodeRole = body.role === "manager" ? "manager" : "artist";
+  const role = "artist" as const;
 
   const found = await db.from("artists").select("id, name, slug").eq("id", body.artistId).maybeSingle();
   const artist = found.data as { id: string; name: string; slug: string | null } | null;
@@ -46,7 +51,7 @@ export async function POST(request: Request) {
     if (saved.error) return jsonError(500, saved.error.message);
   }
 
-  const login = accountSlug(slug, role);
+  const login = slug;
   const email = codeEmail(login);
   const secret = newSecret();
   // app_metadata îl poate scrie doar serverul (cheia de serviciu), deci trigger-ul din auth.sql are încredere în el.
@@ -74,13 +79,11 @@ export async function POST(request: Request) {
     if (!userId) return jsonError(500, created.error?.message ?? "Nu am putut crea contul");
   }
 
-  // Rolul și artistul se scriu explicit (merge și cu trigger-ul vechi). Dacă baza nu știe încă rolul de manager,
-  // ștergem contul abia creat: altfel codul ar intra ca artist.
+  // Rolul și artistul se scriu explicit (merge și cu trigger-ul vechi). Dacă profilul lipsește, ștergem contul abia creat.
   const linked = await db.from("profiles").update({ email, role, artist_id: artist.id }).eq("id", userId).select("id");
   if (linked.error || !linked.data?.length) {
     if (createdNow) await db.auth.admin.deleteUser(userId);
-    const message = linked.error?.message ?? "Contul nu are profil în StarNow";
-    return jsonError(500, /check constraint|profiles_role_check/i.test(message) ? ROLE_MISSING : message);
+    return jsonError(500, linked.error?.message ?? "Contul nu are profil în StarNow");
   }
 
   // Cod nou (și emailul intern, pentru conturile făcute înainte cu email și parolă).

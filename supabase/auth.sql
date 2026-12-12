@@ -5,8 +5,10 @@
 -- Cum funcționează:
 --   - label-ul (rolul admin, „șefii”) e predefinit: adresele stau în admin_emails și intră cu email și parolă;
 --     vede toți artiștii și dă acces din /label/acces
---   - label-ul trage un artist din roster și primește un cod de acces pentru artist (face videoclipurile)
---     sau pentru managerul lui (se ocupă de fan page-uri); contul se leagă de artist (profiles.artist_id)
+--   - label-ul trage un artist din roster și primește un cod de acces pentru artist (face videoclipurile);
+--     contul se leagă de artist (profiles.artist_id)
+--   - managerii (tabela managers) coordonează mai mulți artiști (manager_artists) și se ocupă de fan page-urile lor;
+--     contul de manager se leagă de manager (profiles.manager_id)
 --   - lista de artiști se sincronizează de pe globalrecords.com/our-artists (web/app/api/roster/sync)
 --
 -- Paginile web verifică contul doar când NEXT_PUBLIC_AUTH_REQUIRED=true.
@@ -37,13 +39,72 @@ create table if not exists admin_emails (
   email text primary key
 );
 
+-- ───────────── Managerii ─────────────
+-- Un manager coordonează mai mulți artiști; un artist are cel mult un manager (manager_artists.artist_id e unic).
+-- Label-ul îi vede ca niște carduri în /label/acces: trage un artist pe card ca să i-l dea, „Manager nou” adaugă unul,
+-- „Cod de acces” îi face contul (MGR-{SLUG}-XXXX-XXXX-XXXX). Managerul intră cu codul și vede doar artiștii lui.
+create table if not exists managers (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  name text not null,
+  focus text,                                   -- „rostul” lui la label, de ex. „Pop internațional”
+  photo_url text,
+  demo boolean not null default false,          -- managerii fictivi, pentru demo
+  created_at timestamptz not null default now()
+);
+
+create table if not exists manager_artists (
+  manager_id uuid not null references managers(id) on delete cascade,
+  artist_id uuid not null references artists(id) on delete cascade unique,
+  created_at timestamptz not null default now(),
+  primary key (manager_id, artist_id)
+);
+
+alter table profiles add column if not exists manager_id uuid references managers(id) on delete set null;
+create index if not exists profiles_manager_idx on profiles (manager_id);
+
+-- Toți îi pot citi (nu au date personale: sunt fictivi sau adăugați de label); scrie doar serverul (cheia de serviciu).
+alter table managers enable row level security;
+alter table manager_artists enable row level security;
+drop policy if exists "managers_read" on managers;
+create policy "managers_read" on managers for select to anon, authenticated using (true);
+drop policy if exists "manager_artists_read" on manager_artists;
+create policy "manager_artists_read" on manager_artists for select to anon, authenticated using (true);
+grant select on managers, manager_artists to anon, authenticated;
+grant all on managers, manager_artists to service_role;
+
+-- Managerii fictivi (nume inventate, marcați demo), cu ID-uri fixe, ca să-i găsească și web/lib/managers.ts.
+-- Codurile lor NU stau aici: le generează label-ul din aplicație („Cod de acces”).
+insert into managers (id, slug, name, focus, demo) values
+  ('00000000-0000-0000-0000-0000000000e1', 'ioana-stan', 'Ioana Stan', 'Pop internațional', true),
+  ('00000000-0000-0000-0000-0000000000e2', 'radu-neagu', 'Radu Neagu', 'Dance & DJ', true),
+  ('00000000-0000-0000-0000-0000000000e3', 'bianca-toma', 'Bianca Toma', 'Pop românesc', true),
+  ('00000000-0000-0000-0000-0000000000e4', 'victor-dobre', 'Victor Dobre', 'Urban & hip-hop', true),
+  ('00000000-0000-0000-0000-0000000000e5', 'daria-ene', 'Daria Ene', 'Trupe & live', true),
+  ('00000000-0000-0000-0000-0000000000e6', 'matei-lupu', 'Matei Lupu', 'Artiști noi', true)
+on conflict (id) do nothing;
+
+-- Artiștii lor (doar cei care există în roster; un artist deja dat altui manager rămâne unde e).
+insert into manager_artists (manager_id, artist_id)
+select m.id::uuid, a.id
+from (values
+  ('00000000-0000-0000-0000-0000000000e1', array['inna', 'antonia', 'alina-eremia', 'irina-rimes', 'nicole-cherry', 'eva-timush']),
+  ('00000000-0000-0000-0000-0000000000e2', array['dj-project', 'holy-molly', 'minelli', 'yuka', 'iraida']),
+  ('00000000-0000-0000-0000-0000000000e3', array['andrei-banuta', 'ami', 'adi', 'andrei-ursu', 'stefania', 'bianca-dragomir']),
+  ('00000000-0000-0000-0000-0000000000e4', array['killa-fonic', 'majii', 'em44', 'spania-99', 'sickotoy', 'gran-error']),
+  ('00000000-0000-0000-0000-0000000000e5', array['carlas-dreams', 'the-motans', 'noua-unspe', 'vescan', 'erika-isac']),
+  ('00000000-0000-0000-0000-0000000000e6', array['dayana', 'randi', 'rares', 'zodier', 'florianrus', 'cezar-guna', 'bastien', 'domino'])
+) as m(id, slugs)
+join artists a on a.slug = any (m.slugs)
+on conflict do nothing;
+
 -- Fiecare cont nou primește un profil: admin (label) dacă adresa e în admin_emails, altfel manager sau artist,
 -- legat de artistul ales de label. Rolul și artistul vin din app_metadata, pe care îl scrie doar serverul
 -- (cheia de serviciu, web/app/api/admin/accounts), nu din user_metadata, pe care îl poate schimba oricine.
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, email, role, artist_id)
+  insert into public.profiles (id, email, role, artist_id, manager_id)
   values (
     new.id,
     lower(new.email),
@@ -52,7 +113,8 @@ begin
       when new.raw_app_meta_data ->> 'role' = 'manager' then 'manager'
       else 'artist'
     end,
-    nullif(new.raw_app_meta_data ->> 'artist_id', '')::uuid
+    nullif(new.raw_app_meta_data ->> 'artist_id', '')::uuid,
+    nullif(new.raw_app_meta_data ->> 'manager_id', '')::uuid
   )
   on conflict (id) do nothing;
   return new;

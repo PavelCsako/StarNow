@@ -28,7 +28,7 @@ const CHOICES: {
   dot: string;
 }[] = [
   { key: "label", title: "Label", how: "Email și parolă", what: "Global Records: toți artiștii și accesul", Icon: Building2, dot: "bg-role-label" },
-  { key: "manager", title: "Manager", how: "Codul de manager", what: "Fan page-urile unui artist și kitul", Icon: Users, dot: "bg-role-manager" },
+  { key: "manager", title: "Manager", how: "Codul de manager", what: "Fan page-urile artiștilor tăi și kitul", Icon: Users, dot: "bg-role-manager" },
   { key: "artist", title: "Artist", how: "Doar codul de artist", what: "Piesa, filmările și clipurile", Icon: Clapperboard, dot: "bg-role-artist" },
   { key: "fan", title: "Fan page", how: "Fără cont", what: "Aplici din telefon și primești kitul", Icon: Smartphone, dot: "bg-role-fan" },
 ];

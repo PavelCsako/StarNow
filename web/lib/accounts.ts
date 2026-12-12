@@ -7,17 +7,19 @@ export type Account = {
   email: string;
   role: "admin" | "manager" | "artist";
   artist_id: string | null;
+  /** Doar conturile de manager: managerul (tabela managers) de care e legat contul. */
+  manager_id: string | null;
   created_at: string;
   last_sign_in_at: string | null;
 };
 
 export const MIN_PASSWORD = 8;
 
-/** Rolurile pentru care label-ul generează cod de acces. */
+/** Rolurile pentru care label-ul generează cod de acces (managerii: lib/managers.ts → ManagerCodeResult). */
 export type CodeRole = "artist" | "manager";
 
-/** Răspunsul la POST /api/admin/accounts { artistId, role }. */
-export type CodeResult = { code: string; artist: string; role: CodeRole; renewed: boolean };
+/** Răspunsul la POST /api/admin/accounts { artistId }: codul contului de artist. */
+export type CodeResult = { code: string; artist: string; role: "artist"; renewed: boolean };
 
 /** Cere API-ul de admin cu sesiunea curentă (Authorization: Bearer). Aruncă Error cu mesajul serverului. */
 export async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {

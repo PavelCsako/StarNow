@@ -1,4 +1,4 @@
-// Codul de acces, de forma INNA-7K3P-Q9XM-2DFA (artist) sau INNA-MGR-7K3P-Q9XM-2DFA (managerul artistului):
+// Codul de acces, de forma INNA-7K3P-Q9XM-2DFA (artist) sau MGR-IOANA-STAN-7K3P-Q9XM-2DFA (manager):
 // slug-ul contului + 12 caractere aleatorii. În Supabase Auth, contul are emailul intern {slug}@starnow.invalid
 // (domeniul .invalid e rezervat, nu primește emailuri), iar parola e partea aleatorie.
 // Artistul și managerul scriu doar codul; label-ul îl poate genera din nou oricând.
@@ -26,9 +26,9 @@ export function newSecret(): string {
   return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
 }
 
-/** Slug-ul contului: al artistului, sau cu „-mgr” pentru managerul lui. */
-export function accountSlug(artistSlug: string, role: "artist" | "manager"): string {
-  return role === "manager" ? `${artistSlug}-mgr` : artistSlug;
+/** Slug-ul contului de manager: „mgr-” + slug-ul managerului (codul arată ca MGR-IOANA-STAN-7K3P-Q9XM-2DFA). */
+export function managerAccountSlug(managerSlug: string): string {
+  return `mgr-${managerSlug}`;
 }
 
 export function codeEmail(slug: string): string {

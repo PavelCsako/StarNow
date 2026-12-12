@@ -9,12 +9,12 @@ import { supabase, supabaseConfigured } from "@/lib/supabase";
 
 export const AUTH_REQUIRED = process.env.NEXT_PUBLIC_AUTH_REQUIRED === "true";
 
-// admin = label-ul (șefii): vede toți artiștii și dă acces. manager = se ocupă de fan page-urile unui artist.
-// artist = face videoclipurile. Ultimii doi sunt legați de un artist (profiles.artist_id) și intră cu cod.
+// admin = label-ul (șefii): vede toți artiștii și dă acces. manager = se ocupă de fan page-urile artiștilor lui
+// (profiles.manager_id → manager_artists). artist = face videoclipurile (profiles.artist_id). Ultimii doi intră cu cod.
 export type Role = "admin" | "manager" | "artist";
 
 export const ROLE_LABEL: Record<Role, string> = { admin: "Label", manager: "Manager", artist: "Artist" };
-export type Profile = { id: string; email: string; role: Role; artist_id: string | null };
+export type Profile = { id: string; email: string; role: Role; artist_id: string | null; manager_id: string | null };
 
 type AuthValue = {
   session: Session | null;
@@ -27,8 +27,11 @@ const AuthContext = createContext<AuthValue | null>(null);
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
   if (!supabase) return null;
+  const full = await supabase.from("profiles").select("id, email, role, artist_id, manager_id").eq("id", userId).maybeSingle();
+  if (!full.error) return (full.data as Profile | null) ?? null;
+  // Înainte de auth.sql cu managerii, coloana manager_id nu există.
   const { data } = await supabase.from("profiles").select("id, email, role, artist_id").eq("id", userId).maybeSingle();
-  return (data as Profile | null) ?? null;
+  return data ? { ...(data as Omit<Profile, "manager_id">), manager_id: null } : null;
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

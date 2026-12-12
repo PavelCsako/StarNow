@@ -114,11 +114,15 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
       campaigns,
       campaign: campaigns.find((c) => c.id === currentId) ?? null,
       loading: !unlinked && (loading || waitingForAuth),
-      error: unlinked ? "Contul tău nu e legat încă de un artist. Cere-i label-ului un cod nou." : error,
+      error: unlinked
+        ? scope.managerArtistIds
+          ? "Label-ul nu ți-a dat încă niciun artist. Cere-i să te pună pe cardul artiștilor tăi."
+          : "Contul tău nu e legat încă de un artist. Cere-i label-ului un cod nou."
+        : error,
       select,
       reload,
     }),
-    [artist, campaigns, currentId, loading, error, select, reload, unlinked, waitingForAuth],
+    [artist, campaigns, currentId, loading, error, select, reload, unlinked, waitingForAuth, scope.managerArtistIds],
   );
 
   return <CampaignContext.Provider value={value}>{children}</CampaignContext.Provider>;
