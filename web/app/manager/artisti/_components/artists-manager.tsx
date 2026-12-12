@@ -3,15 +3,20 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Check, Copy, Eye, EyeOff, KeyRound, RefreshCw, Search, Trash2, UserPlus, Wand2 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { Check, Copy, KeyRound, Loader2, RefreshCw, Search, Trash2, UserPlus } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { adminFetch, generatePassword, MIN_PASSWORD, type Account } from "@/lib/accounts";
+import { adminFetch, type Account } from "@/lib/accounts";
+import { isCodeAccount } from "@/lib/access-code";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+
+// Manager → Artiști: roster-ul Global Records și accesul artiștilor.
+// Managerul trage un artist pe „Dă acces” (sau apasă pe el) și primește un cod de acces, pe care i-l trimite
+// artistului (text sau QR). Artistul intră doar cu codul. „Cod nou” îl înlocuiește pe cel vechi.
 
 type Artist = {
   id: string;
@@ -69,7 +74,7 @@ function Avatar({ artist, size = 80 }: { artist: Pick<Artist, "name" | "image_ur
 
 function formatLogin(iso: string | null) {
   if (!iso) return "încă nu a intrat";
-  return new Date(iso).toLocaleString("ro-RO", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("ro-RO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 async function copyText(text: string, ok: string) {
@@ -81,27 +86,6 @@ async function copyText(text: string, ok: string) {
   }
 }
 
-function PasswordField({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
-  const [shown, setShown] = useState(true);
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>Parola</Label>
-      <div className="flex gap-1.5">
-        <Input id={id} type={shown ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="new-password" className="min-w-0 flex-1 font-mono" />
-        <Button type="button" variant="outline" size="icon" onClick={() => setShown((s) => !s)} aria-label={shown ? "Ascunde parola" : "Arată parola"}>
-          {shown ? <EyeOff /> : <Eye />}
-        </Button>
-        <Button type="button" variant="outline" size="icon" onClick={() => void copyText(value, "Parola e copiată")} aria-label="Copiază parola" disabled={!value}>
-          <Copy />
-        </Button>
-      </div>
-      <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onChange(generatePassword())}>
-        <Wand2 /> Generează
-      </Button>
-    </div>
-  );
-}
-
 export function ArtistsManager() {
   const { session } = useAuth();
   const token = session?.access_token ?? null;
@@ -110,9 +94,7 @@ export function ArtistsManager() {
   const [query, setQuery] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [overDrop, setOverDrop] = useState(false);
-  const [grant, setGrant] = useState<Artist | null>(null);
-  const [created, setCreated] = useState<{ artist: string; email: string; password: string } | null>(null);
-  const [resetFor, setResetFor] = useState<Account | null>(null);
+  const [codeFor, setCodeFor] = useState<Artist | null>(null);
   const [removeFor, setRemoveFor] = useState<Account | null>(null);
 
   useEffect(() => {
@@ -139,9 +121,7 @@ export function ArtistsManager() {
     setSyncing(true);
     try {
       const r = await adminFetch<{ total: number; added: string[] }>("/api/roster/sync", { method: "POST" });
-      toast.success(
-        r.added.length ? `${r.total} artiști. Noi: ${r.added.join(", ")}` : `${r.total} artiști, niciunul nou`,
-      );
+      toast.success(r.added.length ? `${r.total} artiști. Noi: ${r.added.join(", ")}` : `${r.total} artiști, niciunul nou`);
       reload();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Nu am putut actualiza lista");
@@ -150,19 +130,19 @@ export function ArtistsManager() {
     }
   }
 
-  function openGrant(artist: Artist) {
+  function openCode(artist: Artist) {
     if (!token) {
       toast.error("Conectează-te ca admin ca să dai acces");
       return;
     }
-    setGrant(artist);
+    setCodeFor(artist);
   }
 
   function onDrop(e: React.DragEvent) {
     e.preventDefault();
     setOverDrop(false);
     const artist = byArtist.get(e.dataTransfer.getData(DRAG_TYPE));
-    if (artist) openGrant(artist);
+    if (artist) openCode(artist);
   }
 
   if (!data) return <p className="text-sm text-muted-foreground">Se încarcă…</p>;
@@ -201,8 +181,8 @@ export function ArtistsManager() {
           onDragLeave={() => setOverDrop(false)}
           onDrop={onDrop}
           className={cn(
-            "flex items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-5 text-center text-sm transition-colors",
-            overDrop ? "border-brand bg-brand/15 text-brand" : "border-line text-muted-foreground",
+            "flex items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-5 text-center text-sm transition-all duration-200",
+            overDrop ? "scale-[1.01] border-brand bg-brand/15 text-brand" : "border-line text-muted-foreground",
           )}
         >
           <UserPlus className="size-5 shrink-0" />
@@ -224,10 +204,18 @@ export function ArtistsManager() {
                       e.dataTransfer.setData(DRAG_TYPE, a.id);
                       e.dataTransfer.effectAllowed = "copy";
                     }}
-                    onClick={() => openGrant(a)}
-                    className="flex w-full cursor-grab flex-col items-center gap-1.5 rounded-lg p-2 text-center hover:bg-muted/50 active:cursor-grabbing"
+                    onClick={() => openCode(a)}
+                    title={has ? `${a.name}: are acces. Apasă pentru un cod nou.` : `${a.name}: trage pe „Dă acces” sau apasă`}
+                    className="group flex w-full cursor-grab flex-col items-center gap-1.5 rounded-xl p-2 text-center outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 active:cursor-grabbing"
                   >
-                    <span className={cn("relative rounded-full p-0.5", has ? "ring-2 ring-brand" : "ring-2 ring-transparent")}>
+                    <span
+                      className={cn(
+                        "relative rounded-full p-0.5 ring-2 transition-all duration-200 ease-out",
+                        "group-hover:-translate-y-1 group-hover:scale-110 group-hover:shadow-[0_8px_28px_-6px_var(--brand)]",
+                        "group-focus-visible:-translate-y-1 group-focus-visible:scale-110 group-active:scale-95",
+                        has ? "ring-brand" : "ring-transparent group-hover:ring-brand/60 group-focus-visible:ring-brand/60",
+                      )}
+                    >
                       <Avatar artist={a} />
                       {has && (
                         <span className="absolute -right-0.5 bottom-0 flex size-5 items-center justify-center rounded-full bg-brand text-background">
@@ -235,7 +223,10 @@ export function ArtistsManager() {
                         </span>
                       )}
                     </span>
-                    <span className="w-full truncate text-sm">{a.name}</span>
+                    <span className="w-full truncate text-sm transition-colors group-hover:text-brand">{a.name}</span>
+                    <span className="text-[11px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                      {has ? "Cod nou" : "Dă acces"}
+                    </span>
                   </button>
                 </li>
               );
@@ -259,12 +250,14 @@ export function ArtistsManager() {
                   <Avatar artist={artist ?? { name: acc.email, image_url: null }} size={44} />
                   <div className="min-w-0 flex-1 basis-40">
                     <p className="truncate font-medium">{artist?.name ?? "Artist necunoscut"}</p>
-                    <p className="truncate text-sm text-muted-foreground">{acc.email}</p>
+                    <p className="truncate text-sm text-muted-foreground">
+                      {isCodeAccount(acc.email) ? "Intră cu cod de acces" : acc.email}
+                    </p>
                     <p className="text-xs text-muted-foreground">Ultima conectare: {formatLogin(acc.last_sign_in_at)}</p>
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setResetFor(acc)}>
-                      <KeyRound /> Parolă nouă
+                    <Button size="sm" variant="outline" disabled={!artist} onClick={() => artist && setCodeFor(artist)}>
+                      <KeyRound /> Cod nou
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => setRemoveFor(acc)}>
                       <Trash2 /> Scoate accesul
@@ -275,57 +268,25 @@ export function ArtistsManager() {
             })}
           </ul>
           {adminAccounts.length > 0 && (
-            <p className="text-xs text-muted-foreground">
-              Admini: {adminAccounts.map((a) => a.email).join(", ")}
-            </p>
+            <p className="text-xs text-muted-foreground">Admini: {adminAccounts.map((a) => a.email).join(", ")}</p>
           )}
         </section>
       )}
 
-      {created && (
-        <section className="flex flex-col gap-2 rounded-xl border border-brand/60 bg-card p-4">
-          <p className="font-medium">Contul pentru {created.artist} e creat</p>
-          <p className="text-sm">
-            Email: <span className="font-mono">{created.email}</span>
-            <br />
-            Parolă: <span className="font-mono">{created.password}</span>
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" onClick={() => void copyText(`Email: ${created.email}\nParolă: ${created.password}`, "Datele sunt copiate")}>
-              <Copy /> Copiază datele de conectare
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setCreated(null)}>
-              Închide
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">Trimite-i-le artistului pe privat. Își poate schimba parola din cont.</p>
-        </section>
-      )}
-
-      {grant && (
-        <GrantDialog
-          key={grant.id}
-          artist={grant}
-          onClose={() => setGrant(null)}
-          onDone={(c) => {
-            setGrant(null);
-            setCreated(c);
-            reload();
-          }}
-        />
-      )}
-      {resetFor && (
-        <ResetDialog
-          key={resetFor.id}
-          account={resetFor}
-          name={resetFor.artist_id ? byArtist.get(resetFor.artist_id)?.name : undefined}
-          onClose={() => setResetFor(null)}
+      {codeFor && (
+        <CodeDialog
+          key={codeFor.id}
+          artist={codeFor}
+          hasAccess={withAccount.has(codeFor.id)}
+          onClose={() => setCodeFor(null)}
+          onGenerated={reload}
         />
       )}
       {removeFor && (
         <RemoveDialog
           key={removeFor.id}
           account={removeFor}
+          name={removeFor.artist_id ? byArtist.get(removeFor.artist_id)?.name : undefined}
           onClose={() => setRemoveFor(null)}
           onDone={() => {
             setRemoveFor(null);
@@ -337,77 +298,35 @@ export function ArtistsManager() {
   );
 }
 
-function GrantDialog({
+function CodeDialog({
   artist,
+  hasAccess,
   onClose,
-  onDone,
+  onGenerated,
 }: {
   artist: Artist;
+  hasAccess: boolean;
   onClose: () => void;
-  onDone: (c: { artist: string; email: string; password: string }) => void;
+  onGenerated: () => void;
 }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState(() => generatePassword());
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
+  const [link, setLink] = useState<string | null>(null);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function generate() {
     setBusy(true);
     try {
-      const r = await adminFetch<{ id: string; email: string; artist: string }>("/api/admin/accounts", {
+      const r = await adminFetch<{ code: string; renewed: boolean }>("/api/admin/accounts", {
         method: "POST",
-        body: JSON.stringify({ artistId: artist.id, email, password }),
+        body: JSON.stringify({ artistId: artist.id }),
       });
-      toast.success(`Cont creat pentru ${r.artist}`);
-      onDone({ artist: r.artist, email: r.email, password });
+      setCode(r.code);
+      // QR-ul deschide pagina de login cu codul completat (după #, deci nu ajunge în log-urile serverului).
+      setLink(`${window.location.origin}/login#cod=${encodeURIComponent(r.code)}`);
+      toast.success(r.renewed ? `Cod nou pentru ${artist.name}. Cel vechi nu mai merge.` : `${artist.name} are acces`);
+      onGenerated();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Nu am putut crea contul");
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>Dă acces artistului</DialogTitle>
-            <DialogDescription>Contul se creează cu parola de mai jos; nu o salvăm nicăieri.</DialogDescription>
-          </DialogHeader>
-          <div className="flex items-center gap-3">
-            <Avatar artist={artist} size={56} />
-            <p className="min-w-0 truncate text-lg font-medium">{artist.name}</p>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="grant-email">Email (cu el se conectează)</Label>
-            <Input id="grant-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
-          </div>
-          <PasswordField id="grant-password" value={password} onChange={setPassword} />
-          <DialogFooter>
-            <Button type="submit" disabled={busy || !email || password.length < MIN_PASSWORD}>
-              {busy ? "Se creează…" : "Creează contul"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function ResetDialog({ account, name, onClose }: { account: Account; name?: string; onClose: () => void }) {
-  const [password, setPassword] = useState(() => generatePassword());
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await adminFetch("/api/admin/accounts", { method: "PATCH", body: JSON.stringify({ userId: account.id, password }) });
-      toast.success("Parola e schimbată");
-      setDone(true);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Nu am putut schimba parola");
+      toast.error(err instanceof Error ? err.message : "Nu am putut genera codul");
     } finally {
       setBusy(false);
     }
@@ -416,28 +335,69 @@ function ResetDialog({ account, name, onClose }: { account: Account; name?: stri
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>Parolă nouă</DialogTitle>
-            <DialogDescription>
-              {name ? `${name}, ` : ""}
-              {account.email}
-            </DialogDescription>
-          </DialogHeader>
-          <PasswordField id="reset-password" value={password} onChange={(v) => { setPassword(v); setDone(false); }} />
-          {done && <p className="text-sm text-brand">Salvată. Copiaz-o și trimite-i-o artistului pe privat.</p>}
-          <DialogFooter>
-            <Button type="submit" disabled={busy || done || password.length < MIN_PASSWORD}>
-              {busy ? "Se salvează…" : "Schimbă parola"}
+        <DialogHeader>
+          <DialogTitle>{code ? "Codul de acces" : hasAccess ? "Cod nou de acces" : "Dă acces artistului"}</DialogTitle>
+          <DialogDescription>
+            {code
+              ? "Trimite-i codul pe privat sau lasă-l să scaneze QR-ul de pe ecran. Codul e ca o parolă: cine îl are intră în contul artistului."
+              : hasAccess
+                ? "Artistul are deja acces. Un cod nou îl înlocuiește pe cel vechi, care nu mai merge."
+                : "Artistul intră în StarNow doar cu un cod, fără email și parolă."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="flex items-center gap-3">
+          <Avatar artist={artist} size={56} />
+          <p className="min-w-0 truncate text-lg font-medium">{artist.name}</p>
+        </div>
+
+        {code ? (
+          <div className="flex flex-col items-center gap-3">
+            <p className="w-full select-all rounded-lg border border-brand/60 bg-muted px-3 py-3 text-center font-mono text-xl font-semibold tracking-wider break-all">
+              {code}
+            </p>
+            {link && (
+              <div className="rounded-xl bg-white p-2">
+                <QRCodeSVG value={link} size={168} marginSize={1} title={`Codul de acces pentru ${artist.name}`} />
+              </div>
+            )}
+            <p className="text-center text-xs text-muted-foreground">Scanat cu telefonul, QR-ul îl conectează direct.</p>
+          </div>
+        ) : null}
+
+        <DialogFooter>
+          {code ? (
+            <>
+              <Button variant="outline" onClick={onClose}>
+                Gata
+              </Button>
+              <Button onClick={() => void copyText(code, "Codul e copiat")}>
+                <Copy /> Copiază codul
+              </Button>
+            </>
+          ) : (
+            <Button onClick={() => void generate()} disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" /> : <KeyRound />}
+              {hasAccess ? "Generează un cod nou" : "Generează codul de acces"}
             </Button>
-          </DialogFooter>
-        </form>
+          )}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-function RemoveDialog({ account, onClose, onDone }: { account: Account; onClose: () => void; onDone: () => void }) {
+function RemoveDialog({
+  account,
+  name,
+  onClose,
+  onDone,
+}: {
+  account: Account;
+  name?: string;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const [busy, setBusy] = useState(false);
 
   async function remove() {
@@ -457,7 +417,9 @@ function RemoveDialog({ account, onClose, onDone }: { account: Account; onClose:
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Scoți accesul?</DialogTitle>
-          <DialogDescription>Contul {account.email} se șterge și artistul nu se mai poate conecta.</DialogDescription>
+          <DialogDescription>
+            {name ?? "Artistul"} nu se mai poate conecta, iar codul lui nu mai merge. Îi poți da oricând acces din nou.
+          </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

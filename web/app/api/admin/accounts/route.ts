@@ -1,10 +1,9 @@
-import { MIN_PASSWORD, type Account } from "@/lib/accounts";
+import type { Account } from "@/lib/accounts";
+import { codeEmail, formatCode, newSecret, slugify } from "@/lib/access-code";
 import { jsonError, requireAdmin } from "@/lib/supabase-server";
 
-// Conturile artiștilor, gestionate de admin (manager): listă, creare cu parolă, parolă nouă, ștergere.
-// Contul se leagă de artist prin user_metadata.artist_id; triggerul din supabase/auth.sql creează profilul.
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Conturile artiștilor, gestionate de admin (manager): listă, cod de acces (creare sau cod nou), ștergere.
+// Contul artistului are emailul intern {slug}@starnow.invalid și parola = partea secretă a codului (lib/access-code.ts).
 
 export async function GET(request: Request) {
   const check = await requireAdmin(request);
@@ -20,48 +19,59 @@ export async function GET(request: Request) {
   return Response.json({ accounts });
 }
 
+/** Dă acces unui artist: creează contul sau, dacă există, îi generează un cod nou (cel vechi nu mai merge). */
 export async function POST(request: Request) {
   const check = await requireAdmin(request);
   if (!check.ok) return jsonError(check.status, check.error);
   const { db } = check;
-  const body = (await request.json().catch(() => ({}))) as { artistId?: string; email?: string; password?: string };
-  const email = body.email?.trim().toLowerCase() ?? "";
-  const password = body.password ?? "";
+  const body = (await request.json().catch(() => ({}))) as { artistId?: string };
   if (!body.artistId) return jsonError(400, "Alege artistul");
-  if (!EMAIL.test(email)) return jsonError(400, "Adresa de email nu e validă");
-  if (password.length < MIN_PASSWORD) return jsonError(400, `Parola are nevoie de cel puțin ${MIN_PASSWORD} caractere`);
 
-  const artist = await db.from("artists").select("id, name").eq("id", body.artistId).maybeSingle();
-  if (!artist.data) return jsonError(404, "Artistul nu există");
+  const found = await db.from("artists").select("id, name, slug").eq("id", body.artistId).maybeSingle();
+  const artist = found.data as { id: string; name: string; slug: string | null } | null;
+  if (!artist) return jsonError(404, "Artistul nu există");
 
-  const created = await db.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true, // fără email de confirmare: parola o setează managerul
-    user_metadata: { artist_id: artist.data.id, artist_name: artist.data.name },
-  });
-  if (created.error || !created.data.user) {
-    const message = created.error?.message ?? "Nu am putut crea contul";
-    const exists = /already|registered|exists/i.test(message);
-    return jsonError(exists ? 409 : 500, exists ? "Există deja un cont cu adresa asta" : message);
+  // Codul începe cu slug-ul artistului; artiștii fără slug (de exemplu NOVA) primesc unul din nume.
+  let slug = artist.slug;
+  if (!slug) {
+    slug = slugify(artist.name);
+    const taken = await db.from("artists").select("id").eq("slug", slug).neq("id", artist.id).maybeSingle();
+    if (taken.data) slug = `${slug}-${newSecret().slice(0, 4).toLowerCase()}`;
+    const saved = await db.from("artists").update({ slug }).eq("id", artist.id);
+    if (saved.error) return jsonError(500, saved.error.message);
   }
-  // Triggerul a creat profilul; ne asigurăm că e legat de artist chiar dacă metadata a lipsit.
-  await db.from("profiles").update({ artist_id: artist.data.id }).eq("id", created.data.user.id).eq("role", "artist");
-  return Response.json({ id: created.data.user.id, email, artist: artist.data.name }, { status: 201 });
-}
 
-export async function PATCH(request: Request) {
-  const check = await requireAdmin(request);
-  if (!check.ok) return jsonError(check.status, check.error);
-  const { db } = check;
-  const body = (await request.json().catch(() => ({}))) as { userId?: string; password?: string };
-  if (!body.userId) return jsonError(400, "Lipsește contul");
-  if ((body.password ?? "").length < MIN_PASSWORD) return jsonError(400, `Parola are nevoie de cel puțin ${MIN_PASSWORD} caractere`);
-  const profile = await db.from("profiles").select("role").eq("id", body.userId).maybeSingle();
-  if (profile.data?.role !== "artist") return jsonError(403, "Poți schimba parola doar pentru conturile de artist");
-  const { error } = await db.auth.admin.updateUserById(body.userId, { password: body.password });
-  if (error) return jsonError(500, error.message);
-  return Response.json({ ok: true });
+  const email = codeEmail(slug);
+  const secret = newSecret();
+  const existing = await db.from("profiles").select("id").eq("artist_id", artist.id).eq("role", "artist").limit(1).maybeSingle();
+  let userId = (existing.data as { id: string } | null)?.id ?? null;
+
+  if (!userId) {
+    const created = await db.auth.admin.createUser({
+      email,
+      password: secret,
+      email_confirm: true,
+      user_metadata: { artist_id: artist.id, artist_name: artist.name },
+    });
+    if (created.data.user) {
+      userId = created.data.user.id;
+    } else if (/already|registered|exists/i.test(created.error?.message ?? "")) {
+      // Contul intern există deja (de exemplu profilul și-a pierdut legătura cu artistul): îl refolosim.
+      const users = await db.auth.admin.listUsers({ page: 1, perPage: 500 });
+      userId = users.data?.users.find((u) => u.email === email)?.id ?? null;
+    }
+    if (!userId) return jsonError(500, created.error?.message ?? "Nu am putut crea contul");
+  }
+
+  // Cod nou (și emailul intern, pentru conturile făcute înainte cu email și parolă).
+  const updated = await db.auth.admin.updateUserById(userId, { email, password: secret, email_confirm: true });
+  if (updated.error) return jsonError(500, updated.error.message);
+  await db.from("profiles").update({ email, artist_id: artist.id }).eq("id", userId).eq("role", "artist");
+
+  return Response.json(
+    { code: formatCode(slug, secret), artist: artist.name, renewed: Boolean(existing.data) },
+    { status: existing.data ? 200 : 201 },
+  );
 }
 
 export async function DELETE(request: Request) {

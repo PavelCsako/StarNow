@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { KeyRound, LogOut } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { MIN_PASSWORD } from "@/lib/accounts";
+import { isCodeAccount } from "@/lib/access-code";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,15 +34,19 @@ export function AccountMenu() {
     ) : null;
   }
 
+  const codeAccount = isCodeAccount(session.user.email);
   return (
     <div className="flex items-center gap-1">
       <span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:inline" title={session.user.email}>
-        {session.user.email}
+        {codeAccount ? "Cont de artist (cod de acces)" : session.user.email}
         {profile?.role === "admin" && " · admin"}
       </span>
-      <Button size="icon-sm" variant="ghost" onClick={() => setOpen(true)} aria-label="Schimbă parola" title="Schimbă parola">
-        <KeyRound />
-      </Button>
+      {/* Artiștii intră cu codul primit de la manager: un cod nou îl generează managerul. */}
+      {!codeAccount && (
+        <Button size="icon-sm" variant="ghost" onClick={() => setOpen(true)} aria-label="Schimbă parola" title="Schimbă parola">
+          <KeyRound />
+        </Button>
+      )}
       <Button
         size="icon-sm"
         variant="ghost"

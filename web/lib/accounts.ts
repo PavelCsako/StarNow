@@ -28,10 +28,3 @@ export async function adminFetch<T>(path: string, init: RequestInit = {}): Promi
   if (!res.ok) throw new Error(body.error ?? `Eroare ${res.status}`);
   return body as T;
 }
-
-/** Parolă aleatorie, ușor de dictat: fără caractere care se confundă (0/O, 1/l). */
-export function generatePassword(length = 12): string {
-  const alphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
-}
