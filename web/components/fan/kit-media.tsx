@@ -38,15 +38,16 @@ export function KitVideo({ url, disabled, onDownload, number }: MediaProps & { n
             onError={() => setBroken(true)}
             className="size-full object-cover"
           />
+          {/* Butonul de redare stă jos, ca să nu acopere fețele. */}
           <button
             type="button"
             onClick={toggle}
             aria-label={`${playing ? "Oprește" : "Redă"} clipul ${number}`}
-            className="absolute inset-0 flex items-center justify-center"
+            className="absolute inset-0 flex items-end justify-center pb-3"
           >
             {!playing && (
-              <span className="rounded-full bg-background/60 p-3">
-                <Play className="size-6 fill-current" />
+              <span className="rounded-full bg-background/60 p-2">
+                <Play className="size-4 fill-current" />
               </span>
             )}
           </button>
@@ -67,9 +68,6 @@ export function KitVideo({ url, disabled, onDownload, number }: MediaProps & { n
           {missing ? "Fișier indisponibil" : disabled ? "Expirat" : "Se pregătește…"}
         </p>
       )}
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-brand px-1 py-1.5 text-center text-xs font-medium text-primary-foreground">
-        Exclusiv: nepostat nicăieri
-      </span>
     </div>
   );
 }

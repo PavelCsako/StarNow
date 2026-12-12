@@ -16,7 +16,13 @@ import type { MyDrop } from "./use-drops";
 const SIGNED_URL_SECONDS = 48 * 60 * 60; // linkuri valabile 48 de ore
 
 export function formatDate(iso: string) {
-  return new Date(iso).toLocaleString("ro-RO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("ro-RO", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Bucharest", // aceeași oră pe orice telefon
+  });
 }
 
 // Bucket-ul se numește „kits”, iar Storage vrea calea din interiorul lui.
@@ -110,6 +116,11 @@ export function DropCard({ item, now, snippetOpensAt }: { item: MyDrop; now: num
         </p>
         {embargoed && drop.embargo_until && (
           <p className="text-sm text-brand">Poți posta de la {formatDate(drop.embargo_until)}.</p>
+        )}
+        {videos.length > 0 && (
+          <p className="text-sm font-semibold text-brand">
+            Exclusiv: nepostat nicăieri · {videos.length} {videos.length === 1 ? "scenă" : "scene"}
+          </p>
         )}
         {videos.length > 0 && (
           <div className="grid grid-cols-2 gap-2">

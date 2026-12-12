@@ -92,10 +92,11 @@ from (values
 ) as v(kind, phase, duration_s, caption, hashtags, hooks, status, potential_score, day_offset, at_time);
 
 -- ───────────── Ferestrele de postare pentru fani ─────────────
+-- La miezul nopții în România, nu în UTC (altfel snippetul s-ar deschide abia la 02:00).
 insert into posting_windows (campaign_id, starts_at, ends_at, allowed, note) values
-  ('00000000-0000-0000-0000-0000000000c1', (current_date - 2)::timestamptz, (current_date + 16)::timestamptz,
+  ('00000000-0000-0000-0000-0000000000c1', ((current_date - 2)::timestamp at time zone 'Europe/Bucharest'), ((current_date + 16)::timestamp at time zone 'Europe/Bucharest'),
    array['kit'], 'Behind the scenes și scenele nefolosite: de acum'),
-  ('00000000-0000-0000-0000-0000000000c1', (current_date + 5)::timestamptz, (current_date + 16)::timestamptz,
+  ('00000000-0000-0000-0000-0000000000c1', ((current_date + 5)::timestamp at time zone 'Europe/Bucharest'), ((current_date + 16)::timestamp at time zone 'Europe/Bucharest'),
    array['kit', 'snippet'], 'Snippetul piesei: din ziua lansării');
 
 -- ───────────── Fan page-uri ─────────────

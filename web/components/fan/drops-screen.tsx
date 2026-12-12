@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { bucharestIso } from "@/app/artist/calendar/_components/schedule";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,8 +69,8 @@ export function DropsScreen({
 
   const { items, windows, connected, loaded, error, now } = useDrops(fanPageId, handleNewDrop);
 
-  // Lansarea: miezul nopții din data campaniei. Snippetul: prima fereastră care îl permite, altfel lansarea.
-  const releaseAt = info.releaseDate ? new Date(`${info.releaseDate}T00:00:00`).getTime() : null;
+  // Lansarea: miezul nopții (ora României) din data campaniei. Snippetul: prima fereastră care îl permite, altfel lansarea.
+  const releaseAt = info.releaseDate ? new Date(bucharestIso(info.releaseDate, 0)).getTime() : null;
   const released = useReached(releaseAt);
   const snippetWindow = windows.find((w) => w.allowed.includes("snippet"));
   const snippetOpensAt = snippetWindow ? new Date(snippetWindow.starts_at).getTime() : releaseAt;
