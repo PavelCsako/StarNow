@@ -71,13 +71,29 @@ export function ClipBoard() {
     setClips((list) => list?.map((c) => (c.id === id ? { ...c, ...patch } : c)) ?? null);
   }, []);
 
+  const reload = useCallback(async () => {
+    if (!campaign) return;
+    const result = await fetchClips(campaign.id);
+    if (!("error" in result)) setClips(result);
+  }, [campaign]);
+
   async function setClipStatus(clip: ClipRow, next: ClipStatus) {
     if (!supabase) return;
     patchLocal(clip.id, { status: next });
-    const { error } = await supabase.from("clips").update({ status: next }).eq("id", clip.id);
+    // Schimbăm statusul doar dacă e tot cel pe care îl vedem: altfel clipul s-a schimbat între timp
+    // (de exemplu l-a programat calendarul, din alt tab) și nu vrem să-l scoatem din calendar.
+    const { data, error } = await supabase
+      .from("clips")
+      .update({ status: next })
+      .eq("id", clip.id)
+      .eq("status", clip.status)
+      .select("id");
     if (error) {
       patchLocal(clip.id, { status: clip.status });
       toast.error("Nu am putut schimba statusul", { description: error.message });
+    } else if (!data?.length) {
+      toast.info("Clipul s-a schimbat între timp. Am reîncărcat lista.");
+      await reload();
     }
   }
 
@@ -89,15 +105,21 @@ export function ClipBoard() {
       return;
     }
     setBulkBusy(true);
-    const ids = targets.map((c) => c.id);
-    const { error } = await supabase.from("clips").update({ status: "approved" }).in("id", ids);
+    const { data, error } = await supabase
+      .from("clips")
+      .update({ status: "approved" })
+      .in("id", targets.map((c) => c.id))
+      .eq("status", "draft")
+      .select("id");
     setBulkBusy(false);
     if (error) {
       toast.error("Nu am putut aproba clipurile", { description: error.message });
       return;
     }
+    const ids = (data ?? []).map((row: { id: string }) => row.id);
     setClips((list) => list?.map((c) => (ids.includes(c.id) ? { ...c, status: "approved" } : c)) ?? null);
     toast.success(`${ids.length} ${ids.length === 1 ? "clip aprobat" : "clipuri aprobate"}`);
+    if (ids.length < targets.length) await reload();
   }
 
   const visible = useMemo(
@@ -121,7 +143,7 @@ export function ClipBoard() {
           <p className="text-sm text-muted-foreground">
             {clips === null
               ? "Se încarcă…"
-              : `${total} clipuri 9:16 · ${approved} aprobate · ${scheduled} programate. Varianta fără piesă e pentru sunetul oficial din aplicație.`}
+              : `${total} clipuri 9:16 · ${approved} aprobate · ${scheduled} programate sau publicate. Varianta fără piesă e pentru sunetul oficial din aplicație.`}
           </p>
         </div>
         <Button onClick={() => void approveGood()} disabled={bulkBusy || goodDrafts === 0}>
@@ -147,6 +169,7 @@ export function ClipBoard() {
             ["draft", LABELS.clipStatus.draft],
             ["approved", LABELS.clipStatus.approved],
             ["scheduled", LABELS.clipStatus.scheduled],
+            ["published", LABELS.clipStatus.published],
           ]}
         />
       </div>

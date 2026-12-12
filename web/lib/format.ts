@@ -34,6 +34,15 @@ export function addDays(isoDate: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
+/** Ziua unui timestamp în fusul orar al browserului: „18 decembrie”. Pentru date fără oră, folosește formatDate. */
+export function formatDay(isoTimestamp: string, withYear = false): string {
+  return new Intl.DateTimeFormat("ro-RO", {
+    day: "numeric",
+    month: "long",
+    ...(withYear ? { year: "numeric" } : {}),
+  }).format(new Date(isoTimestamp));
+}
+
 /** Ora unui timestamp: „14:05”. */
 export function formatTime(isoTimestamp: string): string {
   return new Intl.DateTimeFormat("ro-RO", { hour: "2-digit", minute: "2-digit" }).format(new Date(isoTimestamp));

@@ -24,7 +24,7 @@ type Data = {
   pages: FanPage[];
   drops: DropRow[];
 };
-type Result = { handle: string; platform: FanPage["platform"]; count: number }[];
+type Result = { id: string; handle: string; platform: FanPage["platform"]; count: number }[];
 
 async function fetchData(campaign: Campaign): Promise<Data | null> {
   if (!supabase) return null;
@@ -130,13 +130,26 @@ export function DropSender() {
   async function send() {
     if (!supabase || !campaign || !data) return;
     setBusy(true);
+    try {
+      await sendDrop(supabase, campaign, data);
+    } catch (error) {
+      toast.error("Drop-ul nu a plecat", { description: error instanceof Error ? error.message : String(error) });
+    } finally {
+      // butonul nu rămâne blocat, orice s-ar întâmpla
+      setBusy(false);
+    }
+  }
+
+  async function sendDrop(db: NonNullable<typeof supabase>, campaign: Campaign, data: Data) {
     const kitPaths = data.scenes.map((s) => `kits/${campaign.id}/scenes/${s.id}.mp4`);
     const snippetPath = `kits/${campaign.id}/snippet.mp3`;
+    const now = Date.now();
     const embargo =
-      mode === "now" ? new Date().toISOString() : mode === "release" ? bucharestMidnight(campaign.release_date) : new Date(custom).toISOString();
-    const expires = new Date(Date.now() + hours * 3_600_000).toISOString();
+      mode === "now" ? new Date(now).toISOString() : mode === "release" ? bucharestMidnight(campaign.release_date) : new Date(custom).toISOString();
+    // Linkurile expiră la N ore după momentul de la care fanii au voie să posteze, nu după trimitere.
+    const expires = new Date(Math.max(now, new Date(embargo).getTime()) + hours * 3_600_000).toISOString();
 
-    const { data: drop, error } = await supabase
+    const { data: drop, error } = await db
       .from("drops")
       .insert({
         campaign_id: campaign.id,
@@ -150,7 +163,6 @@ export function DropSender() {
       .single();
     if (error || !drop) {
       toast.error("Nu am putut crea drop-ul", { description: error?.message });
-      setBusy(false);
       return;
     }
     const rows = data.pages.map((page, i) => ({
@@ -158,19 +170,17 @@ export function DropSender() {
       fan_page_id: page.id,
       files: [snippetPath, ...pickScenes(kitPaths, i)],
     }));
-    const { error: deliveryError } = await supabase.from("drop_deliveries").insert(rows);
+    const { error: deliveryError } = await db.from("drop_deliveries").insert(rows);
     if (deliveryError) {
       // Fără livrări drop-ul n-are rost: îl scoatem, ca să nu rămână gol în istoric.
-      await supabase.from("drops").delete().eq("id", drop.id);
+      await db.from("drops").delete().eq("id", drop.id);
       toast.error("Nu am putut trimite livrările", { description: deliveryError.message });
-      setBusy(false);
       return;
     }
     toast.success(`Drop trimis la ${rows.length} ${rows.length === 1 ? "pagină" : "pagini"}`);
-    setResult(data.pages.map((p, i) => ({ handle: p.handle, platform: p.platform, count: rows[i].files.length })));
+    setResult(data.pages.map((p, i) => ({ id: p.id, handle: p.handle, platform: p.platform, count: rows[i].files.length })));
     setTitle(null);
     setDescription("");
-    setBusy(false);
     await load();
   }
 
@@ -330,7 +340,7 @@ export function DropSender() {
               </p>
               <ul className="flex flex-col gap-1 text-sm">
                 {result.map((r) => (
-                  <li key={r.handle} className="flex justify-between gap-2">
+                  <li key={r.id} className="flex justify-between gap-2">
                     <span className="truncate">
                       {r.handle} <span className="text-muted-foreground">· {LABELS.platform[r.platform]}</span>
                     </span>

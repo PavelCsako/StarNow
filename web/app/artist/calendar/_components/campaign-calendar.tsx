@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { toast } from "sonner";
 import { CalendarCheck, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { addDays, formatDate } from "@/lib/format";
+import { addDays, formatDate, formatDay } from "@/lib/format";
 import { LABELS, type Campaign, type PostingWindow } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -150,17 +150,28 @@ export function CampaignCalendar() {
       revert();
       toast.error(`Nu am putut muta postarea: ${message}`);
     };
-    const postRes = await supabase.from("scheduled_posts").update({ scheduled_at: iso }).eq("id", id);
+    // Un clip are câte o postare pe fiecare platformă, la aceeași oră: le mutăm împreună,
+    // ca data clipului (clips.scheduled_at) să rămână aceeași cu a postărilor lui.
+    const ids = post.clip_id
+      ? posts
+          .filter((p) => p.clip_id === post.clip_id && p.account_type === "official" && p.scheduled_at === post.scheduled_at)
+          .map((p) => p.id)
+      : [id];
+    const postRes = await supabase.from("scheduled_posts").update({ scheduled_at: iso }).in("id", ids);
     if (postRes.error) return failMove(postRes.error.message);
     if (post.clip_id) {
       const clipRes = await supabase.from("clips").update({ scheduled_at: iso }).eq("id", post.clip_id);
       if (clipRes.error) {
-        await supabase.from("scheduled_posts").update({ scheduled_at: post.scheduled_at }).eq("id", id);
+        await supabase.from("scheduled_posts").update({ scheduled_at: post.scheduled_at }).in("id", ids);
         return failMove(clipRes.error.message);
       }
     }
-    setData((current) => current && { ...current, posts: current.posts.map((p) => (p.id === id ? { ...p, scheduled_at: iso } : p)) });
-    toast.success(`Postarea a fost mutată pe ${formatDate(iso, false)}`);
+    setData((current) => current && { ...current, posts: current.posts.map((p) => (ids.includes(p.id) ? { ...p, scheduled_at: iso } : p)) });
+    toast.success(
+      ids.length > 1
+        ? `Clipul a fost mutat pe ${formatDay(iso)}, pe toate cele ${ids.length} platforme`
+        : `Postarea a fost mutată pe ${formatDay(iso)}`,
+    );
   }
 
   async function handleSchedule(c: Campaign) {
@@ -174,11 +185,14 @@ export function CampaignCalendar() {
           `${result.posts} postări programate (${result.clips} clipuri)${result.skipped ? `, ${result.skipped} fără slot liber` : ""}`,
         );
       }
-      await refresh();
     } catch (e) {
-      toast.error(`Programarea a eșuat: ${e instanceof Error ? e.message : "eroare necunoscută"}`);
+      toast.error(`Programarea s-a oprit: ${e instanceof Error ? e.message : "eroare necunoscută"}`, {
+        description: "Clipurile programate până la eroare rămân în calendar.",
+      });
     } finally {
       setScheduling(false);
+      // reîncărcăm și după o eroare: ce s-a scris deja trebuie să apară în calendar
+      void refresh();
     }
   }
 

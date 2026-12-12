@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { publicUrl } from "@/lib/storage";
-import { formatDate, formatTime } from "@/lib/format";
+import { formatDay, formatTime } from "@/lib/format";
 import { LABELS, type Platform } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -25,7 +25,7 @@ function PostDetails({ post }: { post: CalendarPost }) {
       <SheetHeader>
         <SheetTitle>{LABELS.platform[post.platform as Platform] ?? post.platform}</SheetTitle>
         <SheetDescription>
-          {formatDate(post.scheduled_at)}, ora {formatTime(post.scheduled_at)}
+          {formatDay(post.scheduled_at, true)}, ora {formatTime(post.scheduled_at)}
         </SheetDescription>
       </SheetHeader>
       <div className="flex flex-col gap-4 px-4 pb-6 text-sm">

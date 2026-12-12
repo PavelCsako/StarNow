@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { newId } from "@/lib/id";
-import { formatDate, formatTime } from "@/lib/format";
+import { formatDay, formatTime } from "@/lib/format";
 import type { PostingWindow } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,7 +90,7 @@ export function WindowsSection({
               <li key={w.id} className="flex items-start justify-between gap-3 rounded-lg border border-line p-3 text-sm">
                 <div className="min-w-0">
                   <p className="font-medium">
-                    {formatDate(w.starts_at, false)} {formatTime(w.starts_at)} – {formatDate(w.ends_at, false)} {formatTime(w.ends_at)}
+                    {formatDay(w.starts_at)} {formatTime(w.starts_at)} – {formatDay(w.ends_at)} {formatTime(w.ends_at)}
                   </p>
                   <p className="text-muted-foreground">
                     Permis: {w.allowed.length ? w.allowed.map((a) => (a === "kit" ? "kit" : a === "snippet" ? "snippet" : a)).join(", ") : "nimic"}
