@@ -4,7 +4,7 @@
 
 StarNow transformă filmările unui artist într-o campanie completă de lansare pentru TikTok, Instagram și Facebook. Materialul nefolosit ajunge, ca kit oficial, la fan page-urile reale ale artistului. Tot ce se postează, de artist și de fani, intră într-un singur calendar și într-un singur dashboard.
 
-> Proiect pentru **HACKSTAGE 2026**, provocarea *Fans & Audience*. Exemplele folosesc un artist fictiv, **NOVA**, și date fictive.
+> Proiect pentru **HACKSTAGE 2026**, provocarea *Fans & Audience*. În demo lucrăm cu **Zodier**, artist Global Records, cu acordul organizatorului. Filmările încărcate, fan page-urile și statisticile campaniei sunt fictive, ca și cum artistul ar fi încărcat un videoclip.
 
 **Landing page:** [`docs/index.html`](docs/index.html). Cum îl publici online: [Cum vezi landing page-ul](#cum-vezi-landing-page-ul).
 
@@ -22,6 +22,9 @@ StarNow transformă filmările unui artist într-o campanie completă de lansare
 |---|---|
 | **Artist și manager** (web) | Din filmările unei zile face clipuri verticale potrivite cu bucățile piesei, le pune într-un calendar de lansare, găsește fan page-urile artistului și arată tot reach-ul campaniei. |
 | **Fan page** (telefon) | Primește material oficial și un snippet din piesă înainte de lansare, își programează postările și încarcă înapoi ce a postat. |
+| **Label: Global Records** (web) | Vede tot roster-ul: artiștii, lansările, rețeaua de fan page-uri și rezultatele. Aprobă bucata din piesă care pleacă la fani. |
+
+Aplicația are **trei interfețe**, cu login și drepturi separate: artist, fan page și label. Fiecare vede doar ce îi aparține.
 
 **Poziționare:** tool-uri de editare există deja. StarNow transformă fan page-urile reale într-un canal oficial de lansare.
 
@@ -33,7 +36,7 @@ StarNow transformă filmările unui artist într-o campanie completă de lansare
 
 > „Editatul de content, postatul zilnic pe toate platformele și mai multe conturi adiacente per platformă, filmatul de content.”
 >
-> — un artist intervievat de echipă, despre ce îi consumă cel mai mult timp în afară de muzică
+> — Zodier, la întrebarea echipei despre ce îi consumă cel mai mult timp în afară de muzică
 
 **Validare:** _[de completat: câți artiști au răspuns la formular, scorul mediu la întrebările de utilitate (1–10), câți au material nefolosit]_.
 
@@ -44,12 +47,14 @@ flowchart TD
     A["Artistul încarcă piesa, versurile<br/>și filmările din ziua de filmare"] --> B["AI: împarte filmările pe scene<br/>și le potrivește cu snippeturile"]
     B --> C["Clipuri 9:16 pentru artist"]
     B --> D["Kit pentru fan page-uri<br/>material nefolosit + snippet"]
+    L["Labelul aprobă snippetul<br/>și drop-ul"] --> D
     E["Descoperire fan page-uri<br/>Instagram · TikTok · Facebook"] --> F["Lista de așteptare"]
     F -->|"managerul invită și aprobă"| G["Fan page-uri verificate"]
     D --> G
     C --> H["Calendar comun"]
     G -->|"programează și încarcă postările"| H
-    H --> I["Dashboard"]
+    H --> I["Dashboard pentru artist"]
+    I --> R["Rapoarte pentru label<br/>pe tot roster-ul"]
 ```
 
 1. **Campania.** Artistul încarcă piesa, versurile, data lansării și filmările.
@@ -60,11 +65,17 @@ flowchart TD
 6. **Calendarul.** Clipurile intră într-un calendar de lansare: înainte, în ziua lansării și după.
 7. **Descoperirea.** StarNow caută fan page-urile artistului și le pune în lista de așteptare.
 8. **Aprobarea.** Managerul invită paginile, criteriile se verifică automat, el dă aprobarea finală.
-9. **Kitul.** Ce nu postează artistul pleacă la fan page-urile aprobate, cu un snippet cu watermark, printr-un link care expiră.
-10. **Postarea.** Fan page-urile își programează postările în ferestrele permise și le încarcă înapoi în aplicație.
-11. **Statisticile.** Totul intră în dashboard.
+9. **Aprobarea labelului.** Global Records alege bucata din piesă care pleacă la fani și aprobă drop-ul.
+10. **Kitul.** Ce nu postează artistul pleacă la fan page-urile aprobate, cu un snippet cu watermark, printr-un link care expiră.
+11. **Postarea.** Fan page-urile își programează postările în ferestrele permise și le încarcă înapoi în aplicație.
+12. **Statisticile.** Totul intră în dashboard-ul artistului și în rapoartele labelului.
 
 ## Artistul și managerul (web)
+
+### Lansările mele (ecranul de start)
+- Toate lansările artistului: în pregătire, în desfășurare și încheiate, fiecare cu reach-ul și numărul de fan page-uri active.
+- Toate fan page-urile lui, într-o singură listă, cu statusul și rezultatele fiecăreia.
+- De aici pornește o **campanie nouă**.
 
 ### 1. Campanie nouă
 - Încarci piesa (WAV sau MP3), versurile, data lansării și filmările (MP4 sau MOV).
@@ -94,7 +105,7 @@ flowchart TD
 - Programare pe TikTok, Instagram și Facebook: publicare automată unde API-ul permite, altfel notificare cu clipul și caption-ul gata de postat.
 - **Ferestre pentru fani:** artistul stabilește de când au voie fan page-urile să posteze (de exemplu, nimic cu snippetul înainte de ziua lansării). Calendarul fanilor nu permite programări în afara ferestrei.
 
-### 6. Fan page-uri: descoperire, lista de așteptare, aprobare
+### 6. Fan page-urile mele: descoperire, lista de așteptare, aprobare
 Taburi: **Descoperite · În așteptare · Aprobate · Respinse**.
 
 **Descoperire.** StarNow caută paginile care postează despre artist pe Instagram, TikTok și Facebook, le sortează după urmăritori și activitate și le pune în lista de așteptare. Managerul le trimite invitație, iar o pagină intră în echipă doar dacă acceptă.
@@ -138,24 +149,44 @@ Web app gândit pentru telefon (PWA). După aprobare are patru taburi.
 
 Fără bani și fără clasament între pagini. Recompensa e accesul: material oficial și piesa înainte de lansare.
 
+## Labelul: Global Records (web)
+
+Interfața de admin a labelului. Vede tot ce se întâmplă pe artiștii lui, într-un singur loc.
+
+- **Roster:** toți artiștii labelului, cu lansările active, reach-ul, fan page-urile și ultima campanie.
+- **Campanii și aprobări:** toate campaniile din roster, pe zile. Labelul alege bucata din piesă care pleacă la fani (15–30 de secunde) și aprobă momentul drop-ului.
+- **Rețeaua de fan page-uri:** toate paginile, pe artiști. Arată paginile care urmăresc mai mulți artiști din roster (bune pentru cross-promovare), paginile inactive și posibilele scurgeri, după ID-ul unic al fiecărui kit.
+- **Rapoarte:** KPI-urile agregate pe tot roster-ul, topul fan page-urilor, tipul de snippet care merge cel mai bine, valoarea echivalentă a promovării făcute de fani, export.
+- **Setări:** criteriile implicite pentru fan page-uri, ferestrele standard de postare, regulile pentru watermark.
+
+În demo, roster-ul folosește date Global Records, cu acordul organizatorului. Campaniile, fan page-urile și statisticile sunt fictive.
+
 ## Toate ecranele
 
-| # | Ecran | Cine | Ce face |
+Numerele 1–10 sunt cele din [planul echipei](plan/hackathon.md). Ecranele noi sunt 11–15.
+
+| # | Ecran | Interfața | Ce face |
 |---|---|---|---|
+| 11 | Lansările mele | Artist | Ecranul de start: toate lansările și toate fan page-urile artistului, butonul „Campanie nouă” |
 | 1 | Campanie nouă | Artist | Upload piesă, versuri, dată, filmări |
 | 2 | Snippeturi | Artist | Marcarea bucăților din piesă, perioada campaniei, platformele |
-| 3 | Calendar | Artist, manager | Postările oficiale și ale fanilor, programare, aprobarea clipurilor |
-| 4 | Fan page-uri | Manager | Descoperite, în așteptare, aprobate, respinse; criterii; link și QR |
-| 5 | Dashboard | Artist, manager | KPI-urile campaniei |
+| 3 | Calendar | Artist | Postările oficiale și ale fanilor, programare, aprobarea clipurilor |
+| 4 | Fan page-urile mele | Artist | Descoperite, în așteptare, aprobate, respinse; criterii; link și QR |
+| 5 | Dashboard | Artist | KPI-urile campaniei |
 | 6 | Aplicare | Fan page | Formular, criterii, acord |
 | 7 | Drop-uri | Fan page | Descărcarea kitului |
 | 8 | Încarcă | Fan page | Încărcarea clipurilor și a link-urilor postărilor |
 | 9 | Calendar | Fan page | Programarea postărilor în ferestrele permise |
 | 10 | Statistici | Fan page | Rezultatele postărilor proprii |
+| 12 | Roster | Label | Toți artiștii, lansările active, reach, fan page-uri |
+| 13 | Campanii și aprobări | Label | Toate campaniile; aprobarea snippeturilor și a drop-urilor |
+| 14 | Rețeaua de fan page-uri | Label | Toate paginile, pe artiști; suprapuneri, pagini inactive, scurgeri |
+| 15 | Rapoarte și setări | Label | KPI-uri pe roster, top fan page-uri, export; criteriile și ferestrele implicite |
 
 ## Reguli și protecții
 
 - **Fără scurgeri:** doar 15–30 de secunde din piesă, cu watermark, link care expiră și acord de neredistribuire. Labelul alege bucata.
+- **Fiecare își vede datele:** artistul vede doar lansările și fan page-urile lui, fan page-ul doar drop-urile și postările lui, labelul tot roster-ul. Drepturile se aplică în baza de date (Row Level Security în Supabase), nu doar în interfață.
 - **Totul cu acord:** paginile descoperite intră doar dacă acceptă invitația. Până atunci păstrăm doar date publice minime (handle, platformă, urmăritori) și le ștergem la cerere (GDPR).
 - **Platformele:** publicarea și statisticile trec prin API-urile oficiale. Publicarea automată pe TikTok cere auditul aplicației; până atunci, postările făcute prin API rămân private.
 - **AI la vedere:** conținutul generat sau editat cu AI e etichetat (TikTok are câmpul `is_aigc` pentru asta). Fără clonarea vocii sau a chipului unui artist fără acordul lui scris.
@@ -173,12 +204,15 @@ Fără bani și fără clasament între pagini. Recompensa e accesul: material o
 | Programat vs. publicat | Cât din calendar s-a respectat |
 | Ore economisite | Timpul de editare și postare câștigat de artist |
 
+În interfața labelului, aceleași KPI-uri apar adunate pe tot roster-ul, plus topul fan page-urilor și comparația între artiști.
+
 ## Arhitectură
 
 ```mermaid
 flowchart LR
     U1["Artist / manager<br/>web"] --> W["Aplicația web<br/>Next.js + Watermelon UI"]
     U2["Fan page<br/>PWA pe telefon"] --> W
+    U3["Label Global Records<br/>web"] --> W
     W <--> S["Supabase<br/>Postgres · Auth · Storage"]
     V["Worker video Python<br/>faster-whisper · FFmpeg · PySceneDetect<br/>librosa · Pillow + numpy"] <--> S
     V --> AI["Model AI cu vizual"]
@@ -218,16 +252,18 @@ flowchart LR
 
 | Tabel | Câmpuri principale |
 |---|---|
-| `artists` | nume, manager, conturi conectate |
+| `labels` *(nou)* | nume (Global Records) |
+| `profiles` *(nou)* | utilizator, rol (`artist` · `manager` · `fan_page` · `label_admin`), artistul, fan page-ul sau labelul de care ține |
+| `artists` | nume, manager, conturi conectate, `label_id` *(nou)* |
 | `campaigns` | artist, piesă, versuri, data lansării, perioada, platformele |
-| `snippets` | campanie, start, final, tip (refren, hook, vers, drop) |
+| `snippets` | campanie, start, final, tip (refren, hook, vers, drop), `label_approved` *(nou: labelul alege bucata pentru fani)* |
 | `scenes` | fișier, start, final, etichete AI, energie, destinație (artist sau kit) |
 | `clips` | scenă, snippet, fișier 9:16, caption, hashtag-uri, status |
 | `jobs` | tip, status, campanie (pentru worker) |
 | `fan_pages` | handle, platformă, urmăritori, vechime, frecvență, engagement, sursă (aplicare, invitație, descoperire), status (descoperită, în așteptare, aprobată, respinsă) |
 | `posting_windows` | campanie, de la, până la, ce e permis (kit, snippet) |
 | `scheduled_posts` | cont (oficial sau fan page), clip sau upload, platformă, data și ora, status (programat, publicat, reminder trimis) |
-| `drops` | campanie, fișiere, link semnat, expiră la |
+| `drops` | campanie, fișiere, link semnat, expiră la, `approved_by` *(nou: cine din label a aprobat)* |
 | `uploads` | fan page, campanie, clip încărcat, link postare, hashtag, material folosit |
 | `stats` | postare, vizualizări, like-uri, comentarii, share-uri, dată |
 
@@ -256,16 +292,17 @@ flowchart LR
 | Descoperire fan page-uri | simulată, cu date fictive |
 | Drop cu link care expiră + watermark | real |
 | Tabul Încarcă pentru fan page-uri | real |
+| Interfața labelului (roster, aprobări, rețea, rapoarte) | real în aplicație; roster din date Global Records, campanii și statistici fictive |
 | Statistici TikTok / Instagram / Facebook | simulate, în formatul API-urilor oficiale |
 | Tăieturi pe beat | dacă rămâne timp |
 
 **După hackathon:** detectarea automată a refrenului, conectarea conturilor prin API-urile oficiale, publicarea automată după auditul TikTok, personaje AI ale artistului doar cu acordul lui scris.
 
 ### Demo-ul de 4 minute
-1. **Problema (30 s):** citatul artistului și cifrele din formular.
-2. **Campania (60 s):** upload-ul, clipurile potrivite cu snippeturile, calendarul.
+1. **Problema (30 s):** citatul lui Zodier și cifrele din formular.
+2. **Campania lui Zodier (60 s):** upload-ul, clipurile potrivite cu snippeturile, calendarul.
 3. **Juriul devine fan page (60 s):** scanează QR-ul, aplică, primește drop-ul și încarcă o postare.
-4. **Dashboard-ul (60 s):** reach oficial vs. fani, cel mai bun snippet.
+4. **Rezultatele (60 s):** dashboard-ul lui Zodier (reach oficial vs. fani, cel mai bun snippet), apoi vederea Global Records pe tot roster-ul.
 5. **Final (30 s):** roadmap-ul și poziționarea.
 
 Randarea clipurilor durează câteva minute, așa că în demo pornim de la o campanie deja procesată. Avem și un video de rezervă, dacă pică internetul.
@@ -296,7 +333,7 @@ Randarea clipurilor durează câteva minute, așa că în demo pornim de la o ca
     └── algoritmi.md   # algoritmii platformelor și regulile pentru clipuri
 ```
 
-Propunere pentru restul codului: `web/` pentru aplicația Next.js și `worker/` pentru procesarea video în Python.
+Propunere pentru restul codului: `web/` pentru aplicația Next.js și `worker/` pentru procesarea video în Python. În `web/app/`, fiecare interfață are folderul ei: `artist/`, `fan/` și `label/`.
 
 ## Cum vezi landing page-ul
 
@@ -307,9 +344,9 @@ Propunere pentru restul codului: `web/` pentru aplicația Next.js și `worker/` 
 
 | Cine | Rol |
 |---|---|
-| **Pavel Csako-Anghelescu** | Worker-ul video și AI: scene, potrivire, clipuri 9:16, subtitrări, kitul |
-| **Alex Illes** | Fan page-ul (PWA), ecranul pentru fan page-uri și dashboard-ul |
-| **Vlad Branoiu** | Aplicația artistului, Supabase, integrarea, pitch-ul |
+| **Pavel Csako-Anghelescu** | Worker-ul video și AI (scene, potrivire, clipuri 9:16, subtitrări, kitul) și interfața labelului (ecranele 12–15). Legătura cu Global Records și cu Zodier. |
+| **Alex Illes** | Interfața fan page-ului (ecranele 6–10) și componentele comune: lista de fan page-uri (ecranul 4) și dashboard-ul (ecranul 5), folosite și la artist, și la label |
+| **Vlad Branoiu** | Interfața artistului (ecranele 11, 1, 2, 3), Supabase cu rolurile pentru cele trei interfețe, integrarea, pitch-ul |
 
 Detalii pe ecrane și sarcini: [`plan/hackathon.md`](plan/hackathon.md#echipa-și-rolurile).
 

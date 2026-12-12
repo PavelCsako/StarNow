@@ -133,6 +133,13 @@
   .tabs div.on { color: var(--sea); font-weight: 600; }
   .fan-note { margin-top: 28px; padding: 16px 20px; background: var(--black); border-radius: 14px; color: var(--muted); }
 
+  /* Label */
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
+  .kpis div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .kpis b { display: block; font-family: var(--display); font-size: 20px; }
+  .kpis span { font-size: 12px; color: var(--faint); }
+  #label .fan-list p { color: rgba(255, 255, 255, 0.86); }
+
   /* Calendar */
   .cal-wrap { overflow-x: auto; margin-top: 32px; }
   .cal { min-width: 820px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
@@ -183,6 +190,7 @@
         <li><a href="#artisti">Artiști</a></li>
         <li><a href="#fani">Fan page-uri</a></li>
         <li><a href="#calendar">Calendar</a></li>
+        <li><a href="#label">Label</a></li>
       </ul>
     </nav>
   </div>
@@ -192,7 +200,7 @@
 
   <section class="hero">
     <div class="wrap">
-      <p class="pill">Pentru artiști, manageri și fan page-uri</p>
+      <p class="pill">Pentru artiști, fan page-uri și labeluri</p>
       <h1>O zi de filmare.<br><span class="accent">O lansare întreagă.</span></h1>
       <p class="lead">StarNow transformă filmările unui artist în clipuri pentru TikTok, Instagram și Facebook, potrivite cu cele mai bune bucăți din piesă și puse într-un calendar de lansare. Materialul nefolosit ajunge, ca kit oficial, la fan page-urile lui reale.</p>
       <div class="cta-row">
@@ -231,7 +239,7 @@
       </div>
       <blockquote>
         <p>„Editatul de content, postatul zilnic pe toate platformele și mai multe conturi adiacente per platformă, filmatul de content.”</p>
-        <footer>Un artist intervievat de echipă, despre ce îi consumă cel mai mult timp în afară de muzică</footer>
+        <footer>Zodier, la întrebarea echipei despre ce îi consumă cel mai mult timp în afară de muzică</footer>
       </blockquote>
     </div>
   </section>
@@ -246,7 +254,7 @@
         <li><span class="n">02</span><h3>Marchezi snippeturile</h3><p>Refrenul, hook-ul, un vers și drop-ul. Versurile se sincronizează automat pe cuvânt.</p></li>
         <li><span class="n">03</span><h3>AI-ul potrivește</h3><p>Scenele cu energie pe refren, close-up-urile pe vers, behind the scenes cu sunetul original.</p></li>
         <li><span class="n">04</span><h3>Calendarul se umple</h3><p>Clipurile artistului și postările fan page-urilor, în același calendar.</p></li>
-        <li><span class="n">05</span><h3>Fanii primesc kitul</h3><p>Ce nu postează artistul ajunge la fan page-urile verificate, cu un snippet înainte de lansare.</p></li>
+        <li><span class="n">05</span><h3>Labelul aprobă, fanii primesc</h3><p>Labelul alege bucata din piesă care pleacă la fani, iar kitul ajunge la fan page-urile verificate.</p></li>
         <li><span class="n">06</span><h3>Vezi tot reach-ul</h3><p>Fan page-urile încarcă postările în aplicație, iar statisticile intră automat în dashboard.</p></li>
       </ol>
     </div>
@@ -256,7 +264,7 @@
     <div class="wrap">
       <p class="eyebrow">Pentru artiști și manageri · web</p>
       <h2>Tot ce ține de lansare, într-un singur loc</h2>
-      <p class="lead">De la upload la statistici: artistul aprobă, managerul organizează, StarNow face munca repetitivă.</p>
+      <p class="lead">Pe ecranul de start, artistul își vede toate lansările și toate fan page-urile și pornește o campanie nouă. Managerul organizează, StarNow face munca repetitivă.</p>
       <div class="grid features">
         <article class="card feature">
           <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></div>
@@ -296,12 +304,12 @@
           <p class="desc">StarNow caută paginile care postează despre artist, le sortează după urmăritori și activitate și le pune în lista de așteptare. Managerul le invită, iar paginile intră doar dacă acceptă acordul.</p>
         </div>
         <figure class="mock" style="margin:0">
-          <figcaption class="sr-only">Exemplu de listă cu fan page-uri descoperite: două pagini gata de invitat și una în așteptare. Date fictive.</figcaption>
+          <figcaption class="sr-only">Exemplu de listă cu fan page-uri descoperite pentru Zodier: două pagini gata de invitat și una în așteptare. Pagini și date fictive.</figcaption>
           <div aria-hidden="true">
-            <div class="mock-title"><span>Pagini descoperite · NOVA</span><span>date fictive</span></div>
-            <div class="row"><span class="av">ND</span><span class="who"><b>@nova.daily</b><span>TikTok · 18.400 urmăritori</span></span><span class="pseudo-btn">Invită</span></div>
-            <div class="row"><span class="av">NF</span><span class="who"><b>@novafanclub.ro</b><span>Instagram · 6.200 urmăritori</span></span><span class="pseudo-btn">Invită</span></div>
-            <div class="row"><span class="av">NB</span><span class="who"><b>NOVA Fans România</b><span>Facebook · 4.900 urmăritori</span></span><span class="pseudo-btn wait">În așteptare</span></div>
+            <div class="mock-title"><span>Pagini descoperite · Zodier</span><span>pagini fictive</span></div>
+            <div class="row"><span class="av">A</span><span class="who"><b>Fan page A</b><span>TikTok · 18.400 urmăritori</span></span><span class="pseudo-btn">Invită</span></div>
+            <div class="row"><span class="av">B</span><span class="who"><b>Fan page B</b><span>Instagram · 6.200 urmăritori</span></span><span class="pseudo-btn">Invită</span></div>
+            <div class="row"><span class="av">C</span><span class="who"><b>Fan page C</b><span>Facebook · 4.900 urmăritori</span></span><span class="pseudo-btn wait">În așteptare</span></div>
           </div>
         </figure>
       </div>
@@ -324,11 +332,11 @@
         <figure class="phone" style="margin:0 auto">
           <figcaption class="sr-only">Ecranul Încarcă din aplicația pentru fan page-uri: zonă de încărcare a clipului, link-ul postării, butonul Trimite și bara cu cele patru taburi.</figcaption>
           <div aria-hidden="true" style="display:flex;flex-direction:column;gap:12px">
-            <div class="top"><span>NOVA · Neon pe asfalt</span><span class="chip" style="background:#228b22;color:#000">Aprobat</span></div>
+            <div class="top"><span>Zodier · single nou (demo)</span><span class="chip" style="background:#228b22;color:#000">Aprobat</span></div>
             <h4>Încarcă postarea</h4>
             <div class="drop"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3cb371" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg><b>Clipul editat de tine</b>MP4 sau MOV, 9:16</div>
-            <div class="field"><small>Link-ul postării</small>tiktok.com/@nova.daily/video/…</div>
-            <div class="field"><small>Hashtag-ul campaniei</small>#NOVAdrop</div>
+            <div class="field"><small>Link-ul postării</small>tiktok.com/@fanpage.a/video/…</div>
+            <div class="field"><small>Hashtag-ul campaniei</small>#ZodierDrop</div>
             <div class="send">Trimite</div>
             <div class="mini"><span>Edit dans pe acoperiș</span><span>318.000 viz.</span></div>
             <div class="tabs">
@@ -350,16 +358,16 @@
       <h2>Artistul și fanii, în același calendar</h2>
       <p class="lead">Ca într-un planner de social media: tragi postările pe zile, vezi cum arată și le programezi. Fan page-urile își programează și ele postările, dar doar în ferestrele permise de artist.</p>
       <figure class="cal-wrap" style="margin-left:0;margin-right:0;margin-bottom:0">
-        <figcaption class="sr-only">Exemplu de săptămână de lansare, 11–17 ianuarie: postările oficiale și ale fan page-urilor; fanii nu pot posta înainte de 13 ianuarie, ora 18:00. Date fictive.</figcaption>
+        <figcaption class="sr-only">Exemplu de săptămână de lansare pentru Zodier, 11–17 ianuarie: postările oficiale și ale fan page-urilor; fanii nu pot posta înainte de 13 ianuarie, ora 18:00. Date fictive.</figcaption>
         <div class="cal" aria-hidden="true">
           <span class="dh">Lun 11 · Z−4</span><span class="dh">Mar 12 · Z−3</span><span class="dh">Mie 13 · Z−2</span><span class="dh">Joi 14 · Z−1</span><span class="dh">Vin 15 · Ziua Z</span><span class="dh">Sâm 16 · Z+1</span><span class="dh">Dum 17 · Z+2</span>
-          <div class="day"><div class="post off">Countdown<small>@nova · 18:00</small></div><div class="lock">Fanii: încă nu</div></div>
-          <div class="day"><div class="post off">Blooper<small>@nova · 19:00</small></div><div class="lock">Fanii: încă nu</div></div>
-          <div class="day"><div class="post off">Teaser cu refrenul<small>@nova · 18:00</small></div><div class="post fan">Edit BTS<small>@nova.daily · 20:00</small></div></div>
-          <div class="day"><div class="post off">Mâine apare<small>@nova · 12:00</small></div><div class="post fan">Countdown<small>@novafanclub.ro · 21:00</small></div></div>
-          <div class="day z"><div class="post off">Lansare: refrenul<small>@nova · 00:00</small></div><div class="post fan">3 edituri cu refrenul<small>fan page-uri · 10:00</small></div></div>
-          <div class="day"><div class="post off">Dans pe acoperiș<small>@nova · 17:00</small></div><div class="post fan">Edit dans<small>@nova.edits · 19:00</small></div></div>
-          <div class="day"><div class="post off">BTS: machiaj<small>@nova · 16:00</small></div><div class="post fan">Bloopers<small>@nova.daily · 20:00</small></div></div>
+          <div class="day"><div class="post off">Countdown<small>Zodier · 18:00</small></div><div class="lock">Fanii: încă nu</div></div>
+          <div class="day"><div class="post off">Blooper<small>Zodier · 19:00</small></div><div class="lock">Fanii: încă nu</div></div>
+          <div class="day"><div class="post off">Teaser cu refrenul<small>Zodier · 18:00</small></div><div class="post fan">Edit BTS<small>Fan page A · 20:00</small></div></div>
+          <div class="day"><div class="post off">Mâine apare<small>Zodier · 12:00</small></div><div class="post fan">Countdown<small>Fan page B · 21:00</small></div></div>
+          <div class="day z"><div class="post off">Lansare: refrenul<small>Zodier · 00:00</small></div><div class="post fan">3 edituri cu refrenul<small>fan page-uri · 10:00</small></div></div>
+          <div class="day"><div class="post off">Dans pe acoperiș<small>Zodier · 17:00</small></div><div class="post fan">Edit dans<small>Fan page C · 19:00</small></div></div>
+          <div class="day"><div class="post off">BTS: machiaj<small>Zodier · 16:00</small></div><div class="post fan">Bloopers<small>Fan page A · 20:00</small></div></div>
         </div>
       </figure>
       <div class="legend" aria-hidden="true">
@@ -375,22 +383,52 @@
     </div>
   </section>
 
-  <section class="band" id="protectii">
+  <section class="band" id="label">
+    <div class="wrap">
+      <p class="eyebrow">Pentru label · web</p>
+      <h2>Tot roster-ul, într-un singur loc</h2>
+      <p class="lead">Labelul vede lansările tuturor artiștilor lui, toată rețeaua de fan page-uri și reach-ul adus de fani. Tot el decide ce bucată din piesă pleacă la fani.</p>
+      <div class="fans">
+        <ul class="fan-list">
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/></svg></span><div><h3>Roster</h3><p>Toți artiștii, cu lansările active, reach-ul și fan page-urile fiecăruia.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><div><h3>Campanii și aprobări</h3><p>Labelul alege cele 15–30 de secunde care pleacă la fani și aprobă momentul fiecărui drop.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M11 7.3L6.3 16.8M13 7.3l4.7 9.5M7.5 19h9"/></svg></span><div><h3>Rețeaua de fan page-uri</h3><p>Toate paginile, pe artiști: cele care susțin mai mulți artiști din roster, cele inactive și eventualele scurgeri.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21h18M6 17v-6M11 17V5M16 17v-8M21 17v-4"/></svg></span><div><h3>Rapoarte</h3><p>Reach-ul pe tot roster-ul, topul fan page-urilor și snippeturile care merg cel mai bine.</p></div></li>
+        </ul>
+        <figure class="mock" style="margin:0;background:#000">
+          <figcaption class="sr-only">Exemplu de roster în interfața labelului: trei lansări, cu fan page-uri, reach și status. Date demo.</figcaption>
+          <div aria-hidden="true">
+            <div class="mock-title"><span>Global Records · roster</span><span>date demo</span></div>
+            <div class="kpis">
+              <div><b>3</b><span>lansări active</span></div>
+              <div><b>41</b><span>fan page-uri</span></div>
+              <div><b>58%</b><span>reach din fani</span></div>
+            </div>
+            <div class="row"><span class="av">Z</span><span class="who"><b>Zodier</b><span>single nou · 14 fan page-uri · 1,6 mil. vizualizări</span></span><span class="pseudo-btn wait">Drop aprobat</span></div>
+            <div class="row"><span class="av">B</span><span class="who"><b>Artist B</b><span>în pregătire · 9 fan page-uri</span></span><span class="pseudo-btn">Aprobă snippetul</span></div>
+            <div class="row"><span class="av">C</span><span class="who"><b>Artist C</b><span>încheiată · 18 fan page-uri · 2,3 mil. vizualizări</span></span><span class="pseudo-btn wait">Raport</span></div>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="protectii">
     <div class="wrap">
       <p class="eyebrow">Încredere</p>
       <h2>Construit pentru artiști și pentru fani</h2>
       <div class="grid safety">
-        <div class="card" style="background:#000;border-color:transparent">
+        <div class="card">
           <h3>Fără scurgeri</h3>
           <p>Fan page-urile primesc doar 15–30 de secunde din piesă, cu watermark, printr-un link care expiră, după ce acceptă acordul.</p>
         </div>
-        <div class="card" style="background:#000;border-color:transparent">
-          <h3>Totul cu acord</h3>
-          <p>Paginile descoperite intră în echipă doar dacă acceptă invitația. Fiecare pagină își controlează datele.</p>
+        <div class="card">
+          <h3>Fiecare își vede datele</h3>
+          <p>Artistul, fan page-ul și labelul au interfețe separate. Paginile descoperite intră în echipă doar dacă acceptă invitația.</p>
         </div>
-        <div class="card" style="background:#000;border-color:transparent">
+        <div class="card">
           <h3>AI la vedere</h3>
-          <p>Conținutul generat sau editat cu AI e etichetat. Fără imitarea vocii sau a chipului unui artist fără acordul lui scris.</p>
+          <p>Conținutul generat sau editat cu AI e etichetat. Nu generăm vocea sau chipul unui artist.</p>
         </div>
       </div>
     </div>
@@ -401,7 +439,7 @@
 <footer class="site">
   <div class="wrap">
     <span>StarNow · proiect pentru HACKSTAGE 2026</span>
-    <span>Exemplele folosesc un artist fictiv (NOVA) și date fictive · pagină făcută cu ajutorul AI</span>
+    <span>În exemple: Zodier (Global Records), cu filmări, fan page-uri și statistici fictive · pagină făcută cu ajutorul AI</span>
   </div>
 </footer>
 

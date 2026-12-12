@@ -23,7 +23,7 @@ Nu schimbă ce e decis în README. Sunt propuneri pe care echipa le acceptă sau
 | KPI-uri | Reach, statistici, pagini active, cel mai bun snippet, material folosit, programat vs. publicat, ore economisite | În plus: **folosiri ale sunetului oficial** și **valoarea echivalentă a promovării** (postările fanilor × 150 $, prețul minim al unui influencer conform NPR) | Cifre bune pentru criteriul Impact (30%) |
 | Publicarea | Automată unde API-ul permite, altfel notificare | Pas intermediar pe TikTok: clipul ajunge ca **draft în inboxul artistului**, iar el apasă publicare | Artistul păstrează controlul, iar aplicația nu publică în numele lui |
 | Descoperirea | Tag-uri, mențiuni, hashtag-uri, date publice, scraping experimental | Căutarea după hashtag **nu întoarce username-ul**, deci sursele principale sunt `/tags`, mențiunile și Business Discovery. Scraping-ul îl lăsăm deoparte. | Detalii în [Fan Radar](#fan-radar-descoperirea-fan-page-urilor) |
-| Imagini generate cu AI | `image-generator` pentru imagini de scenă, etichetate | OK pentru NOVA (fictiv): landing page, slide-uri. În produs, pentru artiști reali, folosim doar filmare reală. | Art. 9.2 permite generarea imaginii unei persoane reale doar pentru artiștii Global Records, în limitele organizatorului. Plus poziționarea „filmare reală”. |
+| Imagini generate cu AI | `image-generator` pentru imagini de scenă, etichetate | Doar pentru ilustrații generice: landing page, slide-uri. Pentru Zodier și ceilalți artiști reali folosim doar filmare reală, fără imaginea sau vocea lor generată cu AI. | Art. 9.2 permite generarea imaginii unei persoane reale doar pentru artiștii Global Records, în limitele organizatorului. Plus poziționarea „filmare reală”. |
 
 ---
 
@@ -221,7 +221,7 @@ Completează „Reguli și protecții” din README. *Nu e consultanță juridic
 | Pillow + numpy | 🟡 Pentru carduri și hook-uri. Pentru subtitrări, ASS e mai simplu. |
 | moviepy | 🟡 Opțional. FFmpeg direct e mai rapid. |
 | Model AI cu vizual (Claude sau GPT) | ✅ |
-| Antigravity `image-generator` | 🟡 Doar pentru NOVA (fictiv) și materialele de prezentare, etichetat |
+| Antigravity `image-generator` | 🟡 Doar pentru ilustrații generice și materialele de prezentare, etichetate. Niciodată imaginea lui Zodier. |
 | **MediaPipe** | 💡 Crop-ul care urmărește fața (upgrade) |
 | **audio-offset-finder** | 💡 Sincronizarea dublelor |
 | **allin1** | 💡 Propuneri automate de snippeturi, după hackathon. Cere PyTorch, deci poate fi greu de instalat pe Windows. |
