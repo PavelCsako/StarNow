@@ -43,7 +43,7 @@ function ReachTooltip({ active, label, payload }: TipProps) {
   );
 }
 
-// Reach-ul cumulat în timp, cont oficial vs. fan page-uri, ca arii suprapuse (împreună dau reach-ul total).
+// Reach-ul cumulat în timp, cont oficial vs. fan page-uri. Seriile NU sunt stivuite: fiecare pornește de la zero și arată propria valoare.
 export function ReachChart({ daily }: { daily: DailyPoint[] }) {
   const last = daily[daily.length - 1];
 
@@ -83,21 +83,19 @@ export function ReachChart({ daily }: { daily: DailyPoint[] }) {
               <Area
                 type="monotone"
                 dataKey="official"
-                stackId="reach"
                 stroke={OFFICIAL_COLOR}
                 strokeWidth={2}
                 fill={OFFICIAL_COLOR}
-                fillOpacity={0.22}
+                fillOpacity={0.12}
                 isAnimationActive={false}
               />
               <Area
                 type="monotone"
                 dataKey="fans"
-                stackId="reach"
                 stroke={FAN_COLOR}
                 strokeWidth={2}
                 fill={FAN_COLOR}
-                fillOpacity={0.22}
+                fillOpacity={0.12}
                 isAnimationActive={false}
               />
             </AreaChart>
