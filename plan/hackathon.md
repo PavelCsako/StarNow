@@ -42,15 +42,37 @@ Suntem 3. Fiecare are o bucată clară și una mică de rezervă. Numerele ecran
 - Integrarea dintre aplicație și worker, prin tabela `jobs`
 - Pitch: slide-uri, scriptul de 4 minute, [răspunsurile pentru juriu](#întrebările-juriului), video de backup, rezultatele formularului, declarația AI și predarea până la 09:30
 
-### Ce convenim la kickoff
-- **Schema** din README rămâne fixă. Nu redenumim coloane fără să anunțăm.
-- **Date false din prima oră:** câteva campanii, clipuri, fan page-uri și drop-uri de test.
-- **Formatul unui clip:** MP4 H.264, 1080×1920, cu caption-ul și hashtag-urile în tabela `clips`.
-- **Materialul pentru demo:** vezi mai jos.
+### Contractele dintre părți
+Le respectăm toți, ca fiecare să poată lucra fără să-i aștepte pe ceilalți.
+
+- **Schema** din README rămâne fixă. Nu redenumim coloane fără să anunțăm în grup.
+- **Denumiri:** engleză în cod și în baza de date, română în interfață.
+- **Valori fixe:**
+
+  | Câmp | Valori |
+  |---|---|
+  | `snippets.type` | `chorus` · `hook` · `verse` · `drop` |
+  | `scenes.type` | `closeup` · `dance` · `bts` · `blooper` · `other` |
+  | `scenes.energy` | 1–5 |
+  | `scenes.destination` | `artist` · `kit` |
+  | `clips.status` | `draft` · `approved` · `scheduled` · `published` |
+  | `fan_pages.status` | `discovered` · `pending` · `approved` · `rejected` |
+  | `jobs.type` / `jobs.status` | `analyze` · `render` / `queued` · `running` · `done` · `failed` |
+
+- **Unde stau fișierele în Supabase Storage:**
+  - `raw/{campaign_id}/…`: filmări (privat)
+  - `clips/{campaign_id}/{clip_id}_song.mp4` și `{clip_id}_nosong.mp4`: clipurile, cu și fără piesă
+  - `kits/{drop_id}/{fan_page_id}/…`: kiturile (privat, linkuri semnate care expiră după 48 de ore)
+- **Joburile:** aplicația web adaugă un rând în `jobs` (`type`, `campaign_id`, `payload`). Worker-ul verifică la 5 secunde, trece statusul pe `running`, apoi pe `done` sau `failed`, și scrie rezultatele în `scenes` și `clips`.
+- **Clipul:** MP4 H.264, 1080×1920, audio AAC. Caption-ul și hashtag-urile stau în tabela `clips`.
+- **Upload-urile** merg direct din browser în Supabase Storage, fiindcă o cerere prin API-ul Next.js pe Vercel are maximum 4,5 MB.
+- **Supabase Free** acceptă maximum 50 MB pe fișier și 1 GB în total. În demo, filmările întregi stau local, la worker (`worker/input/{campaign_id}/`), iar în Storage urcă doar clipurile. Cu Supabase Pro putem urca și filmările.
+- **Date false din prima oră:** campania NOVA, scene, clipuri, 40–60 de fan page-uri, drop-uri și statistici, în `supabase/seed.sql`.
 
 ### Materialul pentru demo
 NOVA e un artist fictiv, deci avem nevoie de filmări cu „NOVA”. Propunerea:
 - Filmăm 10–15 minute cu cineva în rolul lui NOVA, care cântă **pe playback** pe o piesă pe care avem voie s-o folosim (făcută de noi sau cu licență liberă). Adăugăm câteva momente de behind the scenes și bloopers.
+- **Cum filmăm:** orizontal, în 4K, fiindcă din 4K crop-ul 9:16 iese clar la 1080×1920. Piesa se aude din boxă în timpul filmării, ca să meargă sincronizarea audio. Avem nevoie și de versuri, în format text.
 - Regulamentul permite materialele create de echipă (Art. 9.1).
 - Așa demonstrăm totul pe filmare reală: scenele, potrivirea, behind the scenes cu sunet original, kitul și chiar sincronizarea dublelor.
 - Imaginile generate cu AI (subagentul `image-generator` din Antigravity) rămân pentru landing page, slide-uri și ilustrații. Le etichetăm ca generate cu AI (Art. 9.2).
@@ -60,17 +82,81 @@ NOVA e un artist fictiv, deci avem nevoie de filmări cu „NOVA”. Propunerea:
 
 ## Plan pe ore
 
+Pornim sâmbătă la 11:45. Deadline-ul e duminică la 10:00, deci avem aproximativ 22 de ore.
+
+**Drumul critic:** filmarea NOVA → worker-ul face clipurile → clipurile apar la artist → „Trimite drop” → telefonul primește kitul. Orice întârziere aici întârzie demo-ul. De aceea partea web pornește pe **date false** și nu așteaptă worker-ul.
+
+### Faza 0 · 11:45–13:00 · Pornim
+
+| Cine | Ce face | Gata când |
+|---|---|---|
+| **Toți** (11:45–12:00) | Citim fișierul ăsta. Decidem Supabase Free sau Pro, cine e NOVA și unde filmăm. | — |
+| **Vlad** | Proiectul Supabase: `supabase/schema.sql` (tabelele din README), bucket-urile `raw`, `clips`, `kits`, Realtime pe `drops`. Scheletul Next.js în `web/` cu Watermelon UI, plus `.gitignore` și `.env.example`. Deploy pe Vercel. Cheile se trimit pe chat, niciodată în repo. | Linkul Vercel se deschide pe telefon |
+| **Pavel** | Python 3.11, FFmpeg (cu filtrul `subtitles`), pachetele și modelul Whisper descărcat. Piesa și versurile pentru NOVA. Test PySceneDetect pe un video de pe telefon. | Un video de test împărțit în scene |
+| **Alex** | Generatorul de date fictive: 40–60 de fan page-uri (cu [capcanele](tehnic.md#în-demo)), postări și statistici, în JSON, pentru `seed.sql`. Schițele ecranelor 4–10. | JSON-ul ajunge la Vlad |
+
+### Faza 1 · 13:00–15:00 · Filmăm și construim primele bucăți
+
+| Cine | Ce face | Gata când |
+|---|---|---|
+| **Pavel + Alex** (13:00–13:45) | **Filmarea NOVA** (vezi [Materialul pentru demo](#materialul-pentru-demo)) | Fișierele sunt pe laptopul lui Pavel |
+| **Pavel** (13:45–15:00) | Scene → 3 cadre pe scenă → etichetare cu modelul AI → **primul clip** 9:16 cu snippet și subtitrări simple | Primul clip MP4 |
+| **Vlad** | Ecranul 1 (Campanie nouă, upload direct în Storage) și ecranul 2 (snippeturi pe forma de undă) | O campanie NOVA creată din interfață |
+| **Alex** (13:45–15:00) | Ecranul 6 (Aplicare: formular, criterii, acord, vârstă) și QR-ul | Aplicarea merge de pe telefon, pe linkul Vercel |
+
+**✅ Checkpoint 1 · 15:00 (10 min):** primul clip există · aplicarea merge de pe telefon · schema și datele fictive sunt live.
+
+### Faza 2 · 15:10–20:00 · Legăm totul
+
+| Cine | Ce face |
+|---|---|
+| **Pavel** | Potrivirea scenelor cu snippeturile, versuri sincronizate (text oficial + timpi de la Whisper), subtitrări ASS, caption, hashtag-uri și 2–3 hook-uri de la LLM. Scrie în `scenes` și `clips`, urcă în Storage, ia joburile din `jobs`. Clipurile ies în cele două variante, cu și fără piesă. |
+| **Vlad** | Lista de clipuri din baza de date (preview, aprobare), calendarul comun (FullCalendar), butonul **„Trimite drop”** (rând în `drops` + linkuri semnate), legătura cu `jobs` |
+| **Alex** | Ecranul 7 (Drop-uri, primite prin Realtime, cu descărcare), ecranul 8 (Încarcă), ecranul 4 (manager: Descoperite · În așteptare · Aprobate · Respinse) |
+
+**✅ Checkpoint 2 · 20:00 (30 min, la cină):** campania NOVA e procesată → clipurile apar la artist → aprobăm o pagină → „Trimite drop” → telefonul primește kitul. Dacă nu merge cap-coadă, tăiem din [lista de mai jos](#ce-tăiem-dacă-nu-mai-e-timp).
+
+### Faza 3 · 20:30–02:00 · Completăm
+
+| Cine | Ce face |
+|---|---|
+| **Pavel** | [Verificarea automată](algoritmi.md#regulile-pentru-clipurile-generate-de-starnow) și scorul de potențial, ID-ul paginii în metadate, combinații diferite de scene pe pagină, tăieturi pe beat (dacă rămâne timp). **Pe la 23:00 pornește randarea campaniei finale.** |
+| **Vlad** | Ferestrele de postare din calendar. **Pitch-ul:** structura slide-urilor, scriptul de 4 minute, cifrele din formular. |
+| **Alex** | Ecranul 5 (dashboard cu KPI-uri și scriptul de date live), ecranele 9–10 (calendar și statistici pentru fan page), [modul demo](#modul-demo) |
+
+**🧊 02:00 · Feature freeze.** După ora asta nu mai adăugăm nimic nou, doar reparăm.
+
+### Faza 4 · 02:00–06:00 · Stabilizăm și dormim pe rând
+
+| Interval | Doarme | Ceilalți doi |
+|---|---|---|
+| 02:00–03:30 | Alex | Bug-uri. Pavel termină campania finală. |
+| 03:30–05:00 | Vlad | **La 04:00, campania finală e în baza de date.** |
+| 05:00–06:30 | Pavel | Test complet al demo-ului pe telefoane |
+
+### Faza 5 · 06:00–09:30 · Demo-ul
+
 | Când | Ce |
 |---|---|
-| Sâmbătă 10:00–11:00 | Kickoff: rolurile și schema. Setăm Supabase, Next.js și Vercel. Instalăm FFmpeg și verificăm că are filtrul `subtitles`. |
-| 11:00–15:00 | Fiecare pe rolul lui. **Până la 15:00, worker-ul scoate primul clip.** |
-| 15:00–20:00 | Conectăm totul: clipurile apar în aplicația artistului, iar primul drop ajunge pe un telefon. |
-| 20:00 | **Checkpoint.** Fluxul principal merge cap-coadă? Dacă nu, tăiem din funcționalități (lista de mai jos). |
-| 20:00–02:00 | Calendar, dashboard, ecranul pentru fan page-uri, design |
-| 02:00–06:00 | Campania demo finală, bug-uri, ne odihnim pe rând |
-| 06:00–08:30 | Slide-uri, repetăm demo-ul de cel puțin 3 ori, înregistrăm video-ul de backup |
-| **Duminică ≤ 09:30** | **Trimitem proiectul** (deadline la 10:00) |
-| 11:00 | Demo live, dacă intrăm în finala celor 11 |
+| 06:00–07:00 | Vlad: slide-urile finale · Alex: scriptul de resetare pentru demo · Pavel: **video-ul de backup** |
+| 07:00–08:30 | **Trei repetiții cu cronometrul** (4 minute) și exerciții cu [întrebările juriului](#întrebările-juriului). Reparăm doar ce blochează demo-ul. |
+| 08:30–09:15 | Declarația AI actualizată, README verificat, landing page-ul publicat (GitHub Pages) |
+| **09:30** | **Trimitem proiectul** (deadline la 10:00) |
+| 10:00–11:00 | Selecția finaliștilor · **11:00:** demo live |
+
+## Modul demo
+- **Aprobare dintr-un click:** pe ecranul managerului există butonul „Aprobă toți”, apăsat live după ce juriul aplică prin QR. Ca rezervă, `DEMO_MODE=true` aprobă automat paginile care vin din QR-ul de demo.
+- **Scriptul de resetare** (`supabase/reset_demo.sql`): șterge aplicările și drop-urile de test și păstrează campania NOVA procesată. Îl rulăm înainte de fiecare repetiție și înainte de demo.
+- **Test de încărcare:** 10+ telefoane deodată pe linkul de demo, și pe date mobile, nu doar pe Wi-Fi-ul de la eveniment.
+- **Rezerva:** video-ul de backup stă pe laptop și merge fără internet.
+
+## Reguli de lucru
+- Fiecare lucrează în folderul lui: `worker/` (Pavel), `web/app/fan` și `web/app/dashboard` (Alex), `web/app/artist` și `supabase/` (Vlad).
+- `main` trebuie să meargă mereu, fiindcă Vercel publică automat din el.
+- Commit-uri mici, `git pull --rebase` înainte de push, fără force push.
+- Cheile stau doar în `.env`, care e în `.gitignore`. Repo-ul e public.
+- **Dacă ești blocat de peste 30 de minute, ceri ajutor** în grup.
+- La fiecare checkpoint, fiecare spune într-un minut: ce e gata, unde s-a blocat, ce urmează.
 
 ## Ce tăiem dacă nu mai e timp
 1. Tăieturile pe beat (în README sunt deja „dacă rămâne timp”)
@@ -110,7 +196,7 @@ Sursa: [hackstage.ai/rules](https://hackstage.ai/rules). Versiunea în română 
 
 | Întrebare | Răspuns |
 |---|---|
-| *„Ce faceți dacă scapă snippetul?”* | Doar 15–30 de secunde, alese de label, cu watermark, link care expiră după 48 de ore și acord de neredistribuire. Dacă adoptăm propunerea de [watermark unic pe pagină](tehnic.md#propuneri-peste-specificația-din-readme), știm exact de la cine a scăpat. |
+| *„Ce faceți dacă scapă snippetul?”* | Doar 15–30 de secunde, alese de label, link care expiră după 48 de ore și acord de neredistribuire. Fiecare pagină primește fișiere cu un ID unic ascuns, deci știm exact de la cine a scăpat. |
 | *„De ce ar participa fan page-urile fără bani?”* | Primesc acces exclusiv și timpuriu la material oficial, iar artistul le poate reposta. Practica există deja, dar se face manual, prin DM-uri. |
 | *„Nu e la fel ca RHEI sau OpusClip?”* | Partea de clipuri seamănă. **Rețeaua de fani reali, cu calendar comun și kit oficial, nu o face nimeni.** |
 | *„Nu e la fel ca Clouted?”* | Clouted își creează propriile pagini. Noi lucrăm cu fani reali, transparent. În 2026, presa a criticat tocmai paginile false și promovările plătite nedeclarate (vezi [cercetare.md](cercetare.md#piața-de-fan-page-uri)). |
@@ -125,8 +211,11 @@ Sursa: [hackstage.ai/rules](https://hackstage.ai/rules). Versiunea în română 
 
 - [x] Provocarea: **Fans & Audience**
 - [x] Artist fictiv **NOVA** și date fictive
-- [ ] **Cine publică?** README propune publicare automată acolo unde API-ul permite. Ideea inițială era că postează artistul. Propunere pentru demo: notificare cu clipul gata de postat. Pas intermediar pe TikTok: clipul ajunge ca draft în inboxul artistului, iar el apasă publicare (vezi [tehnic.md](tehnic.md#api-uri)).
-- [ ] **Watermark comun sau unic pe pagină?** (vezi [tehnic.md](tehnic.md#propuneri-peste-specificația-din-readme))
+- [x] **Cine publică:** în demo, artistul primește notificare cu clipul gata de postat. Publicarea automată rămâne în roadmap. Pas intermediar pe TikTok: clipul ajunge ca draft în inboxul artistului (vezi [tehnic.md](tehnic.md#api-uri)).
+- [x] **Watermark:** ID-ul paginii în metadatele fișierului, plus un watermark vizibil doar pe previzualizare. În producție: `audiowmark`.
+- [x] **Kitul:** fiecare pagină primește altă combinație de scene
+- [x] **Rolurile, planul și contractele** din acest fișier
+- [ ] **Supabase Free sau Pro?** (vezi [contractele](#contractele-dintre-părți))
 - [ ] **LLM:** Claude sau GPT, și din ce cont se plătește (Art. 5.3: conturi proprii)
 - [ ] **Ipoteza pentru „ore economisite”:** aproximativ 40 de minute pe clip *(sursă secundară)*, de verificat cu formularul
 - [ ] **Rămâne repo-ul public?**
