@@ -16,7 +16,7 @@
 | Fișier | Ce face | Când îl rulezi |
 |---|---|---|
 | `schema.sql` | Tabelele, accesul pentru demo, Realtime, bucket-urile `raw`, `clips` și `kits` | O dată (se poate rula din nou fără probleme) |
-| `seed.sql` | Datele fictive: NOVA, „Neon pe asfalt”, 47 de fan page-uri (cu capcanele pentru Fan Radar), clipuri, calendar, statistici | La început, apoi oricând vrei să o iei de la zero |
+| `seed.sql` | Datele demo: INNA (Global Records), campania fictivă „Neon pe asfalt”, 47 de fan page-uri (cu capcanele pentru Fan Radar), clipuri, calendar, statistici | La început, apoi oricând vrei să o iei de la zero |
 | `reset_demo.sql` | Șterge ce s-a creat în timpul demo-ului (aplicări din QR, drop-uri noi, statistici live) | Înainte de fiecare repetiție și înainte de demo |
 
 ## Reguli

@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   const artist = found.data as { id: string; name: string; slug: string | null } | null;
   if (!artist) return jsonError(404, "Artistul nu există");
 
-  // Codul începe cu slug-ul artistului; artiștii fără slug (de exemplu NOVA) primesc unul din nume.
+  // Codul începe cu slug-ul artistului; artiștii fără slug (adăugați de mână) primesc unul din nume.
   let slug = artist.slug;
   if (!slug) {
     slug = slugify(artist.name);

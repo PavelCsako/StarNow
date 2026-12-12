@@ -21,7 +21,7 @@ Suntem 3. Fiecare are o bucată clară și una mică de rezervă. Numerele ecran
 - Împărțirea scenelor pe artist sau kit (`scenes.destination`) și fișierele kitului: scenele din kit și snippetul piesei, randate o singură dată
 - Verificarea automată a clipurilor după [regulile platformelor](algoritmi.md#regulile-pentru-clipurile-generate-de-starnow): format, hook în primele 2 s, durată, zona sigură pentru text
 - Ia joburile din tabela `jobs` și urcă rezultatele în Storage
-- **Generează campania demo NOVA până duminică la 04:00**
+- **Generează campania demo INNA până duminică la 04:00**
 - **Rezervă:** tăieturi pe beat (librosa) și [sincronizarea audio a dublelor](tehnic.md#sincronizarea-audio-a-dublelor)
 
 ### 📱 Alex Illes: fan page-ul (PWA) și dashboard-ul
@@ -75,11 +75,11 @@ Le respectăm toți, ca fiecare să poată lucra fără să-i aștepte pe ceilal
 - **O randare nouă înlocuiește toate clipurile campaniei**, cu tot cu aprobările lor. De aceea aprobăm și programăm clipurile abia după randarea finală (pe la 23:00).
 - **Upload-urile** merg direct din browser în Supabase Storage, fiindcă o cerere prin API-ul Next.js pe Vercel are maximum 4,5 MB.
 - **Supabase Free** acceptă maximum 50 MB pe fișier și 1 GB în total. În demo, filmările întregi stau local, la worker (`worker/input/{campaign_id}/`), iar în Storage urcă doar clipurile. Cu Supabase Pro putem urca și filmările.
-- **Date false din prima oră:** campania NOVA, scene, clipuri, 40–60 de fan page-uri, drop-uri și statistici, în `supabase/seed.sql`.
+- **Date false din prima oră:** campania demo (INNA), scene, clipuri, 40–60 de fan page-uri, drop-uri și statistici, în `supabase/seed.sql`.
 
 ### Materialul pentru demo
-NOVA e un artist fictiv, deci avem nevoie de filmări cu „NOVA”. Propunerea:
-- Filmăm aproximativ 45 de minute (vezi [lista de cadre](#lista-de-cadre)) cu cineva în rolul lui NOVA, care cântă **pe playback**. Piesa trebuie să aibă voce și s-o putem folosi legal: a unui prieten, cu acordul lui scris, o piesă cu licență liberă sau una generată cu AI (verificăm licența tool-ului și o etichetăm).
+**Decizie: artista demo e INNA (Global Records).** Materialul: un vlog sau filmări lungi INNA de pe canalele oficiale (Art. 9.1 le permite doar pentru eveniment) ori material brut cerut organizatorilor, plus piesa și versurile. Varianta de rezervă, doar pentru teste:
+- Filmăm aproximativ 45 de minute (vezi [lista de cadre](#lista-de-cadre)) cu cineva din echipă, ca test, care cântă **pe playback**. Piesa trebuie să aibă voce și s-o putem folosi legal: a unui prieten, cu acordul lui scris, o piesă cu licență liberă sau una generată cu AI (verificăm licența tool-ului și o etichetăm).
 - **Cum filmăm:** orizontal, în 4K, fiindcă din 4K crop-ul 9:16 iese clar la 1080×1920. Piesa se aude din boxă în timpul filmării, ca să meargă sincronizarea audio. Avem nevoie și de versuri, în format text.
 - Regulamentul permite materialele create de echipă (Art. 9.1).
 - Așa demonstrăm totul pe filmare reală: scenele, potrivirea, behind the scenes cu sunet original, kitul și chiar sincronizarea dublelor.
@@ -108,24 +108,24 @@ Telefonul stă pe trepied, iar lumina vine din față (fereastră sau LED).
 
 Pornim sâmbătă la 11:45. Deadline-ul e duminică la 10:00, deci avem aproximativ 22 de ore.
 
-**Drumul critic:** filmarea NOVA → worker-ul face clipurile → clipurile apar la artist → „Trimite drop” → telefonul primește kitul. Orice întârziere aici întârzie demo-ul. De aceea partea web pornește pe **date false** și nu așteaptă worker-ul.
+**Drumul critic:** materialul INNA → worker-ul face clipurile → clipurile apar la artist → „Trimite drop” → telefonul primește kitul. Orice întârziere aici întârzie demo-ul. De aceea partea web pornește pe **date false** și nu așteaptă worker-ul.
 
 ### Faza 0 · 11:45–13:00 · Pornim
 
 | Cine | Ce face | Gata când |
 |---|---|---|
-| **Toți** (11:45–12:00) | Citim fișierul ăsta. Decidem Supabase Free sau Pro, cine e NOVA și unde filmăm. | — |
+| **Toți** (11:45–12:00) | Citim fișierul ăsta. Decidem Supabase Free sau Pro, artistul demo și materialul. | — |
 | **Vlad** | Proiectul Supabase: `supabase/schema.sql` (tabelele din README), bucket-urile `raw`, `clips`, `kits`, Realtime pe `drops`. Scheletul Next.js în `web/` cu Watermelon UI, plus `.gitignore` și `.env.example`. Deploy pe Vercel. Cheile se trimit pe chat, niciodată în repo. | Linkul Vercel se deschide pe telefon |
-| **Pavel** | Python 3.11, FFmpeg (cu filtrul `subtitles`), pachetele și modelul Whisper descărcat. Piesa și versurile pentru NOVA. Test PySceneDetect pe un video de pe telefon. | Un video de test împărțit în scene |
+| **Pavel** | Python 3.11, FFmpeg (cu filtrul `subtitles`), pachetele și modelul Whisper descărcat. Piesa și versurile pentru INNA. Test PySceneDetect pe un video de pe telefon. | Un video de test împărțit în scene |
 | **Alex** | Generatorul de date fictive: 40–60 de fan page-uri (cu [capcanele](tehnic.md#în-demo)), postări și statistici, în JSON, pentru `seed.sql`. Schițele ecranelor 4–10. | JSON-ul ajunge la Vlad |
 
 ### Faza 1 · 13:00–15:00 · Filmăm și construim primele bucăți
 
 | Cine | Ce face | Gata când |
 |---|---|---|
-| **Pavel + Alex** (13:00–13:45) | **Filmarea NOVA** (vezi [Materialul pentru demo](#materialul-pentru-demo)) | Fișierele sunt pe laptopul lui Pavel |
+| **Pavel + Alex** (13:00–13:45) | **Materialul INNA** (vezi [Materialul pentru demo](#materialul-pentru-demo)) | Fișierele sunt pe laptopul lui Pavel |
 | **Pavel** (13:45–15:00) | Scene → 3 cadre pe scenă → etichetare cu modelul AI → **primul clip** 9:16 cu snippet și subtitrări simple | Primul clip MP4 |
-| **Vlad** | Ecranul 1 (Campanie nouă, upload direct în Storage) și ecranul 2 (snippeturi pe forma de undă) | O campanie NOVA creată din interfață |
+| **Vlad** | Ecranul 1 (Campanie nouă, upload direct în Storage) și ecranul 2 (snippeturi pe forma de undă) | O campanie creată din interfață |
 | **Alex** (13:45–15:00) | Ecranul 6 (Aplicare: formular, criterii, acord, vârstă) și QR-ul | Aplicarea merge de pe telefon, pe linkul Vercel |
 
 **✅ Checkpoint 1 · 15:00 (10 min):** primul clip există · aplicarea merge de pe telefon · schema și datele fictive sunt live.
@@ -138,7 +138,7 @@ Pornim sâmbătă la 11:45. Deadline-ul e duminică la 10:00, deci avem aproxima
 | **Vlad** | Lista de clipuri din baza de date (preview, aprobare), calendarul comun (FullCalendar), butonul **„Trimite drop”** (rând în `drops` + linkuri semnate), legătura cu `jobs` |
 | **Alex** | Ecranul 7 (Drop-uri, primite prin Realtime, cu descărcare), ecranul 8 (Încarcă), ecranul 4 (manager: Descoperite · În așteptare · Aprobate · Respinse) |
 
-**✅ Checkpoint 2 · 20:00 (30 min, la cină):** campania NOVA e procesată → clipurile apar la artist → aprobăm o pagină → „Trimite drop” → telefonul primește kitul. Dacă nu merge cap-coadă, tăiem din [lista de mai jos](#ce-tăiem-dacă-nu-mai-e-timp).
+**✅ Checkpoint 2 · 20:00 (30 min, la cină):** campania INNA e procesată → clipurile apar la artist → aprobăm o pagină → „Trimite drop” → telefonul primește kitul. Dacă nu merge cap-coadă, tăiem din [lista de mai jos](#ce-tăiem-dacă-nu-mai-e-timp).
 
 ### Faza 3 · 20:30–02:00 · Completăm
 
@@ -172,7 +172,7 @@ Pornim sâmbătă la 11:45. Deadline-ul e duminică la 10:00, deci avem aproxima
 - **Conturile:** cu `NEXT_PUBLIC_AUTH_REQUIRED=true`, `/artist` și `/manager` cer login (admin sau artist), iar `/fan` rămâne deschis pentru QR-ul juriului. Înainte de demo ne conectăm pe laptop ca admin. Dacă login-ul dă probleme pe scenă, punem variabila pe `false` și redeploy: aplicația merge ca înainte.
 - **Aprobare dintr-un click:** pe ecranul managerului există butonul „Aprobă toți”, apăsat live după ce juriul aplică prin QR. Ca rezervă, `DEMO_MODE=true` aprobă automat paginile care vin din QR-ul de demo.
 - **Statisticile pe clipuri** (`supabase/demo_link_stats.sql`): leagă statisticile demo de clipuri, pentru „Top clipuri” din dashboard. Îl rulăm din nou după randarea finală, fiindcă o randare înlocuiește clipurile.
-- **Scriptul de resetare** (`supabase/reset_demo.sql`): șterge aplicările și drop-urile de test și păstrează campania NOVA procesată. Îl rulăm înainte de fiecare repetiție și înainte de demo.
+- **Scriptul de resetare** (`supabase/reset_demo.sql`): șterge aplicările și drop-urile de test și păstrează campania INNA procesată. Îl rulăm înainte de fiecare repetiție și înainte de demo.
 - **Realtime are nevoie de 1–3 secunde ca să pornească ascultarea.** Testat pe proiectul nostru: un drop ajunge în aproximativ 1,5 secunde, dar doar după ce serverul trimite mesajul `system` „Subscribed to PostgreSQL”. Pagina de drop se abonează imediat ce se deschide și arată „Conectat” abia după acest mesaj. Pe scenă, apăsăm „Trimite drop” doar după ce telefoanele arată „Conectat”. Ca rezervă, pagina verifică și la 5 secunde dacă a apărut un drop nou.
 - **Test de încărcare:** 10+ telefoane deodată pe linkul de demo, și pe date mobile, nu doar pe Wi-Fi-ul de la eveniment.
 - **Rezerva:** video-ul de backup stă pe laptop și merge fără internet.
@@ -250,7 +250,7 @@ Sursa: [hackstage.ai/rules](https://hackstage.ai/rules). Versiunea în română 
 | **Demo: maximum 4 minute + 3 minute de întrebări.** Doar 11 echipe ajung în finală (Art. 5.6). | Scriptul demo-ului e în README. Îl repetăm de cel puțin 3 ori. |
 | **Fără cod scris înainte de eveniment** (Art. 5.2) | Scriem tot codul între 12 dec. 10:00 și 13 dec. 10:00. Librăriile open-source sunt permise. |
 | Declarăm librăriile, datele și tool-urile AI și ce parte e generată sau asistată de AI (Art. 5.2) | Ținem la zi [tabelul de mai jos](#declarația-ai-detaliată). |
-| Muzica, imaginile și numele artiștilor se folosesc doar cu permisiune. Excepție: materialele indicate de organizator (Art. 9.1). | Folosim artistul fictiv NOVA și filmări făcute de noi. |
+| Muzica, imaginile și numele artiștilor se folosesc doar cu permisiune. Excepție: materialele indicate de organizator (Art. 9.1). | Folosim artista INNA, cu materiale de pe canalele oficiale Global Records (Art. 9.1, doar pentru eveniment); campania, fan page-urile și cifrele sunt fictive. |
 | Generarea cu AI a imaginii sau vocii unei persoane reale e permisă doar pentru artiștii Global Records, în limitele organizatorului. Conținutul generat sau manipulat cu AI se marchează (Art. 9.2). | Nu generăm persoane reale. Etichetăm tot ce e făcut cu AI. |
 | **Pentru teste folosim date fictive** (Art. 9.5) | Fan page-urile, conturile și statisticile sunt fictive. |
 | Jurizare: **Impact 30%**, Funcționalitate 25%, Originalitate 20%, Aplicabilitate 15%, Prezentare 10%. Premiul se acordă doar peste media 2,5 din 4. | Impactul e criteriul cel mai greu: arătăm cifre. Funcționalitatea e pe locul doi: un flux trebuie să meargă cap-coadă, live. |
@@ -280,7 +280,7 @@ Sursa: [hackstage.ai/rules](https://hackstage.ai/rules). Versiunea în română 
 ## Decizii deschise
 
 - [x] Provocarea: **Fans & Audience**
-- [x] Artist fictiv **NOVA** și date fictive
+- [x] Artista demo: **INNA** (Global Records), cu date fictive pentru campanie
 - [x] **Cine publică:** în demo, artistul primește notificare cu clipul gata de postat. Publicarea automată rămâne în roadmap. Pas intermediar pe TikTok: clipul ajunge ca draft în inboxul artistului (vezi [tehnic.md](tehnic.md#api-uri)).
 - [x] **Watermark:** în MVP, ID-ul unic al fiecărei pagini stă în `drop_deliveries.watermark_id`, iar fiecare pagină primește altă combinație de scene. ID-ul ascuns în fișiere (metadate, apoi `audiowmark`) vine după hackathon, fiindcă ar cere o copie a fișierelor pentru fiecare pagină chiar în momentul drop-ului.
 - [x] **Kitul:** fiecare pagină primește altă combinație de scene
@@ -305,7 +305,7 @@ Completează secțiunea „Folosirea AI” din README. **Actualizăm coloana „
 | create-next-app, shadcn CLI | Proiectul Next.js inițial și componentele de bază | Nu (generatoare de proiect) | folosit |
 | _tool de completat_ | Clipul video și snippetul audio din `docs/index2.html` și `docs/index3.html` (etichetate în pagini) | Da, generat | folosit |
 | Google Antigravity | Mediul de dezvoltare al echipei | Da, de completat ce anume a generat | de confirmat |
-| Antigravity `image-generator` | Imagini pentru NOVA (landing page, slide-uri), etichetate | Da, generat | de confirmat |
+| Antigravity `image-generator` | Imagini pentru landing page și slide-uri, etichetate, niciodată cu chipul unui artist real | Da, generat | de confirmat |
 | Model AI cu vizual (Claude sau GPT) | Etichetarea scenelor, potrivirea, caption-uri, hook-uri (în produs) | Da, generat în produs | planificat |
 | faster-whisper | Timpi pe cuvinte, vorbirea din behind the scenes | Model AI open-source | planificat |
 | FFmpeg, PySceneDetect, librosa, Pillow, numpy | Procesarea video și audio | Nu (open-source) | planificat |

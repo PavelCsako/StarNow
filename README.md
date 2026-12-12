@@ -4,7 +4,7 @@
 
 StarNow transformă filmările unui artist într-o campanie completă de lansare pentru TikTok, Instagram și Facebook. Materialul nefolosit ajunge, ca kit oficial, la fan page-urile reale ale artistului. Tot ce se postează, de artist și de fani, intră într-un singur calendar și într-un singur dashboard.
 
-> Proiect pentru **HACKSTAGE 2026**, provocarea *Fans & Audience*. Exemplele folosesc un artist fictiv, **NOVA**, și date fictive.
+> Proiect pentru **HACKSTAGE 2026**, provocarea *Fans & Audience*. Demo-ul folosește artista **INNA** (Global Records), cu o campanie, fan page-uri și statistici fictive.
 
 **Landing page:** [`docs/index.html`](docs/index.html). Cum îl publici online: [Cum vezi landing page-ul](#cum-vezi-landing-page-ul).
 

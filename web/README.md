@@ -26,7 +26,7 @@ Comun, cu un singur proprietar (Vlad): `package.json`, `app/layout.tsx`, `app/gl
 
 - `lib/supabase.ts`: clientul Supabase (`null` dacă lipsesc cheile)
 - `lib/types.ts`: tipurile tabelelor și valorile fixe din contracte, plus textele în română
-- `lib/demo.ts`: ID-urile campaniei demo (NOVA, „Neon pe asfalt”) și `DEMO_MODE`
+- `lib/demo.ts`: ID-urile campaniei demo (INNA, „Neon pe asfalt”) și `DEMO_MODE`
 
 Culorile StarNow sunt disponibile ca `bg-brand` / `text-brand` (#3CB371), `bg-fan` (#228B22) și `border-line` (#2F4F4F). Titlurile folosesc Space Grotesk, textul Inter.
 

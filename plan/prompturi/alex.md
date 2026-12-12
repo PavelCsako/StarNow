@@ -19,7 +19,7 @@ Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. D
 - `web/lib/types.ts`, `web/lib/supabase.ts`, `web/lib/demo.ts`, `supabase/schema.sql`, `supabase/seed.sql`
 
 ## Reguli
-- Lucrez doar pe branch-ul `alex/fan` și doar în `web/app/fan` și `web/app/manager` (inclusiv `manager/rezultate`), plus componente noi în `web/components/fan`, `web/components/manager` și `web/components/dashboard`. Antetul cu tab-uri al managerului (`web/app/manager/layout.tsx` și `web/app/manager/_components/`) e al lui Vlad. Paginile din manager sunt îmbrăcate în `<AuthGate>` (contul obligatoriu, `components/auth/`): îl păstrez când modific `page.tsx`. Tab-ul „Artiști” (`/manager/artisti`) e tot al lui Vlad.
+- Lucrez doar pe branch-ul `alex/fan` și doar în `web/app/fan` și `web/app/manager` (inclusiv `manager/rezultate`), plus componente noi în `web/components/fan`, `web/components/manager` și `web/components/dashboard`. Antetul cu tab-uri al managerului (`web/app/manager/layout.tsx` și `web/app/manager/_components/`) e al lui Vlad. Paginile din manager sunt îmbrăcate în `<AuthGate>` (contul obligatoriu, `components/auth/`): îl păstrez când modific `page.tsx`. Tab-ul „Artiști” (`/manager/artisti`) e tot al lui Vlad. Numele și contul artistei demo vin din `DEMO_ARTIST_NAME` și `DEMO_ARTIST_HANDLE` (`lib/demo.ts`): nu le scriu de mână în texte.
 - **Nu modific fișierele comune:** `package.json`, `app/layout.tsx`, `app/globals.css`, `lib/`, `supabase/schema.sql`. Dacă am nevoie de o schimbare acolo (un pachet nou, o coloană nouă), îmi spui și o cer eu lui Vlad.
 - Componentele UI sunt deja instalate în `web/components/ui`: button, card, tabs, badge, input, label, checkbox, dialog, sheet, select, textarea, table, progress, separator, skeleton, tooltip, avatar, sonner. Notificări: `import { toast } from "sonner"`. Grafice: `recharts`. QR: `qrcode.react`. Toate sunt deja în `package.json`.
 - Datele le citesc și le scriu în **componente client** (`"use client"`), cu clientul din `lib/supabase.ts`. Nu citesc date în componente server, fiindcă Cache Components ar cere `<Suspense>`.
@@ -36,7 +36,7 @@ Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. D
 - Pe `/fan`, dacă telefonul nu are încă un fan page (ID-ul păstrat în `localStorage`), arăt formularul de aplicare:
   - handle și platformă (`PLATFORMS`), plus numărul aproximativ de urmăritori
   - confirmarea vârstei: minimum 16 ani sau acordul părinților
-  - acordul: nu redistribui snippetul, respect ferestrele de postare, îl menționez pe artist, folosesc sunetul oficial pe TikTok și pun eticheta „Material oficial de la @nova.oficial”
+  - acordul: nu redistribui snippetul, respect ferestrele de postare, îl menționez pe artist, folosesc sunetul oficial pe TikTok și pun eticheta „Material oficial de la @inna”
 - La trimitere fac insert în `fan_pages`:
   - `artist_id = DEMO_ARTIST_ID`, `source = "application"`
   - `status = DEMO_MODE ? "approved" : "pending"`
@@ -49,7 +49,7 @@ Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. D
 - **Ecranul 7, Drop-uri:**
   - lista drop-urilor campaniei `DEMO_CAMPAIGN_ID` și livrările mele (`drop_deliveries` cu `fan_page_id`-ul meu)
   - **Realtime** pe `drops` și `drop_deliveries` (cu filtrul `fan_page_id=eq.<id>`), pornit imediat ce se deschide pagina. Arăt „Conectat” doar după mesajul `system` „Subscribed to PostgreSQL” (exemplul din `web/README.md`). Ca rezervă, verific și la 5 secunde.
-  - când vine un drop nou: notificare și o animație vizibilă („Ai primit un drop de la NOVA”)
+  - când vine un drop nou: notificare și o animație vizibilă („Ai primit un drop de la INNA”)
   - descărcarea se face cu linkuri semnate din bucket-ul `kits` (`createSignedUrl`, valabile 48 de ore)
   - arăt ferestrele de postare (`posting_windows`): ce am voie să postez și de când
   - tot aici, ghidul de postare din `plan/algoritmi.md`, pe scurt
