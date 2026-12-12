@@ -71,12 +71,28 @@ Le respectăm toți, ca fiecare să poată lucra fără să-i aștepte pe ceilal
 
 ### Materialul pentru demo
 NOVA e un artist fictiv, deci avem nevoie de filmări cu „NOVA”. Propunerea:
-- Filmăm 10–15 minute cu cineva în rolul lui NOVA, care cântă **pe playback** pe o piesă pe care avem voie s-o folosim (făcută de noi sau cu licență liberă). Adăugăm câteva momente de behind the scenes și bloopers.
+- Filmăm aproximativ 45 de minute (vezi [lista de cadre](#lista-de-cadre)) cu cineva în rolul lui NOVA, care cântă **pe playback**. Piesa trebuie să aibă voce și s-o putem folosi legal: a unui prieten, cu acordul lui scris, o piesă cu licență liberă sau una generată cu AI (verificăm licența tool-ului și o etichetăm).
 - **Cum filmăm:** orizontal, în 4K, fiindcă din 4K crop-ul 9:16 iese clar la 1080×1920. Piesa se aude din boxă în timpul filmării, ca să meargă sincronizarea audio. Avem nevoie și de versuri, în format text.
 - Regulamentul permite materialele create de echipă (Art. 9.1).
 - Așa demonstrăm totul pe filmare reală: scenele, potrivirea, behind the scenes cu sunet original, kitul și chiar sincronizarea dublelor.
 - Imaginile generate cu AI (subagentul `image-generator` din Antigravity) rămân pentru landing page, slide-uri și ilustrații. Le etichetăm ca generate cu AI (Art. 9.2).
 - Alternativa: materialele de pe canalele oficiale ale artiștilor Global Records, pe care Art. 9.1 le permite doar pentru eveniment.
+
+#### Lista de cadre
+Aproximativ 45 de minute de filmare, din care ies 25–35 de minute de material.
+
+| # | Ce filmăm | Câte duble | Pentru ce clip |
+|---|---|---|---|
+| 1 | Toată piesa pe playback, cadru larg (artistul întreg) | 2 | Scene cu energie, crop 9:16 |
+| 2 | Toată piesa, cadru mediu (de la brâu în sus) | 2 | Lip-sync, scena principală |
+| 3 | Refrenul, close-up pe față, cu energie și privire în cameră | 3–4 | Lip-sync pe refren, teaser |
+| 4 | Strofa lentă, close-up | 2 | Vers + POV |
+| 5 | Un gest sau o mișcare scurtă pe hook, ușor de copiat | 3 | Momentul de challenge |
+| 6 | Camera rămâne pornită între duble: pregătiri, discuții, râsete | tot timpul | Behind the scenes |
+| 7 | Greșeli, versuri uitate | apar singure | Bloopers |
+| 8 | Detalii: mâini, microfon, lumini, fereastră | 2–3 minute | Tranziții, cadre statice pentru carusel |
+
+Telefonul stă pe trepied, iar lumina vine din față (fereastră sau LED).
 
 ---
 
@@ -215,8 +231,8 @@ Sursa: [hackstage.ai/rules](https://hackstage.ai/rules). Versiunea în română 
 - [x] **Watermark:** ID-ul paginii în metadatele fișierului, plus un watermark vizibil doar pe previzualizare. În producție: `audiowmark`.
 - [x] **Kitul:** fiecare pagină primește altă combinație de scene
 - [x] **Rolurile, planul și contractele** din acest fișier
-- [ ] **Supabase Free sau Pro?** (vezi [contractele](#contractele-dintre-părți))
-- [ ] **LLM:** Claude sau GPT, și din ce cont se plătește (Art. 5.3: conturi proprii)
+- [x] **Supabase Free:** filmările întregi stau local, la worker, iar în Storage urcă doar clipurile (vezi [contractele](#contractele-dintre-părți))
+- [ ] **LLM:** Claude sau GPT, și din ce cont se plătește (Art. 5.3: conturi proprii). Îl folosim pentru două lucruri: etichetarea scenelor după cadre și textele (caption, hashtag-uri, hook-uri). Restul (potrivirea, calendarul, verificările) merge pe reguli.
 - [ ] **Ipoteza pentru „ore economisite”:** aproximativ 40 de minute pe clip *(sursă secundară)*, de verificat cu formularul
 - [ ] **Rămâne repo-ul public?**
 - [ ] **Actul adițional nr. 1**
