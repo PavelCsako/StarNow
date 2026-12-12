@@ -11,7 +11,7 @@ import { LABELS, type Campaign, type Clip, type Job, type Platform, type Scene, 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useCampaign } from "./campaign-context";
+import { useCampaign } from "@/components/campaign/campaign-context";
 
 type Overview = {
   daysToRelease: number;

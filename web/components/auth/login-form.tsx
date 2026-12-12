@@ -11,8 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { homeFor, useAuth } from "./auth-provider";
 
-// Artiștii intră cu codul de acces primit de la manager (sau scanând QR-ul lui: /login#cod=...).
-// Managerii (adminii) intră cu email și parolă.
+// Artiștii și managerii intră cu codul de acces primit de la label (sau scanând QR-ul: /login#cod=...).
+// Codul spune și cine intră: INNA-… e artista, INNA-MGR-… e managerul ei. Label-ul (adminii) intră cu email și parolă.
 export function LoginForm() {
   const router = useRouter();
   const { session, profile, loading } = useAuth();
@@ -46,10 +46,10 @@ export function LoginForm() {
       setError("Codul arată așa: NUME-XXXX-XXXX-XXXX");
       return;
     }
-    void signIn(credentials, "Codul nu e corect sau managerul a generat între timp altul");
+    void signIn(credentials, "Codul nu e corect sau label-ul a generat între timp altul");
   }
 
-  // QR-ul de la manager deschide /login#cod=...: completăm codul și intrăm direct, apoi îl scoatem din adresă.
+  // QR-ul de la label deschide /login#cod=...: completăm codul și intrăm direct, apoi îl scoatem din adresă.
   useEffect(() => {
     const match = window.location.hash.match(/cod=([^&]+)/);
     if (!match) return;
@@ -90,7 +90,7 @@ export function LoginForm() {
             className="h-11 font-mono text-base tracking-wider uppercase"
             required
           />
-          <p className="text-xs text-muted-foreground">Îl primești de la manager, ca text sau ca QR.</p>
+          <p className="text-xs text-muted-foreground">Îl primești de la label, ca text sau ca QR. Codul managerului conține „-MGR-”.</p>
         </div>
       ) : (
         <>
@@ -113,7 +113,7 @@ export function LoginForm() {
       )}
       {error && <p className="text-sm text-destructive">{error}</p>}
       {session && !profile && !loading && (
-        <p className="text-sm text-muted-foreground">Ești conectat, dar contul nu are încă acces în StarNow. Cere-i managerului.</p>
+        <p className="text-sm text-muted-foreground">Ești conectat, dar contul nu are încă acces în StarNow. Cere-i label-ului.</p>
       )}
       <Button type="submit" size="lg" disabled={busy}>
         {busy && <Loader2 data-icon="inline-start" className="animate-spin" />}
@@ -127,7 +127,7 @@ export function LoginForm() {
         }}
         className="w-fit text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
       >
-        {mode === "code" ? "Ești manager? Intră cu email și parolă" : "Ești artist? Intră cu codul de acces"}
+        {mode === "code" ? "Ești de la label? Intră cu email și parolă" : "Ai un cod de acces? Intră cu el"}
       </button>
       <p className="text-xs text-muted-foreground">
         Ești fan page?{" "}

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AccountMenu } from "@/components/auth/account-menu";
-import { CampaignProvider, useCampaign } from "./campaign-context";
+import { CampaignProvider, useCampaign } from "@/components/campaign/campaign-context";
 
 const NAV = [
   { href: "/artist", label: "Campania" },

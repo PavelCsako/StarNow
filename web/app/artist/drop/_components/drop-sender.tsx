@@ -15,7 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useCampaign } from "../../_components/campaign-context";
+import { useCampaign } from "@/components/campaign/campaign-context";
 
 type KitScene = Pick<Scene, "id" | "type" | "energy" | "description" | "destination"> & { rendered: boolean };
 type DropRow = Drop & { drop_deliveries: { downloaded_at: string | null }[] };

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CampaignGate } from "../_components/campaign-gate";
+import { CampaignGate } from "@/components/campaign/campaign-gate";
 import { ClipBoard } from "./_components/clip-board";
 
 export const metadata: Metadata = { title: "Clipuri" };
