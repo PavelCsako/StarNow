@@ -1,0 +1,317 @@
+# StarNow
+
+**O zi de filmare. O lansare întreagă.**
+
+StarNow transformă filmările unui artist într-o campanie completă de lansare pentru TikTok, Instagram și Facebook. Materialul nefolosit ajunge, ca kit oficial, la fan page-urile reale ale artistului. Tot ce se postează, de artist și de fani, intră într-un singur calendar și într-un singur dashboard.
+
+> Proiect pentru **HACKSTAGE 2026**, provocarea *Fans & Audience*. Exemplele folosesc un artist fictiv, **NOVA**, și date fictive.
+
+**Landing page:** [`docs/index.html`](docs/index.html). Cum îl publici online: [Cum vezi landing page-ul](#cum-vezi-landing-page-ul).
+
+---
+
+## Pe scurt
+
+| Pentru cine | Ce face StarNow |
+|---|---|
+| **Artist și manager** (web) | Din filmările unei zile face clipuri verticale potrivite cu bucățile piesei, le pune într-un calendar de lansare, găsește fan page-urile artistului și arată tot reach-ul campaniei. |
+| **Fan page** (telefon) | Primește material oficial și un snippet din piesă înainte de lansare, își programează postările și încarcă înapoi ce a postat. |
+
+**Poziționare:** tool-uri de editare există deja. StarNow transformă fan page-urile reale într-un canal oficial de lansare.
+
+## Problema
+
+- **Content-ul mănâncă timpul artistului.** Filmatul, editatul și postatul zilnic, pe mai multe platforme și pe mai multe conturi.
+- **Filmările se pierd.** Dintr-o zi de filmare ajung în videoclip doar câteva minute; restul nu mai e folosit.
+- **Fan page-urile n-au material.** Promovează artistul gratis, dar fac clipuri din ce găsesc pe net sau din ce filmează singure la concerte.
+
+> „Editatul de content, postatul zilnic pe toate platformele și mai multe conturi adiacente per platformă, filmatul de content.”
+>
+> — un artist intervievat de echipă, despre ce îi consumă cel mai mult timp în afară de muzică
+
+**Validare:** _[de completat: câți artiști au răspuns la formular, scorul mediu la întrebările de utilitate (1–10), câți au material nefolosit]_.
+
+## Cum funcționează
+
+```mermaid
+flowchart TD
+    A["Artistul încarcă piesa, versurile<br/>și filmările din ziua de filmare"] --> B["AI: împarte filmările pe scene<br/>și le potrivește cu snippeturile"]
+    B --> C["Clipuri 9:16 pentru artist"]
+    B --> D["Kit pentru fan page-uri<br/>material nefolosit + snippet"]
+    E["Descoperire fan page-uri<br/>Instagram · TikTok · Facebook"] --> F["Lista de așteptare"]
+    F -->|"managerul invită și aprobă"| G["Fan page-uri verificate"]
+    D --> G
+    C --> H["Calendar comun"]
+    G -->|"programează și încarcă postările"| H
+    H --> I["Dashboard"]
+```
+
+1. **Campania.** Artistul încarcă piesa, versurile, data lansării și filmările.
+2. **Snippeturile.** Marchează 3–4 bucăți din piesă: refrenul, hook-ul, un vers, drop-ul.
+3. **Analiza.** AI-ul împarte filmările pe scene și le etichetează: energie, close-up, dans, behind the scenes, blooper.
+4. **Potrivirea.** Scenele cu energie merg pe refren sau drop, close-up-urile pe un vers lent, behind the scenes cu sunetul original.
+5. **Clipurile.** Clipuri verticale 9:16 cu versurile sincronizate pe cuvânt, caption și hashtag-uri.
+6. **Calendarul.** Clipurile intră într-un calendar de lansare: înainte, în ziua lansării și după.
+7. **Descoperirea.** StarNow caută fan page-urile artistului și le pune în lista de așteptare.
+8. **Aprobarea.** Managerul invită paginile, criteriile se verifică automat, el dă aprobarea finală.
+9. **Kitul.** Ce nu postează artistul pleacă la fan page-urile aprobate, cu un snippet cu watermark, printr-un link care expiră.
+10. **Postarea.** Fan page-urile își programează postările în ferestrele permise și le încarcă înapoi în aplicație.
+11. **Statisticile.** Totul intră în dashboard.
+
+## Artistul și managerul (web)
+
+### 1. Campanie nouă
+- Încarci piesa (WAV sau MP3), versurile, data lansării și filmările (MP4 sau MOV).
+- Filmările se comprimă la 720p, ca upload-ul să meargă repede; clipurile finale se randează la 1080p.
+- Versurile devin subtitrări: faster-whisper le sincronizează pe cuvânt cu vocea din piesă.
+
+### 2. Snippeturi
+- Marchezi startul și finalul pentru 3–4 bucăți din piesă, direct pe forma de undă.
+- Fiecare bucată are un tip: refren, hook, vers sau drop.
+- Alegi perioada campaniei (implicit 10 zile înainte, ziua lansării, 10 zile după) și platformele.
+
+### 3. Analiza filmărilor și potrivirea
+- PySceneDetect împarte filmările pe scene.
+- Un model AI cu vizual primește 3 cadre din fiecare scenă și întoarce energia (1–5), tipul scenei și o descriere scurtă.
+- AI-ul potrivește scenele cu snippeturile; librosa găsește beat-urile, ca tăieturile să cadă pe ritm.
+- Behind the scenes și bloopers păstrează sunetul original, cu subtitrări din vorbire (faster-whisper).
+
+### 4. Clipurile
+- FFmpeg taie scena la lungimea snippetului, o decupează 9:16 (pe centru sau cu fundal blurat), pune snippetul ca sunet și randează la 1080p.
+- Pillow + numpy generează cardurile și subtitrările și le trimit direct în FFmpeg.
+- AI-ul scrie caption-ul, hashtag-urile și 2–3 variante de hook pentru fiecare clip.
+- Artistul poate aproba, schimba snippetul, alege altă scenă sau descărca orice clip.
+
+### 5. Calendarul campaniei (stil Metricool)
+- Un singur calendar pentru postările oficiale și pentru cele ale fan page-urilor.
+- Drag and drop pe zile, previzualizare pe fiecare platformă, filtre pe cont (oficial sau fan page) și pe status.
+- Programare pe TikTok, Instagram și Facebook: publicare automată unde API-ul permite, altfel notificare cu clipul și caption-ul gata de postat.
+- **Ferestre pentru fani:** artistul stabilește de când au voie fan page-urile să posteze (de exemplu, nimic cu snippetul înainte de ziua lansării). Calendarul fanilor nu permite programări în afara ferestrei.
+
+### 6. Fan page-uri: descoperire, lista de așteptare, aprobare
+Taburi: **Descoperite · În așteptare · Aprobate · Respinse**.
+
+**Descoperire.** StarNow caută paginile care postează despre artist pe Instagram, TikTok și Facebook, le sortează după urmăritori și activitate și le pune în lista de așteptare. Managerul le trimite invitație, iar o pagină intră în echipă doar dacă acceptă.
+
+Sursele, în ordinea siguranței:
+1. **API-urile oficiale:** postările în care artistul e tăguit sau menționat, căutarea după hashtag și datele publice ale conturilor profesionale (Instagram Graph API).
+2. **Manual și prin recomandări:** paginile adăugate de manager și cele recomandate de paginile deja aprobate.
+3. **Scraping pe date publice:** un modul experimental, izolat în spatele aceleiași interfețe, ca să poată fi oprit sau înlocuit oricând.
+
+> **Atenție:** scrapingul automat contravine termenilor de utilizare Instagram, TikTok și Facebook și poate duce la blocarea conturilor. În producție folosim API-urile oficiale. La hackathon folosim date fictive, cum cere regulamentul.
+
+**Criteriile de intrare** (managerul le poate ajusta):
+- minimum 1.000 de urmăritori pe TikTok, Instagram sau Facebook
+- pagină activă de cel puțin 3–6 luni
+- cel puțin o postare la 2 săptămâni
+- engagement real (like-uri și comentarii raportate la urmăritori), ca să prindem urmăritorii cumpărați
+- majoritatea postărilor despre artist (confirmă managerul la aprobare)
+- acordul acceptat
+
+**Aplicare directă:** link și QR de aplicare pentru story sau bio.
+
+### 7. Drop-uri
+- Kitul = scenele nefolosite (behind the scenes, bloopers, cadre din videoclip) + un snippet de 15–30 de secunde cu watermark.
+- Același kit pentru toate paginile aprobate; fiecare editează în stilul ei.
+- Link de descărcare semnat, care expiră (implicit după 48 de ore).
+
+### 8. Dashboard
+KPI-urile campaniei (lista e mai jos), din conturile conectate și din postările încărcate de fan page-uri.
+
+## Fan page-ul (telefon)
+
+Web app gândit pentru telefon (PWA). După aprobare are patru taburi.
+
+| Tab | Ce face |
+|---|---|
+| **Aplicare** (înainte de aprobare) | Intră din link, QR sau invitație; datele paginii, conectarea contului, verificarea criteriilor, acordul. |
+| **Drop-uri** | Descarcă kitul fiecărei campanii, până expiră link-ul, și vede de când are voie să posteze. |
+| **Încarcă** | Tab separat de cel de descărcare: urcă clipurile editate și link-ul fiecărei postări, cu hashtag-ul campaniei. |
+| **Calendar** | Își programează postările în ferestrele permise de artist; primește reminder sau publică automat, unde se poate. |
+| **Statistici** | Vizualizări, like-uri și share-uri pentru postările lui din fiecare campanie. |
+
+Fără bani și fără clasament între pagini. Recompensa e accesul: material oficial și piesa înainte de lansare.
+
+## Toate ecranele
+
+| # | Ecran | Cine | Ce face |
+|---|---|---|---|
+| 1 | Campanie nouă | Artist | Upload piesă, versuri, dată, filmări |
+| 2 | Snippeturi | Artist | Marcarea bucăților din piesă, perioada campaniei, platformele |
+| 3 | Calendar | Artist, manager | Postările oficiale și ale fanilor, programare, aprobarea clipurilor |
+| 4 | Fan page-uri | Manager | Descoperite, în așteptare, aprobate, respinse; criterii; link și QR |
+| 5 | Dashboard | Artist, manager | KPI-urile campaniei |
+| 6 | Aplicare | Fan page | Formular, criterii, acord |
+| 7 | Drop-uri | Fan page | Descărcarea kitului |
+| 8 | Încarcă | Fan page | Încărcarea clipurilor și a link-urilor postărilor |
+| 9 | Calendar | Fan page | Programarea postărilor în ferestrele permise |
+| 10 | Statistici | Fan page | Rezultatele postărilor proprii |
+
+## Reguli și protecții
+
+- **Fără scurgeri:** doar 15–30 de secunde din piesă, cu watermark, link care expiră și acord de neredistribuire. Labelul alege bucata.
+- **Totul cu acord:** paginile descoperite intră doar dacă acceptă invitația. Până atunci păstrăm doar date publice minime (handle, platformă, urmăritori) și le ștergem la cerere (GDPR).
+- **Platformele:** publicarea și statisticile trec prin API-urile oficiale. Publicarea automată pe TikTok cere auditul aplicației; până atunci, postările făcute prin API rămân private.
+- **AI la vedere:** conținutul generat sau editat cu AI e etichetat (TikTok are câmpul `is_aigc` pentru asta). Fără clonarea vocii sau a chipului unui artist fără acordul lui scris.
+- **Drepturi:** muzica, imaginile și numele artiștilor se folosesc doar cu permisiune.
+
+## KPI-uri
+
+| KPI | Ce arată |
+|---|---|
+| Reach total | Vizualizări, împărțite pe cont oficial și fan page-uri |
+| Statistici pe postare | Vizualizări, like-uri, comentarii, share-uri |
+| Fan page-uri active | Câte pagini au descărcat kitul și câte au postat |
+| Cel mai bun snippet | Ce bucată din piesă aduce cele mai multe vizualizări |
+| Material folosit | Ce procent din filmări a ajuns online |
+| Programat vs. publicat | Cât din calendar s-a respectat |
+| Ore economisite | Timpul de editare și postare câștigat de artist |
+
+## Arhitectură
+
+```mermaid
+flowchart LR
+    U1["Artist / manager<br/>web"] --> W["Aplicația web<br/>Next.js + Watermelon UI"]
+    U2["Fan page<br/>PWA pe telefon"] --> W
+    W <--> S["Supabase<br/>Postgres · Auth · Storage"]
+    V["Worker video Python<br/>faster-whisper · FFmpeg · PySceneDetect<br/>librosa · Pillow + numpy"] <--> S
+    V --> AI["Model AI cu vizual"]
+    D["Descoperire fan page-uri"] --> S
+    P["Programator postări"] <--> S
+    P --> API["TikTok · Instagram · Facebook<br/>API-uri oficiale"]
+    D --> API
+```
+
+- **Worker-ul video** rulează separat, ia joburile din Supabase și urcă clipurile în Storage; nu trebuie expus pe internet.
+- **Programatorul** verifică postările programate și le publică prin API sau trimite notificarea.
+- **Link-urile de descărcare** sunt link-uri semnate din Supabase Storage, cu expirare.
+
+### Integrări cu platformele
+- **TikTok:** Login Kit (conectarea contului), Display API (`video.list`: vizualizări, like-uri, comentarii, share-uri), Content Posting API (publicare, după audit).
+- **Instagram:** Graph API pentru conturi profesionale (publicare Reels, statistici, mențiuni și tag-uri, căutare după hashtag, date publice despre alte conturi profesionale).
+- **Facebook:** Pages API (publicare și statistici pentru pagini).
+
+## Stack tehnic
+
+| Unealtă | Rol în StarNow | Instalare |
+|---|---|---|
+| [Next.js](https://nextjs.org) | Aplicația web pentru artist, manager și fan page | `npx create-next-app@latest` |
+| [Watermelon UI](https://ui.watermelon.sh) | Componente React (Tailwind CSS + shadcn/ui), blocuri și dashboard-uri | copy-paste sau shadcn CLI |
+| [Supabase](https://supabase.com) | Bază de date, login, fișiere, link-uri care expiră | `npm i @supabase/supabase-js` |
+| [SYSTRAN/faster-whisper](https://github.com/SYSTRAN/faster-whisper) | Transcriere cu timestamp-uri pe cuvânt: subtitrări sincronizate, alinierea versurilor | `pip install faster-whisper` |
+| [FFmpeg](https://github.com/FFmpeg/FFmpeg) | Tăiere, decupare 9:16, combinare video + audio, randare 1080p/4K | `winget install Gyan.FFmpeg` |
+| [PySceneDetect](https://github.com/Breakthrough/PySceneDetect) | Împărțirea filmărilor pe scene | `pip install scenedetect[opencv]` |
+| [librosa](https://github.com/librosa/librosa) | Beat-urile piesei, pentru tăieturi pe ritm | `pip install librosa` |
+| [Pillow](https://github.com/python-pillow/Pillow) + [numpy](https://github.com/numpy/numpy) | Cadre, carduri și subtitrări generate, trimise direct în FFmpeg | `pip install pillow numpy` |
+| [moviepy](https://github.com/Zulko/moviepy) (opțional) | Montaj din Python | `pip install moviepy` |
+| Model AI cu vizual (Claude sau GPT) | Etichetarea scenelor, potrivirea, calendarul, caption-urile | cheie API |
+| Google Antigravity + subagentul `image-generator` | Mediul de dezvoltare al echipei; imagini de scenă generate cu AI, etichetate ca atare | inclus în Antigravity |
+| Recharts, `qrcode` | Graficele din dashboard și QR-ul de aplicare | `npm i recharts qrcode` |
+
+## Baza de date (Supabase / Postgres)
+
+| Tabel | Câmpuri principale |
+|---|---|
+| `artists` | nume, manager, conturi conectate |
+| `campaigns` | artist, piesă, versuri, data lansării, perioada, platformele |
+| `snippets` | campanie, start, final, tip (refren, hook, vers, drop) |
+| `scenes` | fișier, start, final, etichete AI, energie, destinație (artist sau kit) |
+| `clips` | scenă, snippet, fișier 9:16, caption, hashtag-uri, status |
+| `jobs` | tip, status, campanie (pentru worker) |
+| `fan_pages` | handle, platformă, urmăritori, vechime, frecvență, engagement, sursă (aplicare, invitație, descoperire), status (descoperită, în așteptare, aprobată, respinsă) |
+| `posting_windows` | campanie, de la, până la, ce e permis (kit, snippet) |
+| `scheduled_posts` | cont (oficial sau fan page), clip sau upload, platformă, data și ora, status (programat, publicat, reminder trimis) |
+| `drops` | campanie, fișiere, link semnat, expiră la |
+| `uploads` | fan page, campanie, clip încărcat, link postare, hashtag, material folosit |
+| `stats` | postare, vizualizări, like-uri, comentarii, share-uri, dată |
+
+## Paleta de culori și fonturi
+
+| Rol | Nume | Hex |
+|---|---|---|
+| Principală: fundal | Negru | `#000000` |
+| Principală: text | Alb | `#FFFFFF` |
+| Secundară: accent, butoane, artist | Medium Sea Green | `#3CB371` |
+| Secundară: fan page-uri, etichete | Forest Green | `#228B22` |
+| Secundară: secțiuni, carduri, chenare | Dark Slate Gray | `#2F4F4F` |
+
+- Pe butoanele `#3CB371` și `#228B22` folosim text negru: contrastul trece de 4,5:1. Textul alb pe `#228B22` rămâne puțin sub 4,5:1, deci nu îl folosim la text mic.
+- Textul alb pe `#2F4F4F` are contrast bun. Textul `#3CB371` nu îl punem pe `#2F4F4F` la dimensiuni mici.
+- Fonturi: **Space Grotesk** pentru titluri, **Inter** pentru text.
+
+## Demo-ul de la HACKSTAGE
+
+| Funcție | În demo |
+|---|---|
+| Upload + clipuri 9:16 cu versuri | real |
+| Scene, potrivire, calendar generat de AI | real |
+| Calendar comun (drag and drop, programare) | real în aplicație; publicarea, simulată |
+| Aplicare, criterii, aprobare fan page-uri | real |
+| Descoperire fan page-uri | simulată, cu date fictive |
+| Drop cu link care expiră + watermark | real |
+| Tabul Încarcă pentru fan page-uri | real |
+| Statistici TikTok / Instagram / Facebook | simulate, în formatul API-urilor oficiale |
+| Tăieturi pe beat | dacă rămâne timp |
+
+**După hackathon:** detectarea automată a refrenului, conectarea conturilor prin API-urile oficiale, publicarea automată după auditul TikTok, personaje AI ale artistului doar cu acordul lui scris.
+
+### Demo-ul de 4 minute
+1. **Problema (30 s):** citatul artistului și cifrele din formular.
+2. **Campania (60 s):** upload-ul, clipurile potrivite cu snippeturile, calendarul.
+3. **Juriul devine fan page (60 s):** scanează QR-ul, aplică, primește drop-ul și încarcă o postare.
+4. **Dashboard-ul (60 s):** reach oficial vs. fani, cel mai bun snippet.
+5. **Final (30 s):** roadmap-ul și poziționarea.
+
+Randarea clipurilor durează câteva minute, așa că în demo pornim de la o campanie deja procesată. Avem și un video de rezervă, dacă pică internetul.
+
+## Concurența
+
+| Cine | Ce face | Ce le lipsește |
+|---|---|---|
+| [RHEI – Made for Music](https://www.contentgrip.com/ai-music-release-workflow/) | Platformă AI de lansare: texte de campanie, video, postări, răspunsuri pentru fani | Nu lucrează cu fan page-uri |
+| [OpenClip](https://openclip.app/use-cases/music-promotion-clips) | Clipuri verticale din filmări muzicale | Doar editare; nu publică și nu ajunge la fani |
+| [Clouted](https://clouted.com/blog/marketing/how-labels-keep-fan-communities-alive-between-artist-releases) | Fan page-uri gestionate de agenție pentru labeluri | Pagini conduse profesionist, nu de fani reali |
+| [Content Rewards](https://contentrewards.com/about) | Creatori plătiți pe vizualizări, inclusiv campanii pentru piese | Clipperi plătiți, nu fani |
+| [Metricool](https://metricool.com) | Planner de social media: calendar, programare, statistici | Nu e făcut pentru lansări muzicale și fan page-uri; e modelul pentru calendarul nostru |
+
+> „Clouted fabrică fani. Noi le dăm putere fanilor adevărați.”
+
+## Structura repo-ului
+
+```
+.
+├── README.md        # acest document
+└── docs/
+    └── index.html   # landing page-ul (HTML + CSS, fără build)
+```
+
+Propunere pentru restul codului: `web/` pentru aplicația Next.js și `worker/` pentru procesarea video în Python.
+
+## Cum vezi landing page-ul
+
+- **Local:** deschide `docs/index.html` în browser.
+- **Online, cu GitHub Pages:** Settings → Pages → *Build and deployment* → Source: *Deploy from a branch* → Branch: `main`, folderul `/docs` → Save. Pagina apare la `https://pavelcsako.github.io/StarNow/`.
+
+## Echipa
+
+**StarNow** · _[de completat: membrii echipei și rolurile]_
+
+## Folosirea AI (declarație pentru juriu)
+
+Regulamentul HACKSTAGE cere să declarăm uneltele AI folosite și ce părți sunt generate sau asistate de AI.
+
+- Landing page-ul (`docs/index.html`) și acest README au fost scrise cu ajutorul Claude (Anthropic), pe baza ideii și a deciziilor echipei.
+- _[de completat: uneltele AI folosite în cod, de exemplu Google Antigravity, și ce părți au generat]_
+- Conținutul generat cu AI în aplicație e etichetat în interfață.
+
+## Drepturi
+
+Drepturile de autor aparțin membrilor echipei, conform regulamentului HACKSTAGE (Art. 8).
+
+## Surse
+
+- [Regulamentul HACKSTAGE](https://hackstage.ai/rules)
+- [TikTok: Content Sharing Guidelines](https://developers.tiktok.com/doc/content-sharing-guidelines)
+- [TikTok API v2: Video Object](https://developers.tiktok.com/docs/zh-Hans/tiktok-api-v2-video-object)
+- [Watermelon UI](https://ui.watermelon.sh)
+- [Metricool](https://metricool.com)

@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StarNow — O zi de filmare. O lansare întreagă.</title>
+<meta name="description" content="StarNow transformă filmările unui artist în clipuri și într-un calendar de lansare pentru TikTok, Instagram și Facebook, iar materialul nefolosit ajunge, ca kit oficial, la fan page-urile lui reale.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --black: #000000;
+    --white: #ffffff;
+    --forest: #228b22;
+    --slate: #2f4f4f;
+    --sea: #3cb371;
+    --muted: rgba(255, 255, 255, 0.74);
+    --faint: rgba(255, 255, 255, 0.62);
+    --card: #0a1111;
+    --line: #2f4f4f;
+    --radius: 16px;
+    --display: "Space Grotesk", Inter, system-ui, sans-serif;
+    --body: Inter, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--black); color: var(--white); font-family: var(--body); line-height: 1.5; }
+  a { color: var(--sea); }
+  a:hover { color: #6fd39a; }
+  :focus-visible { outline: 2px solid var(--sea); outline-offset: 3px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  h1, h2, h3 { font-family: var(--display); margin: 0; }
+  h2 { font-size: clamp(30px, 4vw, 42px); line-height: 1.1; letter-spacing: -0.5px; }
+  p { margin: 0; }
+  .eyebrow { color: var(--sea); font-size: 13px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 10px; }
+  .lead { color: var(--muted); font-size: 18px; max-width: 700px; margin-top: 12px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 12px 22px; border-radius: 12px; font-weight: 600; font-size: 16px; text-decoration: none; }
+  .btn-primary { background: var(--sea); color: var(--black); }
+  .btn-primary:hover { background: #5cc98b; color: var(--black); }
+  .btn-ghost { border: 1px solid var(--white); color: var(--white); }
+  .btn-ghost:hover { background: var(--white); color: var(--black); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .grid { display: grid; gap: 16px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  section { padding: 88px 0; }
+
+  /* Nav */
+  header.nav { position: sticky; top: 0; z-index: 10; background: rgba(0, 0, 0, 0.88); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(47, 79, 79, 0.6); }
+  .nav .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; }
+  .logo { display: flex; align-items: center; gap: 10px; color: var(--white); text-decoration: none; font-family: var(--display); font-size: 22px; font-weight: 700; min-height: 44px; }
+  .nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; }
+  .nav ul a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--muted); text-decoration: none; font-size: 15px; }
+  .nav ul a:hover { color: var(--white); }
+
+  /* Hero */
+  .hero { padding: 80px 0 88px; }
+  .hero .pill { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  .hero h1 { font-size: clamp(42px, 7vw, 76px); line-height: 1.03; letter-spacing: -2px; max-width: 900px; }
+  .accent { color: var(--sea); }
+  .hero .lead { font-size: 20px; max-width: 740px; margin-top: 24px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .tiles { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 56px; }
+  .tile { width: 112px; aspect-ratio: 9 / 16; padding: 10px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; justify-content: space-between; }
+  .tile .chip { align-self: flex-start; background: var(--sea); color: var(--black); font-size: 11px; padding: 3px 8px; }
+  .tile.main { border: 1.5px solid var(--sea); background: #06150d; }
+  .tile.kit { border: 1.5px solid var(--forest); background: #061006; }
+  .tile.kit .chip { background: var(--forest); color: var(--black); }
+  .tile svg { align-self: center; }
+  .tile span.t { font-size: 12px; line-height: 1.3; color: var(--muted); }
+  .tiles .note { max-width: 240px; color: var(--faint); font-size: 14px; margin-left: 8px; }
+
+  /* Problem */
+  .problem .grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 28px; }
+  .problem h3 { font-size: 19px; margin-bottom: 8px; }
+  .problem .card p { color: var(--muted); }
+  blockquote { margin: 16px 0 0; padding: 28px; border-radius: var(--radius); background: var(--slate); }
+  blockquote p { font-family: var(--display); font-size: clamp(19px, 2.4vw, 24px); line-height: 1.45; }
+  blockquote footer { margin-top: 12px; font-size: 14px; color: rgba(255, 255, 255, 0.82); }
+
+  /* How it works */
+  .band { background: var(--slate); }
+  .band .eyebrow { color: rgba(255, 255, 255, 0.86); }
+  .band .lead { color: rgba(255, 255, 255, 0.86); }
+  .steps { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .steps li { background: var(--black); border-radius: var(--radius); padding: 20px; }
+  .steps .n { font-family: var(--display); font-size: 14px; font-weight: 600; color: var(--sea); }
+  .steps h3 { font-size: 18px; margin: 8px 0 6px; }
+  .steps p { color: var(--muted); font-size: 15px; }
+
+  /* Features */
+  .features { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: 32px; }
+  .feature { display: flex; flex-direction: column; gap: 10px; }
+  .feature .ic { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #06150d; border: 1px solid var(--sea); color: var(--sea); }
+  .feature h3 { font-size: 20px; }
+  .feature p { color: var(--muted); font-size: 15px; }
+  .new { background: var(--forest); color: var(--black); font-size: 11px; padding: 2px 8px; margin-left: 8px; vertical-align: middle; }
+
+  /* Discovery mock */
+  .discover { margin-top: 16px; display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: center; }
+  .discover h3 { font-size: 22px; margin-bottom: 8px; }
+  .discover p.desc { color: var(--muted); }
+  .mock { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .mock-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; color: var(--faint); margin-bottom: 10px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(47, 79, 79, 0.7); }
+  .row:first-of-type { border-top: 0; }
+  .av { width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--slate); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .row .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .row .who b { font-size: 15px; }
+  .row .who span { font-size: 13px; color: var(--faint); }
+  .pseudo-btn { font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 10px; background: var(--sea); color: var(--black); }
+  .pseudo-btn.wait { background: transparent; color: var(--white); border: 1px solid var(--line); }
+
+  /* Fans */
+  .fans { display: grid; gap: 40px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: center; margin-top: 32px; }
+  .fan-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+  .fan-list li { display: flex; gap: 14px; align-items: flex-start; }
+  .fan-list .ic { width: 40px; height: 40px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #061006; border: 1px solid var(--forest); color: var(--white); }
+  .fan-list h3 { font-size: 18px; margin-bottom: 2px; }
+  .fan-list p { color: var(--muted); font-size: 15px; }
+  .phone { width: 300px; max-width: 100%; margin: 0 auto; border: 1px solid var(--line); border-radius: 36px; padding: 18px 16px 12px; background: var(--black); display: flex; flex-direction: column; gap: 12px; }
+  .phone .top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--faint); }
+  .phone h4 { margin: 0; font-family: var(--display); font-size: 20px; }
+  .drop { border: 1.5px dashed var(--sea); border-radius: 14px; padding: 22px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--muted); font-size: 13px; }
+  .drop b { color: var(--white); font-size: 14px; }
+  .field { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--muted); }
+  .field small { display: block; font-size: 11px; color: var(--faint); margin-bottom: 2px; }
+  .send { text-align: center; padding: 12px; border-radius: 12px; background: var(--sea); color: var(--black); font-weight: 700; font-size: 14px; }
+  .mini { display: flex; justify-content: space-between; font-size: 12px; color: var(--faint); padding: 8px 0; border-top: 1px solid rgba(47, 79, 79, 0.7); }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+  .tabs div { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--faint); }
+  .tabs div.on { color: var(--sea); font-weight: 600; }
+  .fan-note { margin-top: 28px; padding: 16px 20px; background: var(--black); border-radius: 14px; color: var(--muted); }
+
+  /* Calendar */
+  .cal-wrap { overflow-x: auto; margin-top: 32px; }
+  .cal { min-width: 820px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .cal .dh { font-size: 12px; font-weight: 600; color: var(--faint); padding: 0 6px; }
+  .day { min-height: 170px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .day.z { border: 1.5px solid var(--sea); background: #06150d; }
+  .day .d { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+  .day .d span { font-size: 11px; font-weight: 500; color: var(--faint); }
+  .post { border-radius: 8px; padding: 6px 8px; font-size: 12px; line-height: 1.3; }
+  .post.off { background: var(--sea); color: var(--black); }
+  .post.fan { border: 1px solid var(--forest); color: var(--white); background: #061006; }
+  .post small { display: block; font-size: 10.5px; opacity: 0.85; }
+  .lock { border-radius: 8px; padding: 6px 8px; font-size: 11px; color: var(--faint); background: repeating-linear-gradient(135deg, rgba(47, 79, 79, 0.45) 0 6px, transparent 6px 12px); }
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+  .cal-points { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 24px; }
+  .cal-points h3 { font-size: 17px; margin-bottom: 6px; }
+  .cal-points p { color: var(--muted); font-size: 15px; }
+
+  /* Safety */
+  .safety { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 28px; }
+  .safety h3 { font-size: 19px; margin-bottom: 8px; }
+  .safety p { color: var(--muted); font-size: 15px; }
+
+  footer.site { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--faint); font-size: 14px; }
+  footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+  @media (max-width: 640px) {
+    section { padding: 64px 0; }
+    .hero { padding: 48px 0 64px; }
+    .tiles .note { margin-left: 0; }
+    .tile { width: 98px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="StarNow, începutul paginii">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="#3cb371" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg>
+      StarNow
+    </a>
+    <nav aria-label="Secțiuni">
+      <ul>
+        <li><a href="#cum">Cum funcționează</a></li>
+        <li><a href="#artisti">Artiști</a></li>
+        <li><a href="#fani">Fan page-uri</a></li>
+        <li><a href="#calendar">Calendar</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap">
+      <p class="pill">Pentru artiști, manageri și fan page-uri</p>
+      <h1>O zi de filmare.<br><span class="accent">O lansare întreagă.</span></h1>
+      <p class="lead">StarNow transformă filmările unui artist în clipuri pentru TikTok, Instagram și Facebook, potrivite cu cele mai bune bucăți din piesă și puse într-un calendar de lansare. Materialul nefolosit ajunge, ca kit oficial, la fan page-urile lui reale.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#artisti">Pentru artiști</a>
+        <a class="btn btn-ghost" href="#fani">Pentru fan page-uri</a>
+      </div>
+      <div class="tiles" role="img" aria-label="Din aceeași zi de filmare: patru clipuri pentru artist, înainte, în ziua și după lansare, plus un kit pentru fan page-uri">
+        <div class="tile" aria-hidden="true"><span class="chip">Z−7</span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z" fill="#fff" stroke="none"/></svg><span class="t">Teaser cu hook-ul</span></div>
+        <div class="tile" aria-hidden="true"><span class="chip">Z−3</span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z" fill="#fff" stroke="none"/></svg><span class="t">Close-up pe vers</span></div>
+        <div class="tile main" aria-hidden="true"><span class="chip">Ziua Z</span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z" fill="#fff" stroke="none"/></svg><span class="t" style="color:#fff">Lansarea, pe refren</span></div>
+        <div class="tile" aria-hidden="true"><span class="chip">Z+2</span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z" fill="#fff" stroke="none"/></svg><span class="t">Behind the scenes</span></div>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <div class="tile kit" aria-hidden="true"><span class="chip">Kit</span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3cb371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg><span class="t" style="color:#fff">Pentru fan page-uri</span></div>
+        <p class="note" aria-hidden="true">Din aceeași zi de filmare: clipuri pe zile pentru artist și un kit cu ce rămâne, pentru fani.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="problem" id="problema" style="padding-top:0">
+    <div class="wrap">
+      <p class="eyebrow">Problema</p>
+      <h2>Content-ul mănâncă timpul artistului</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Postat zilnic, peste tot</h3>
+          <p>Artistul filmează, editează și postează în fiecare zi, pe mai multe platforme și pe mai multe conturi.</p>
+        </div>
+        <div class="card">
+          <h3>Filmările se pierd</h3>
+          <p>Dintr-o zi de filmare ajung în videoclip doar câteva minute. Restul nu mai e folosit.</p>
+        </div>
+        <div class="card">
+          <h3>Fan page-urile n-au material</h3>
+          <p>Promovează artistul gratis, dar fac clipuri din ce găsesc pe net sau filmează singure la concerte.</p>
+        </div>
+      </div>
+      <blockquote>
+        <p>„Editatul de content, postatul zilnic pe toate platformele și mai multe conturi adiacente per platformă, filmatul de content.”</p>
+        <footer>Un artist intervievat de echipă, despre ce îi consumă cel mai mult timp în afară de muzică</footer>
+      </blockquote>
+    </div>
+  </section>
+
+  <section class="band" id="cum">
+    <div class="wrap">
+      <p class="eyebrow">Cum funcționează</p>
+      <h2>Încarci o dată. StarNow face restul.</h2>
+      <p class="lead">O parte din filmări devine campania artistului. Ce rămâne devine kitul pentru fan page-uri. Totul ajunge în același calendar și în același dashboard.</p>
+      <ol class="steps">
+        <li><span class="n">01</span><h3>Încarci</h3><p>Piesa, versurile, data lansării și filmările din ziua de filmare.</p></li>
+        <li><span class="n">02</span><h3>Marchezi snippeturile</h3><p>Refrenul, hook-ul, un vers și drop-ul. Versurile se sincronizează automat pe cuvânt.</p></li>
+        <li><span class="n">03</span><h3>AI-ul potrivește</h3><p>Scenele cu energie pe refren, close-up-urile pe vers, behind the scenes cu sunetul original.</p></li>
+        <li><span class="n">04</span><h3>Calendarul se umple</h3><p>Clipurile artistului și postările fan page-urilor, în același calendar.</p></li>
+        <li><span class="n">05</span><h3>Fanii primesc kitul</h3><p>Ce nu postează artistul ajunge la fan page-urile verificate, cu un snippet înainte de lansare.</p></li>
+        <li><span class="n">06</span><h3>Vezi tot reach-ul</h3><p>Fan page-urile încarcă postările în aplicație, iar statisticile intră automat în dashboard.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="artisti">
+    <div class="wrap">
+      <p class="eyebrow">Pentru artiști și manageri · web</p>
+      <h2>Tot ce ține de lansare, într-un singur loc</h2>
+      <p class="lead">De la upload la statistici: artistul aprobă, managerul organizează, StarNow face munca repetitivă.</p>
+      <div class="grid features">
+        <article class="card feature">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></div>
+          <h3>Clipuri din filmări</h3>
+          <p>Clipuri verticale 9:16, la 1080p, cu versurile ca subtitrare sincronizată pe cuvânt, plus caption și hashtag-uri.</p>
+        </article>
+        <article class="card feature">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></div>
+          <h3>Snippeturi potrivite</h3>
+          <p>AI-ul pune fiecare bucată din piesă pe scena potrivită și taie pe beat, ca un editor.</p>
+        </article>
+        <article class="card feature">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+          <h3>Calendar de lansare <span class="chip new">nou</span></h3>
+          <p>Tragi postările pe zile, vezi cum arată și le programezi pe TikTok, Instagram și Facebook. Postările fanilor apar în același calendar.</p>
+        </article>
+        <article class="card feature">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg></div>
+          <h3>Descoperă fan page-uri <span class="chip new">nou</span></h3>
+          <p>StarNow găsește cele mai mari pagini de fani ale artistului pe Instagram, TikTok și Facebook și le pune în lista de așteptare.</p>
+        </article>
+        <article class="card feature">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></div>
+          <h3>Aprobare cu criterii</h3>
+          <p>Urmăritori, vechime, frecvența postărilor și engagement-ul real, verificate automat. Managerul dă aprobarea finală.</p>
+        </article>
+        <article class="card feature">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21h18M6 17v-6M11 17V5M16 17v-8M21 17v-4"/></svg></div>
+          <h3>Dashboard</h3>
+          <p>Reach oficial vs. fan page-uri, cel mai bun snippet, cât din filmări a ajuns online și câte ore a economisit artistul.</p>
+        </article>
+      </div>
+
+      <div class="discover">
+        <div>
+          <h3>Fan page-urile vin la tine</h3>
+          <p class="desc">StarNow caută paginile care postează despre artist, le sortează după urmăritori și activitate și le pune în lista de așteptare. Managerul le invită, iar paginile intră doar dacă acceptă acordul.</p>
+        </div>
+        <figure class="mock" style="margin:0">
+          <figcaption class="sr-only">Exemplu de listă cu fan page-uri descoperite: două pagini gata de invitat și una în așteptare. Date fictive.</figcaption>
+          <div aria-hidden="true">
+            <div class="mock-title"><span>Pagini descoperite · NOVA</span><span>date fictive</span></div>
+            <div class="row"><span class="av">ND</span><span class="who"><b>@nova.daily</b><span>TikTok · 18.400 urmăritori</span></span><span class="pseudo-btn">Invită</span></div>
+            <div class="row"><span class="av">NF</span><span class="who"><b>@novafanclub.ro</b><span>Instagram · 6.200 urmăritori</span></span><span class="pseudo-btn">Invită</span></div>
+            <div class="row"><span class="av">NB</span><span class="who"><b>NOVA Fans România</b><span>Facebook · 4.900 urmăritori</span></span><span class="pseudo-btn wait">În așteptare</span></div>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="fani">
+    <div class="wrap">
+      <p class="eyebrow">Pentru fan page-uri · telefon</p>
+      <h2>Material oficial, înaintea tuturor</h2>
+      <p class="lead">Fan page-urile intră în echipa oficială a artistului, primesc kitul fiecărei lansări și trimit înapoi ce postează.</p>
+      <div class="fans">
+        <ul class="fan-list">
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span><div><h3>Aplici o dată</h3><p>Din link-ul sau QR-ul din story, ori dintr-o invitație. Conectezi contul și accepți acordul.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg></span><div><h3>Drop-uri</h3><p>Descarci kitul: behind the scenes, bloopers, cadre nefolosite și snippetul piesei, cu watermark, până expiră link-ul.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg></span><div><h3>Încarcă</h3><p>Un tab separat în care urci clipurile editate și link-ul fiecărei postări, cu hashtag-ul campaniei.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><div><h3>Calendar</h3><p>Îți programezi postările în ferestrele permise de artist și primești reminder când e momentul.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21h18M6 17v-6M11 17V5M16 17v-8M21 17v-4"/></svg></span><div><h3>Statistici</h3><p>Vezi cum merg postările tale din fiecare campanie.</p></div></li>
+        </ul>
+        <figure class="phone" style="margin:0 auto">
+          <figcaption class="sr-only">Ecranul Încarcă din aplicația pentru fan page-uri: zonă de încărcare a clipului, link-ul postării, butonul Trimite și bara cu cele patru taburi.</figcaption>
+          <div aria-hidden="true" style="display:flex;flex-direction:column;gap:12px">
+            <div class="top"><span>NOVA · Neon pe asfalt</span><span class="chip" style="background:#228b22;color:#000">Aprobat</span></div>
+            <h4>Încarcă postarea</h4>
+            <div class="drop"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3cb371" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg><b>Clipul editat de tine</b>MP4 sau MOV, 9:16</div>
+            <div class="field"><small>Link-ul postării</small>tiktok.com/@nova.daily/video/…</div>
+            <div class="field"><small>Hashtag-ul campaniei</small>#NOVAdrop</div>
+            <div class="send">Trimite</div>
+            <div class="mini"><span>Edit dans pe acoperiș</span><span>318.000 viz.</span></div>
+            <div class="tabs">
+              <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Drop-uri</div>
+              <div class="on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>Încarcă</div>
+              <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>Calendar</div>
+              <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M6 17v-6M11 17V5M16 17v-8"/></svg>Statistici</div>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <p class="fan-note">Fără bani și fără clasament între pagini. Recompensa e accesul: material oficial și piesa înainte de lansare.</p>
+    </div>
+  </section>
+
+  <section id="calendar">
+    <div class="wrap">
+      <p class="eyebrow">Calendar comun</p>
+      <h2>Artistul și fanii, în același calendar</h2>
+      <p class="lead">Ca într-un planner de social media: tragi postările pe zile, vezi cum arată și le programezi. Fan page-urile își programează și ele postările, dar doar în ferestrele permise de artist.</p>
+      <figure class="cal-wrap" style="margin-left:0;margin-right:0;margin-bottom:0">
+        <figcaption class="sr-only">Exemplu de săptămână de lansare, 11–17 ianuarie: postările oficiale și ale fan page-urilor; fanii nu pot posta înainte de 13 ianuarie, ora 18:00. Date fictive.</figcaption>
+        <div class="cal" aria-hidden="true">
+          <span class="dh">Lun 11 · Z−4</span><span class="dh">Mar 12 · Z−3</span><span class="dh">Mie 13 · Z−2</span><span class="dh">Joi 14 · Z−1</span><span class="dh">Vin 15 · Ziua Z</span><span class="dh">Sâm 16 · Z+1</span><span class="dh">Dum 17 · Z+2</span>
+          <div class="day"><div class="post off">Countdown<small>@nova · 18:00</small></div><div class="lock">Fanii: încă nu</div></div>
+          <div class="day"><div class="post off">Blooper<small>@nova · 19:00</small></div><div class="lock">Fanii: încă nu</div></div>
+          <div class="day"><div class="post off">Teaser cu refrenul<small>@nova · 18:00</small></div><div class="post fan">Edit BTS<small>@nova.daily · 20:00</small></div></div>
+          <div class="day"><div class="post off">Mâine apare<small>@nova · 12:00</small></div><div class="post fan">Countdown<small>@novafanclub.ro · 21:00</small></div></div>
+          <div class="day z"><div class="post off">Lansare: refrenul<small>@nova · 00:00</small></div><div class="post fan">3 edituri cu refrenul<small>fan page-uri · 10:00</small></div></div>
+          <div class="day"><div class="post off">Dans pe acoperiș<small>@nova · 17:00</small></div><div class="post fan">Edit dans<small>@nova.edits · 19:00</small></div></div>
+          <div class="day"><div class="post off">BTS: machiaj<small>@nova · 16:00</small></div><div class="post fan">Bloopers<small>@nova.daily · 20:00</small></div></div>
+        </div>
+      </figure>
+      <div class="legend" aria-hidden="true">
+        <span><i class="sw" style="background:#3cb371"></i>Cont oficial</span>
+        <span><i class="sw" style="border:1px solid #228b22;background:#061006"></i>Fan page-uri</span>
+        <span><i class="sw" style="background:repeating-linear-gradient(135deg, rgba(47,79,79,.8) 0 4px, transparent 4px 8px)"></i>Fanii nu pot posta încă</span>
+      </div>
+      <div class="grid cal-points">
+        <div><h3>TikTok, Instagram, Facebook</h3><p>Programezi o dată, pe toate platformele, cu previzualizare pentru fiecare.</p></div>
+        <div><h3>Ferestre pentru fani</h3><p>Calendarul fan page-urilor nu permite postări înainte de data stabilită de artist.</p></div>
+        <div><h3>Publicare sau reminder</h3><p>Unde platforma permite, StarNow publică automat. În rest, trimite reminder cu clipul și caption-ul gata.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="protectii">
+    <div class="wrap">
+      <p class="eyebrow">Încredere</p>
+      <h2>Construit pentru artiști și pentru fani</h2>
+      <div class="grid safety">
+        <div class="card" style="background:#000;border-color:transparent">
+          <h3>Fără scurgeri</h3>
+          <p>Fan page-urile primesc doar 15–30 de secunde din piesă, cu watermark, printr-un link care expiră, după ce acceptă acordul.</p>
+        </div>
+        <div class="card" style="background:#000;border-color:transparent">
+          <h3>Totul cu acord</h3>
+          <p>Paginile descoperite intră în echipă doar dacă acceptă invitația. Fiecare pagină își controlează datele.</p>
+        </div>
+        <div class="card" style="background:#000;border-color:transparent">
+          <h3>AI la vedere</h3>
+          <p>Conținutul generat sau editat cu AI e etichetat. Fără imitarea vocii sau a chipului unui artist fără acordul lui scris.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>StarNow · proiect pentru HACKSTAGE 2026</span>
+    <span>Exemplele folosesc un artist fictiv (NOVA) și date fictive · pagină făcută cu ajutorul AI</span>
+  </div>
+</footer>
+
+</body>
+</html>
