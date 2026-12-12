@@ -100,7 +100,7 @@ flowchart TD
 - Artistul poate aproba, schimba snippetul, alege altă scenă sau descărca orice clip.
 
 ### 5. Calendarul campaniei (stil Metricool)
-- Un singur calendar pentru postările oficiale și pentru cele ale fan page-urilor.
+- Un singur calendar pentru postările oficiale și pentru cele ale fan page-urilor, **văzut doar de artist și de manager**. Fan page-urile nu au acces la el: în aplicația lor văd doar postările proprii și ferestrele în care au voie să posteze.
 - Drag and drop pe zile, previzualizare pe fiecare platformă, filtre pe cont (oficial sau fan page) și pe status.
 - Programare pe TikTok, Instagram și Facebook: publicare automată unde API-ul permite, altfel notificare cu clipul și caption-ul gata de postat.
 - **Ferestre pentru fani:** artistul stabilește de când au voie fan page-urile să posteze (de exemplu, nimic cu snippetul înainte de ziua lansării). Calendarul fanilor nu permite programări în afara ferestrei.
@@ -144,7 +144,7 @@ Web app gândit pentru telefon (PWA). După aprobare are patru taburi.
 | **Aplicare** (înainte de aprobare) | Intră din link, QR sau invitație; datele paginii, conectarea contului, verificarea criteriilor, acordul. |
 | **Drop-uri** | Descarcă kitul fiecărei campanii, până expiră link-ul, și vede de când are voie să posteze. |
 | **Încarcă** | Tab separat de cel de descărcare: urcă clipurile editate și link-ul fiecărei postări, cu hashtag-ul campaniei. |
-| **Calendar** | Își programează postările în ferestrele permise de artist; primește reminder sau publică automat, unde se poate. |
+| **Calendar** | Își programează postările în ferestrele permise de artist; primește reminder sau publică automat, unde se poate. Vede doar postările proprii, nu și calendarul artistului. |
 | **Statistici** | Vizualizări, like-uri și share-uri pentru postările lui din fiecare campanie. |
 
 Fără bani și fără clasament între pagini. Recompensa e accesul: material oficial și piesa înainte de lansare.
@@ -178,7 +178,7 @@ Numerele 1–10 sunt cele din [planul echipei](plan/hackathon.md). Ecranele noi 
 | 6 | Aplicare | Fan page | Formular, criterii, acord |
 | 7 | Drop-uri | Fan page | Descărcarea kitului |
 | 8 | Încarcă | Fan page | Încărcarea clipurilor și a link-urilor postărilor |
-| 9 | Calendar | Fan page | Programarea postărilor în ferestrele permise |
+| 9 | Calendar | Fan page | Programarea postărilor proprii în ferestrele permise, fără acces la calendarul artistului |
 | 10 | Statistici | Fan page | Rezultatele postărilor proprii |
 | 12 | Roster | Label | Toți artiștii, lansările active, reach, fan page-uri |
 | 13 | Campanii și aprobări | Label | Toate campaniile; aprobarea snippeturilor și a drop-urilor |
@@ -189,6 +189,7 @@ Numerele 1–10 sunt cele din [planul echipei](plan/hackathon.md). Ecranele noi 
 
 - **Fără scurgeri:** doar 15–30 de secunde din piesă, cu watermark, link care expiră și acord de neredistribuire. Labelul alege bucata.
 - **Fiecare își vede datele:** artistul vede doar lansările și fan page-urile lui, fan page-ul doar drop-urile și postările lui, labelul tot roster-ul. Drepturile se aplică în baza de date (Row Level Security în Supabase), nu doar în interfață.
+- **Calendarul artistului e privat:** fan page-urile văd doar ferestrele permise și postările lor, nu și planul de lansare. În producție, regula stă și în baza de date (RLS pe `fan_page_id`).
 - **Totul cu acord:** paginile descoperite intră doar dacă acceptă invitația. Până atunci păstrăm doar date publice minime (handle, platformă, urmăritori) și le ștergem la cerere (GDPR).
 - **Platformele:** publicarea și statisticile trec prin API-urile oficiale. Publicarea automată pe TikTok cere auditul aplicației; până atunci, postările făcute prin API rămân private.
 - **AI la vedere:** conținutul generat sau editat cu AI e etichetat (TikTok are câmpul `is_aigc` pentru asta). Fără clonarea vocii sau a chipului unui artist fără acordul lui scris.

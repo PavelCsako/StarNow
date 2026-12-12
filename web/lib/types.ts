@@ -192,6 +192,8 @@ export type Stat = {
   campaign_id: string;
   account_type: AccountType;
   fan_page_id: string | null;
+  clip_id: string | null; // postarea oficială a acestui clip (pentru „Top clipuri”)
+  upload_id: string | null; // postarea încărcată de fan page
   platform: Platform;
   post_url: string | null;
   views: number;

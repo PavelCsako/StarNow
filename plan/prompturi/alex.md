@@ -71,13 +71,14 @@ Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. D
   - **ore economisite**: clipuri × 40 de minute, cu nota „ipoteză”
   - **valoarea echivalentă a promovării**: postările fanilor × 150 $, cu nota „estimare, NPR 2026”
   - top clipuri ale fanilor, după share-uri
+  - **top clipuri oficiale**: `stats` are `clip_id` (postările oficiale), deci aduni `views`, `likes` și `shares` pe clip, cu `select("clip_id, views, likes, shares, clip:clips(kind, caption, file_song)")`. Pentru fan page-uri, `stats.upload_id` leagă statistica de postarea încărcată.
   - Realtime pe `stats`, ca cifrele să crească live
 - Un buton discret **„Simulează”** care inserează la câteva secunde rânduri noi în `stats`, cu `post_url = "live-demo"`. `reset_demo.sql` le șterge.
-- **Ecranul 9, Calendar:** postările fanului (`scheduled_posts` cu `fan_page_id`-ul lui), cu programare doar în ferestrele permise
+- **Ecranul 9, Calendar:** postările fanului (`scheduled_posts` cu `fan_page_id`-ul lui), cu programare doar în ferestrele permise. **Calendarul artistului e privat:** nu arăt postările oficiale (`account_type = 'official'`) și nici pe ale altor pagini. Citesc doar `scheduled_posts` cu `fan_page_id`-ul meu și `posting_windows`.
 - **Ecranul 10, Statistici:** `stats` pentru `fan_page_id`-ul lui
 
 ## Contractul cu Vlad pentru drop-uri
-Vlad face butonul „Trimite drop” din aplicația artistului. Când e apăsat, inserează un rând în `drops` și câte un rând în `drop_deliveries` pentru fiecare pagină aprobată (`files` = lista de căi din bucket-ul `kits`). Eu doar citesc și ascult `drops` și `drop_deliveries`. Pentru teste, pot insera singur un drop dintr-un buton de test sau din SQL.
+Vlad face butonul „Trimite drop” din aplicația artistului. Când e apăsat, inserează un rând în `drops` și câte un rând în `drop_deliveries` pentru fiecare pagină aprobată (`files` = lista de căi din bucket-ul `kits`, cu prefixul `kits/`: mereu `kits/{campaign_id}/snippet.mp3`, plus până la 4 scene `kits/{campaign_id}/scenes/{scene_id}.mp4`, altă combinație pentru fiecare pagină). Linkul de descărcare îl fac eu, când pagina apasă pe descărcare: `supabase.storage.from("kits").createSignedUrl(path.replace(/^kits\//, ""), 48 * 3600)`. Eu doar citesc și ascult `drops` și `drop_deliveries`. Pentru teste, pot insera singur un drop dintr-un buton de test sau din SQL.
 
 ## Cum lucrăm
 Începe prin a citi fișierele, apoi propune-mi un plan scurt pentru punctul 1 și apucă-te de el. Lucrează în pași mici și fă commit după fiecare bucată care merge.

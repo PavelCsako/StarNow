@@ -224,6 +224,20 @@ from (
   where f.artist_id = '00000000-0000-0000-0000-0000000000a1' and f.status = 'approved'
 ) as s;
 
+-- Legăm statisticile oficiale de clipurile campaniei, ca dashboard-ul să aibă „Top clipuri”.
+-- Același bloc e și în supabase/demo_link_stats.sql (se rulează din nou după fiecare randare).
+with c as (
+  select id, row_number() over (order by potential_score desc nulls last, created_at, id) - 1 as rn, count(*) over () as n
+  from clips where campaign_id = '00000000-0000-0000-0000-0000000000c1'
+),
+s as (
+  select id, row_number() over (order by captured_at, platform, id) - 1 as rn
+  from stats where campaign_id = '00000000-0000-0000-0000-0000000000c1' and account_type = 'official'
+)
+update stats set clip_id = c.id
+from s join c on c.rn = s.rn % c.n
+where stats.id = s.id;
+
 -- Verificare rapidă: ar trebui să vezi 47 de fan page-uri și 10 clipuri.
 select
   (select count(*) from fan_pages where artist_id = '00000000-0000-0000-0000-0000000000a1') as fan_pages,

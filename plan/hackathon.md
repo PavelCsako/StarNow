@@ -26,7 +26,7 @@ Suntem 3. Fiecare are o bucată clară și una mică de rezervă. Numerele ecran
 
 ### 📱 Alex Illes: fan page-ul (PWA) și dashboard-ul
 **Livrează:** tot ce vede juriul pe telefon, plus dashboard-ul.
-- Ecranele 6–10: Aplicare (criterii, acord), Drop-uri (link semnat care expiră), Încarcă, Calendar (doar în ferestrele permise), Statistici
+- Ecranele 6–10: Aplicare (criterii, acord), Drop-uri (link semnat care expiră), Încarcă, Calendar (doar postările paginii, în ferestrele permise, fără acces la calendarul artistului), Statistici
 - Ecranul 4, pentru manager: Descoperite · În așteptare · Aprobate · Respinse, cu date fictive (vezi [Fan Radar](tehnic.md#fan-radar-descoperirea-fan-page-urilor))
 - QR-ul de aplicare pentru demo, testat pe 5+ telefoane (iOS și Android)
 - Ghidul de postare din tabul Drop-uri: cum editează pagina ca postarea să fie originală, sunetul oficial, maximum 5 hashtag-uri ([algoritmi.md](algoritmi.md#ce-înseamnă-pentru-fan-page-uri))
@@ -66,6 +66,13 @@ Le respectăm toți, ca fiecare să poată lucra fără să-i aștepte pe ceilal
   - URL-ul unui clip (bucket public): `{SUPABASE_URL}/storage/v1/object/public/{file_song}`. `file_song` și `file_nosong` conțin deja prefixul `clips/`.
 - **Joburile:** aplicația web adaugă un rând în `jobs` (`type`, `campaign_id`, `payload`). Worker-ul verifică la 5 secunde, trece statusul pe `running`, apoi pe `done` sau `failed`, și scrie rezultatele în `scenes` și `clips`.
 - **Clipul:** MP4 H.264, 1080×1920, audio AAC. Caption-ul și hashtag-urile stau în tabela `clips`.
+- **Drop-urile** (le scrie butonul „Trimite drop”):
+  - `drops.files` = snippetul și toate scenele kitului
+  - `drop_deliveries.files` = `kits/{campaign_id}/snippet.mp3` (mereu primul) și până la 4 căi `kits/{campaign_id}/scenes/{scene_id}.mp4`, altă combinație pentru fiecare pagină
+  - căile încep cu `kits/`, iar linkul semnat îl face aplicația fanilor: `supabase.storage.from("kits").createSignedUrl(path.replace(/^kits\//, ""), 48 * 3600)`
+- **Calendarul artistului e privat:** aplicația fanilor citește doar `scheduled_posts` cu `fan_page_id`-ul paginii și `posting_windows`. Postările oficiale și ale altor pagini nu apar acolo.
+- **Progresul joburilor:** worker-ul scrie unde a ajuns în `jobs.payload.progress` (de exemplu „clip 3/6 · lipsync”), iar pagina campaniei îl arată.
+- **O randare nouă înlocuiește toate clipurile campaniei**, cu tot cu aprobările lor. De aceea aprobăm și programăm clipurile abia după randarea finală (pe la 23:00).
 - **Upload-urile** merg direct din browser în Supabase Storage, fiindcă o cerere prin API-ul Next.js pe Vercel are maximum 4,5 MB.
 - **Supabase Free** acceptă maximum 50 MB pe fișier și 1 GB în total. În demo, filmările întregi stau local, la worker (`worker/input/{campaign_id}/`), iar în Storage urcă doar clipurile. Cu Supabase Pro putem urca și filmările.
 - **Date false din prima oră:** campania NOVA, scene, clipuri, 40–60 de fan page-uri, drop-uri și statistici, în `supabase/seed.sql`.
@@ -163,6 +170,7 @@ Pornim sâmbătă la 11:45. Deadline-ul e duminică la 10:00, deci avem aproxima
 
 ## Modul demo
 - **Aprobare dintr-un click:** pe ecranul managerului există butonul „Aprobă toți”, apăsat live după ce juriul aplică prin QR. Ca rezervă, `DEMO_MODE=true` aprobă automat paginile care vin din QR-ul de demo.
+- **Statisticile pe clipuri** (`supabase/demo_link_stats.sql`): leagă statisticile demo de clipuri, pentru „Top clipuri” din dashboard. Îl rulăm din nou după randarea finală, fiindcă o randare înlocuiește clipurile.
 - **Scriptul de resetare** (`supabase/reset_demo.sql`): șterge aplicările și drop-urile de test și păstrează campania NOVA procesată. Îl rulăm înainte de fiecare repetiție și înainte de demo.
 - **Realtime are nevoie de 1–3 secunde ca să pornească ascultarea.** Testat pe proiectul nostru: un drop ajunge în aproximativ 1,5 secunde, dar doar după ce serverul trimite mesajul `system` „Subscribed to PostgreSQL”. Pagina de drop se abonează imediat ce se deschide și arată „Conectat” abia după acest mesaj. Pe scenă, apăsăm „Trimite drop” doar după ce telefoanele arată „Conectat”. Ca rezervă, pagina verifică și la 5 secunde dacă a apărut un drop nou.
 - **Test de încărcare:** 10+ telefoane deodată pe linkul de demo, și pe date mobile, nu doar pe Wi-Fi-ul de la eveniment.

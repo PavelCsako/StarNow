@@ -60,3 +60,26 @@ const channel = supabase
 Ca rezervă, verificați și la 5 secunde dacă a apărut un drop nou.
 
 Reguli: upload-urile merg direct din browser în Supabase Storage (o cerere prin API-ul Next.js pe Vercel are maximum 4,5 MB). Cheile stau doar în `.env.local`.
+
+## Calendarul: FullCalendar v7
+`@fullcalendar/react` 7 conține tot: core-ul, plugin-urile și temele. Nu instalați pachetele `@fullcalendar/core`, `daygrid` sau `interaction`, care sunt de la v6 și nu merg cu el. Exemplul complet e în `app/artist/calendar/_components/calendar-view.tsx`.
+
+```ts
+import FullCalendar from "@fullcalendar/react";
+import dayGridPlugin from "@fullcalendar/react/daygrid";
+import listPlugin from "@fullcalendar/react/list";
+import interactionPlugin from "@fullcalendar/react/interaction";
+import classicTheme from "@fullcalendar/react/themes/classic"; // tema e un plugin
+import roLocale from "@fullcalendar/react/locales/ro";
+import "@fullcalendar/react/skeleton.css";
+import "@fullcalendar/react/themes/classic/theme.css";
+import "@fullcalendar/react/themes/classic/palette.css";
+```
+
+- `plugins={[dayGridPlugin, listPlugin, interactionPlugin, classicTheme]}` și `locale={roLocale}`. Fără plugin-ul de temă și fără cele trei fișiere CSS, calendarul apare fără stil.
+- Componenta cu FullCalendar stă într-un fișier separat, încărcat doar în browser: `dynamic(() => import("./calendar-view"), { ssr: false })`, apelat dintr-o componentă client.
+- Evenimentele cu `display: "block"` apar ca blocuri colorate. Fundalurile (de exemplu ferestrele pentru fani) au nevoie de `display: "background"` și `allDay: true`, iar `end` e exclusiv.
+- Față de v6: `eventClassNames` a devenit `eventClass`. La mutare, `eventDrop({ event, revert })`.
+- Culorile temei se schimbă prin variabilele `--fc-classic-*` (vezi `calendar.css`).
+
+**Calendarul artistului e privat.** Calendarul fan page-ului (ecranul 9) citește doar `scheduled_posts` cu `fan_page_id`-ul paginii și `posting_windows`, fără postările oficiale.
