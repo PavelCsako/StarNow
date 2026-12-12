@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { History } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, Circle, Loader2, Sparkles, Wand2 } from "lucide-react";
@@ -12,8 +11,10 @@ import { LABELS, type Campaign, type Clip, type Job, type Platform, type Scene, 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AUTH_REQUIRED, useAuth } from "@/components/auth/auth-provider";
 import { useCampaign } from "@/components/campaign/campaign-context";
+import { ArtistHero } from "./artist-hero";
+import { ArtistResults } from "./artist-results";
+import { CommunityCard, StoryDialog } from "./community-qr";
 
 type Overview = {
   daysToRelease: number;
@@ -62,6 +63,7 @@ export function CampaignOverview() {
   const { artist, campaign } = useCampaign();
   const [data, setData] = useState<Overview | null>(null);
   const [busy, setBusy] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
   const lastJobsKey = useRef("");
 
   const load = useCallback(async () => {
@@ -134,10 +136,12 @@ export function CampaignOverview() {
 
   return (
     <>
-      <Welcome />
+      <ArtistHero onQr={() => setStoryOpen(true)} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="flex min-w-0 flex-col gap-4">
       <section className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-brand">{artist?.name ?? "Artist"}</p>
-        <h1 className="text-3xl font-semibold sm:text-4xl">{campaign.song_title}</h1>
+        <p className="text-sm font-medium text-brand">Campania în lucru</p>
+        <h2 className="font-heading">„{campaign.song_title}”</h2>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span>
             Lansare: <b className="text-foreground">{formatDate(campaign.release_date)}</b>
@@ -221,6 +225,9 @@ export function CampaignOverview() {
           </div>
         </StepCard>
       </section>
+      </div>
+      {artist && <CommunityCard artistName={artist.name} onStory={() => setStoryOpen(true)} />}
+      </div>
 
       <Card>
         <CardHeader>
@@ -263,6 +270,9 @@ export function CampaignOverview() {
       <p className="text-sm text-muted-foreground">
         Drop-uri trimise: {data?.drops ?? "…"} · Managerul trimite kitul fan page-urilor (zona Manager → Drop).
       </p>
+
+      <ArtistResults />
+      {artist && <StoryDialog artistName={artist.name} open={storyOpen} onOpenChange={setStoryOpen} />}
     </>
   );
 }
@@ -281,7 +291,7 @@ function StepCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card size="sm" className={done ? "ring-brand/40" : undefined}>
+    <Card size="sm" className={done ? "ring-brand/50" : undefined}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {done ? <CheckCircle2 className="size-4 text-brand" /> : <Circle className="size-4 text-muted-foreground" />}
@@ -302,45 +312,4 @@ function StepCard({
 
 function Line({ ok, children }: { ok: boolean | undefined; children: React.ReactNode }) {
   return <p className={ok ? "text-sm" : "text-sm text-muted-foreground"}>{children}</p>;
-}
-
-// Arată ce artist a fost recunoscut din codul de acces (profiles.artist_id) sau că label-ul privește artistul ales.
-function Welcome() {
-  const { artist } = useCampaign();
-  const { profile } = useAuth();
-  if (!artist) return null;
-  const viaCode = AUTH_REQUIRED && profile?.role === "artist";
-  const initials = artist.name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-  return (
-    <Card className="ring-role-artist/40">
-      <CardContent className="flex flex-wrap items-center gap-4">
-        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-lg font-semibold ring-2 ring-role-artist/60">
-          {artist.image_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={artist.image_url} alt="" className="size-full object-cover" />
-          ) : (
-            initials
-          )}
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="font-heading text-xl font-semibold">Bun venit, {artist.name}</h2>
-          <p className="text-sm text-muted-foreground">
-            {viaCode ? "Conectată cu codul de acces" : "Vizualizare label"}
-            {" · aici sunt campaniile și videoclipurile tale."}
-          </p>
-        </div>
-        <Button asChild size="sm" variant="outline">
-          <Link href="/artist/istoric">
-            <History data-icon="inline-start" />
-            Istoricul videoclipurilor
-          </Link>
-        </Button>
-      </CardContent>
-    </Card>
-  );
 }

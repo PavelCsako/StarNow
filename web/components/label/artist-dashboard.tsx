@@ -40,11 +40,14 @@ export function ArtistDashboard({
   stats,
   access,
   onBack,
+  self = false,
 }: {
   artist: RosterArtist;
   stats: FictionalArtistStats;
   access?: AccessFlags;
-  onBack: () => void;
+  onBack?: () => void;
+  /** true = artistul își vede propriul dashboard (pe /artist): fără antetul și butoanele label-ului. */
+  self?: boolean;
 }) {
   const router = useRouter();
   const [real, setReal] = useState<RealCampaigns | null>(null);
@@ -75,12 +78,15 @@ export function ArtistDashboard({
 
   return (
     <div className="flex flex-col gap-6">
-      <Button variant="ghost" size="sm" onClick={onBack} className="self-start">
-        <ArrowLeft /> Înapoi la portofoliu
-      </Button>
+      {onBack && (
+        <Button variant="ghost" size="sm" onClick={onBack} className="self-start">
+          <ArrowLeft /> Înapoi la portofoliu
+        </Button>
+      )}
 
       {/* Antetul: poza, numele, profilul și cele două zone în care label-ul poate intra în locul artistului */}
-      <section className="relative overflow-hidden rounded-2xl border border-line bg-card p-5 sm:p-6">
+      {!self && (
+      <section className="relative overflow-hidden rounded-[28px] border border-line bg-card p-5 sm:p-6">
         {artist.image_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={artist.image_url} alt="" aria-hidden className="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-15 blur-2xl" />
@@ -89,7 +95,7 @@ export function ArtistDashboard({
           <ArtistAvatar artist={artist} size={128} className="ring-4 ring-role-label/70" />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <p className="text-sm text-muted-foreground">{artist.label ?? "Global Records"}</p>
-            <h1 className="font-heading text-4xl font-semibold break-words sm:text-5xl">{artist.name}</h1>
+            <h1 className="font-heading font-semibold break-words">{artist.name}</h1>
             <div className="flex flex-wrap items-center gap-3">
               {artist.profile_url && (
                 <a
@@ -113,7 +119,7 @@ export function ArtistDashboard({
             </div>
           </div>
           {/* Datele reale, separate de cele fictive */}
-          <div className="rounded-xl border border-brand/40 bg-black/50 p-4 md:w-72">
+          <div className="rounded-xl border border-brand/40 bg-background/60 p-4 md:w-72">
             <p className="flex items-center gap-2 text-xs font-medium tracking-wider text-brand uppercase">
               <span className="size-2 rounded-full bg-brand" aria-hidden /> Date reale din StarNow
             </p>
@@ -134,9 +140,10 @@ export function ArtistDashboard({
           </div>
         </div>
       </section>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-heading text-2xl font-semibold">Ultimele 12 luni</h2>
+        <h2 className="font-heading text-2xl font-semibold">{self ? "Rezultatele tale, ultimele 12 luni" : "Ultimele 12 luni"}</h2>
         <FictionalBadge />
       </div>
 

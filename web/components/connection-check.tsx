@@ -35,7 +35,7 @@ export function ConnectionCheck() {
 
   if (!supabaseConfigured) {
     return (
-      <p className="rounded-lg border border-line bg-card p-4 text-sm text-muted-foreground">
+      <p className="rounded-2xl border border-line bg-card p-4 text-sm text-muted-foreground">
         Lipsesc cheile Supabase. Copiază <code>web/.env.example</code> în <code>web/.env.local</code> și
         completează-l.
       </p>
@@ -53,7 +53,7 @@ export function ConnectionCheck() {
     return <p className="text-sm text-muted-foreground">Verific conexiunea la Supabase…</p>;
   }
   return (
-    <p className="rounded-lg border border-line bg-card p-4 text-sm">
+    <p className="rounded-2xl border border-line bg-card p-4 text-sm">
       <span className="text-brand">● Conectat la Supabase.</span> Campania demo:{" "}
       <b>{counts.campaign ?? "lipsește (rulează seed.sql)"}</b> · {counts.fanPages} fan page-uri ·{" "}
       {counts.clips} clipuri

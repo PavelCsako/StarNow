@@ -1,19 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/login-form";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = { title: "Intră în cont · StarNow" };
 
 export default function LoginPage() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-4 py-12">
-      <header className="flex flex-col gap-1">
-        <Link href="/" className="font-heading text-2xl font-semibold">
-          Star<span className="text-brand">Now</span>
+    <div className="flex flex-1 flex-col">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 pt-5">
+        <Link href="/" className="font-display text-[26px] leading-none tracking-wide uppercase">
+          StarNow
         </Link>
-        <p className="text-sm text-muted-foreground">Artiști și manageri: intră cu codul de acces primit de la label.</p>
+        <ThemeToggle />
       </header>
-      <LoginForm />
-    </main>
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-8 px-5 py-12">
+        <div className="flex flex-col gap-3">
+          <h1 className="font-display text-[clamp(3.5rem,9vw,8rem)] leading-[0.92] uppercase">Intră în StarNow</h1>
+          <p className="text-lg text-muted-foreground">Alege cum te conectezi.</p>
+        </div>
+        <LoginForm />
+      </main>
+      <footer className="mx-auto w-full max-w-6xl px-5 pb-6 text-xs text-muted-foreground">
+        Demo HACKSTAGE 2026. Piesele INNA sunt reale; conturile, fan page-urile și cifrele sunt fictive. Interfață făcută cu
+        ajutorul AI.
+      </footer>
+    </div>
   );
 }

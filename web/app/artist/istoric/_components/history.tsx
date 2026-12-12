@@ -100,7 +100,7 @@ export function History() {
   return (
     <>
       <section className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold sm:text-4xl">Istoricul videoclipurilor</h1>
+        <h1 className="font-heading">Istoricul videoclipurilor</h1>
         <p className="text-sm text-muted-foreground">
           Tot ce ai încărcat și generat în StarNow{artist ? `, ${artist.name}` : ""}, din toate campaniile, plus arhiva dinainte.
         </p>

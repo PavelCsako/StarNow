@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Inter, Space_Grotesk } from "next/font/google";
+import { Anton, Geist_Mono, Space_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
-// Fonturile din README: Space Grotesk pentru titluri, Inter pentru text.
-const inter = Inter({
+// Fonturile din prototip (docs/prototip.html): Space Grotesk pentru text, Anton pentru titlurile mari (font-display).
+const spaceGrotesk = Space_Grotesk({
   variable: "--font-sans",
   subsets: ["latin", "latin-ext"],
 });
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-heading",
-  subsets: ["latin", "latin-ext"],
+const anton = Anton({
+  variable: "--font-anton",
+  weight: "400",
+  subsets: ["latin"],
 });
 
 const geistMono = Geist_Mono({
@@ -31,14 +33,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ro"
-      className={`dark ${inter.variable} ${spaceGrotesk.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${spaceGrotesk.variable} ${anton.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <AuthProvider>
-          <TooltipProvider>{children}</TooltipProvider>
-        </AuthProvider>
-        {/* Notificări: import { toast } from "sonner"; toast.success("Drop primit!") */}
-        <Toaster theme="dark" position="top-center" richColors />
+        <ThemeProvider>
+          {/* Luminile verzi din fundal (globals.css → .sn-lights) */}
+          <div className="sn-lights" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+          <AuthProvider>
+            <TooltipProvider>{children}</TooltipProvider>
+          </AuthProvider>
+          {/* Notificări: import { toast } from "sonner"; toast.success("Drop primit!") */}
+          <Toaster position="top-center" richColors />
+        </ThemeProvider>
       </body>
     </html>
   );

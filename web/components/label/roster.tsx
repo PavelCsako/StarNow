@@ -123,7 +123,7 @@ export function RosterGrid({
               >
                 <ArtistAvatar artist={a} />
               </span>
-              <span className="w-full truncate text-sm font-medium transition-colors group-hover:text-role-label">{a.name}</span>
+              <span className="w-full truncate font-display text-lg leading-tight tracking-wide uppercase transition-colors group-hover:text-role-label">{a.name}</span>
               <AccessPills flags={flags} />
               <span className="text-[11px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 {text}

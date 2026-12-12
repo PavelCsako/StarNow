@@ -166,10 +166,10 @@ export function AccessManager() {
 
   return (
     <>
-      {data.sqlMissing && <p className="rounded-xl border border-line bg-card p-4 text-sm text-muted-foreground">Rulează supabase/auth.sql în Supabase.</p>}
+      {data.sqlMissing && <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">Rulează supabase/auth.sql în Supabase.</p>}
       {data.error && <p className="rounded-xl border border-destructive/50 bg-card p-4 text-sm text-destructive">{data.error}</p>}
       {!token && (
-        <p className="rounded-xl border border-line bg-card p-4 text-sm text-muted-foreground">
+        <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">
           Accesul îl dă label-ul: intră cu contul label-ului.{" "}
           <Link href="/login" className="text-role-label underline-offset-4 hover:underline">
             Mergi la autentificare
@@ -177,7 +177,7 @@ export function AccessManager() {
         </p>
       )}
 
-      <section className="flex flex-col gap-4 rounded-xl border border-line bg-card p-4 sm:p-5">
+      <section className="flex flex-col gap-4 rounded-[20px] border border-line bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 basis-48">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -238,7 +238,7 @@ export function AccessManager() {
       </section>
 
       {token && (
-        <section className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4 sm:p-5">
+        <section className="flex flex-col gap-3 rounded-[20px] border border-line bg-card p-4 sm:p-5">
           <h2 className="font-heading text-xl font-semibold">Conturile artiștilor și ale managerilor</h2>
           {data.accountsError && <p className="text-sm text-destructive">{data.accountsError}</p>}
           {groups.length === 0 && !data.accountsError && <p className="text-sm text-muted-foreground">Label-ul nu a dat încă acces nimănui.</p>}

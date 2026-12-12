@@ -16,12 +16,12 @@ export function KpiTile({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-line bg-card p-5">
+    <div className="flex flex-col gap-1.5 rounded-[20px] border border-line bg-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p
         key={value}
-        className={`animate-in fade-in zoom-in-95 font-heading font-semibold tabular-nums duration-500 ${
-          hero ? "text-6xl" : "text-4xl"
+        className={`animate-in fade-in zoom-in-95 font-display leading-none tabular-nums duration-500 ${
+          hero ? "text-7xl" : "text-5xl"
         }`}
       >
         {value}

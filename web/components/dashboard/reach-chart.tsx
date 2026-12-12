@@ -7,9 +7,9 @@ import type { DailyPoint } from "./metrics";
 // paletei îl dă picat față de --chart-1 (distanță 13,3 din 15 necesar, greu de deosebit și cu vedere normală), iar --chart-3
 // e și mai aproape (10,8). Violetul #7a5cd6 trece toate verificările (distanță 32 față de verde, și pentru daltonism).
 export const OFFICIAL_COLOR = "var(--chart-1)";
-export const FAN_COLOR = "#7a5cd6";
+export const FAN_COLOR = "var(--fan-violet)"; // #7a5cd6 noaptea, #6a4cc6 ziua (globals.css)
 
-const TEXT_MUTED = "rgba(255, 255, 255, 0.7)"; // aceeași culoare ca --muted-foreground
+const TEXT_MUTED = "var(--muted-foreground)"; // pe ambele teme
 
 const fmt = (n: number) => n.toLocaleString("ro-RO");
 const compact = new Intl.NumberFormat("ro-RO", { notation: "compact", maximumFractionDigits: 1 });
@@ -30,7 +30,7 @@ function ReachTooltip({ active, label, payload }: TipProps) {
     { name: "Fan page-uri", value: fans, color: FAN_COLOR },
   ];
   return (
-    <div className="rounded-lg border border-line bg-card px-3 py-2 text-sm shadow-lg">
+    <div className="rounded-xl border border-line bg-popover px-3 py-2 text-sm shadow-lg">
       <p className="mb-1 text-xs text-muted-foreground">{label}</p>
       {rows.map((r) => (
         <p key={r.name} className="flex items-center gap-2">
@@ -48,7 +48,7 @@ export function ReachChart({ daily }: { daily: DailyPoint[] }) {
   const last = daily[daily.length - 1];
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-line bg-card p-5">
+    <div className="flex flex-col gap-3 rounded-[20px] border border-line bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-heading text-xl font-semibold">Reach cumulat pe zile</h2>
         {/* Legenda: pătrățelul poartă culoarea, textul rămâne în culoarea de text. */}

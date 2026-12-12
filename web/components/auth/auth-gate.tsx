@@ -39,7 +39,7 @@ export function AuthGate({ roles, children }: { roles: Role[]; children: React.R
 function GateNotice({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6">
-      <p className="rounded-xl border border-line bg-card p-4 text-sm text-muted-foreground">{children}</p>
+      <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">{children}</p>
     </div>
   );
 }

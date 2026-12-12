@@ -22,7 +22,7 @@ export function useApplyUrl() {
 }
 
 // Fundal alb și margine (marginSize), ca QR-ul să se scaneze ușor și pe tema întunecată.
-function Qr({ url, className }: { url: string; className?: string }) {
+export function Qr({ url, className }: { url: string; className?: string }) {
   return (
     <div className={`rounded-xl bg-white p-3 ${className ?? ""}`}>
       <QRCodeSVG value={url} size={512} marginSize={2} level="M" className="h-full w-full" />

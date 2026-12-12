@@ -206,7 +206,7 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold">{mode === "new" ? "Campanie nouă" : "Piesa și filmările"}</h1>
+        <h1 className="font-heading">{mode === "new" ? "Campanie nouă" : "Piesa și filmările"}</h1>
         <p className="text-sm text-muted-foreground">
           Încarci o singură dată piesa, versurile și filmările din ziua de filmare. AI-ul face restul.
         </p>

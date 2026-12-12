@@ -8,7 +8,7 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("ro-RO", { day: "
 // Cele mai bune postări ale fanilor, după share-uri: bune de repostat de către artist.
 export function TopFanClips({ posts }: { posts: FanPost[] }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-line bg-card p-5">
+    <div className="flex flex-col gap-3 rounded-[20px] border border-line bg-card p-5">
       <h2 className="font-heading text-xl font-semibold">Top clipuri ale fanilor</h2>
       {posts.length === 0 && <p className="text-sm text-muted-foreground">Nicio postare de fan încă.</p>}
       <ol className="flex flex-col">
