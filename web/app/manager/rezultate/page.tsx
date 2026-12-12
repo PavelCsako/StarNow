@@ -1,34 +1,17 @@
 import type { Metadata } from "next";
 import { AuthGate } from "@/components/auth/auth-gate";
+import { DashboardScreen } from "@/components/dashboard/dashboard-screen";
 
 export const metadata: Metadata = { title: "Rezultate" };
 
-// Ecranul 5 (fostul /dashboard), acum tab în manager. Îl construiește Alex în Faza 3.
-const SECTIONS = [
-  ["Privire generală", "Postări publicate, vizualizări și interacțiuni în timp, cont oficial vs. fan page-uri, folosiri ale sunetului oficial"],
-  ["Top clipuri", "Clasament după vizualizări, share-uri sau like-uri (stats.clip_id), comparat la același timp de la publicare"],
-  ["Pagina unui clip", "De unde vine (filmarea, scena, snippetul), unde a fost postat și cum au evoluat rezultatele"],
-  ["Fan page-urile", "Cine a primit drop-ul, cine a descărcat, cine a postat și cu ce rezultat"],
-  ["Impact", "Ore economisite (ipoteză) și valoarea echivalentă a promovării (estimare)"],
-] as const;
-
+// Ecranul 5 (fostul /dashboard, care trimite acum aici): dashboard-ul lui Alex, ca tab în manager.
+// Îl văd managerii și artiștii (cu NEXT_PUBLIC_AUTH_REQUIRED=true).
 export default function ResultsPage() {
   return (
     <AuthGate roles={["admin", "artist"]}>
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
-      <h1 className="font-heading text-4xl font-semibold">Rezultate</h1>
-      <p className="text-sm text-muted-foreground">
-        În lucru (Alex, Faza 3). Fostul dashboard, mutat aici: îl văd managerul și artistul.
-      </p>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {SECTIONS.map(([title, text]) => (
-          <li key={title} className="rounded-xl border border-line bg-card p-4">
-            <p className="font-medium">{title}</p>
-            <p className="text-sm text-muted-foreground">{text}</p>
-          </li>
-        ))}
-      </ul>
-    </main>
+      <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-6 py-6">
+        <DashboardScreen />
+      </main>
     </AuthGate>
   );
 }
