@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CampaignGate } from "../_components/campaign-gate";
+import { CampaignGate } from "@/components/campaign/campaign-gate";
 import { SnippetEditor } from "../_components/snippet-editor";
 
 export const metadata: Metadata = { title: "Snippeturi" };

@@ -1,17 +1,23 @@
 import { supabase } from "@/lib/supabase";
 
-// Contractul dintre pagina managerului și API-ul de conturi (web/app/api/admin/accounts/route.ts).
+// Contractul dintre pagina de acces a label-ului și API-ul de conturi (web/app/api/admin/accounts/route.ts).
 
 export type Account = {
   id: string;
   email: string;
-  role: "admin" | "artist";
+  role: "admin" | "manager" | "artist";
   artist_id: string | null;
   created_at: string;
   last_sign_in_at: string | null;
 };
 
 export const MIN_PASSWORD = 8;
+
+/** Rolurile pentru care label-ul generează cod de acces. */
+export type CodeRole = "artist" | "manager";
+
+/** Răspunsul la POST /api/admin/accounts { artistId, role }. */
+export type CodeResult = { code: string; artist: string; role: CodeRole; renewed: boolean };
 
 /** Cere API-ul de admin cu sesiunea curentă (Authorization: Bearer). Aruncă Error cu mesajul serverului. */
 export async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {

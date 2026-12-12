@@ -10,7 +10,7 @@ import { LABELS, type Campaign, type PostingWindow } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { useCampaign } from "../../_components/campaign-context";
+import { useCampaign } from "@/components/campaign/campaign-context";
 import { PostSheet } from "./post-sheet";
 import { scheduleApprovedClips } from "./schedule";
 import { POST_SELECT, type CalendarPost } from "./types";

@@ -9,7 +9,7 @@ import { CLIP_PHASES, LABELS, type ClipPhase, type ClipStatus } from "@/lib/type
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useCampaign } from "../../_components/campaign-context";
+import { useCampaign } from "@/components/campaign/campaign-context";
 import { ClipDetails } from "./clip-details";
 import {
   checksOf,

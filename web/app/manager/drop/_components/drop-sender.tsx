@@ -15,7 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useCampaign } from "../../_components/campaign-context";
+import { useCampaign } from "@/components/campaign/campaign-context";
 
 type KitScene = Pick<Scene, "id" | "type" | "energy" | "description" | "destination"> & { rendered: boolean };
 type DropRow = Drop & { drop_deliveries: { downloaded_at: string | null }[] };
@@ -230,7 +230,7 @@ export function DropSender() {
                   <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                     <span>
-                      Kitul nu e randat încă. Îl face worker-ul la „Generează clipurile”, din pagina campaniei. Până atunci
+                      Kitul nu e randat încă: artistul trebuie să genereze clipurile. Până atunci
                       drop-ul nu are ce fișiere să trimită.
                     </span>
                   </div>
@@ -395,7 +395,7 @@ export function DropSender() {
               <p className="text-sm text-muted-foreground">
                 Nu ai pagini aprobate, deci nu e cui trimite. Aprobă pagini în{" "}
                 <Link href="/manager" className="text-brand underline underline-offset-2">
-                  aplicația managerului
+                  Fan page-uri
                 </Link>
                 .
               </p>

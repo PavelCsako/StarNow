@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCampaign } from "./campaign-context";
+import { useCampaign } from "@/components/campaign/campaign-context";
 
 // Ecranul 2 din README: marcarea bucăților din piesă pe forma de undă (wavesurfer.js + Regions),
 // perioada campaniei și platformele. Snippeturile se salvează în tabela `snippets`.

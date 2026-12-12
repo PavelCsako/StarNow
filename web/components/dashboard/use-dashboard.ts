@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { DEMO_ARTIST_ID, DEMO_CAMPAIGN_ID } from "@/lib/demo";
+import { useArtistScope } from "@/components/auth/use-artist-scope";
+import { useOptionalCampaign } from "@/components/campaign/campaign-context";
 import type { Stat } from "@/lib/types";
 import type { DashboardInput } from "./metrics";
 
@@ -12,6 +14,8 @@ const STATS_LIMIT = 5000;
 // Hook pentru dashboard: citește datele campaniei și le ține la zi.
 // Realtime pe `stats` aduce rândurile noi imediat; la 5 secunde citim totul din nou, ca rezervă.
 export function useDashboard() {
+  const campaignId = useOptionalCampaign()?.campaign?.id ?? DEMO_CAMPAIGN_ID;
+  const artistId = useArtistScope().artistId ?? DEMO_ARTIST_ID;
   const [data, setData] = useState<DashboardInput | null>(null);
   const [campaignTitle, setCampaignTitle] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
@@ -22,7 +26,7 @@ export function useDashboard() {
     const { data: rows, error: statsError } = await supabase
       .from("stats")
       .select("*")
-      .eq("campaign_id", DEMO_CAMPAIGN_ID)
+      .eq("campaign_id", campaignId)
       .order("captured_at", { ascending: true })
       .range(0, STATS_LIMIT - 1);
     if (statsError) {
@@ -31,20 +35,21 @@ export function useDashboard() {
     }
     setError(null);
     setData((prev) => (prev ? { ...prev, stats: rows as Stat[] } : prev));
-  }, []);
+  }, [campaignId]);
 
   const fetchAll = useCallback(async () => {
     if (!supabase) return;
     const db = supabase;
     const [stats, pages, deliveries, uploads, scheduled, clips, snippets, campaign] = await Promise.all([
-      db.from("stats").select("*").eq("campaign_id", DEMO_CAMPAIGN_ID).order("captured_at", { ascending: true }).range(0, STATS_LIMIT - 1),
-      db.from("fan_pages").select("id, handle, platform, status").eq("artist_id", DEMO_ARTIST_ID),
-      db.from("drop_deliveries").select("fan_page_id, downloaded_at"),
-      db.from("uploads").select("fan_page_id").eq("campaign_id", DEMO_CAMPAIGN_ID),
-      db.from("scheduled_posts").select("status").eq("campaign_id", DEMO_CAMPAIGN_ID),
-      db.from("clips").select("id, snippet_id, file_song").eq("campaign_id", DEMO_CAMPAIGN_ID),
-      db.from("snippets").select("id, type, label").eq("campaign_id", DEMO_CAMPAIGN_ID),
-      db.from("campaigns").select("song_title").eq("id", DEMO_CAMPAIGN_ID).maybeSingle(),
+      db.from("stats").select("*").eq("campaign_id", campaignId).order("captured_at", { ascending: true }).range(0, STATS_LIMIT - 1),
+      db.from("fan_pages").select("id, handle, platform, status").eq("artist_id", artistId),
+      // doar livrările drop-urilor acestei campanii
+      db.from("drop_deliveries").select("fan_page_id, downloaded_at, drops!inner(campaign_id)").eq("drops.campaign_id", campaignId),
+      db.from("uploads").select("fan_page_id").eq("campaign_id", campaignId),
+      db.from("scheduled_posts").select("status").eq("campaign_id", campaignId),
+      db.from("clips").select("id, snippet_id, file_song").eq("campaign_id", campaignId),
+      db.from("snippets").select("id, type, label").eq("campaign_id", campaignId),
+      db.from("campaigns").select("song_title").eq("id", campaignId).maybeSingle(),
     ]);
     const failed = [stats, pages, deliveries, uploads, scheduled, clips, snippets, campaign].find((r) => r.error);
     if (failed?.error) {
@@ -56,13 +61,13 @@ export function useDashboard() {
     setData({
       stats: stats.data as Stat[],
       fanPages: pages.data as DashboardInput["fanPages"],
-      deliveries: deliveries.data as DashboardInput["deliveries"],
+      deliveries: (deliveries.data ?? []).map((d) => ({ fan_page_id: d.fan_page_id, downloaded_at: d.downloaded_at })) as DashboardInput["deliveries"],
       uploads: uploads.data as DashboardInput["uploads"],
       scheduled: scheduled.data as DashboardInput["scheduled"],
       clips: clips.data as DashboardInput["clips"],
       snippets: snippets.data as DashboardInput["snippets"],
     });
-  }, []);
+  }, [campaignId, artistId]);
 
   useEffect(() => {
     if (!supabase) return;

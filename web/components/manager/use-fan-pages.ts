@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { DEMO_ARTIST_ID } from "@/lib/demo";
+import { useArtistScope } from "@/components/auth/use-artist-scope";
 import type { FanPage } from "@/lib/types";
 
 const HIGHLIGHT_MS = 6000; // cât timp rămâne evidențiată o aplicare nouă
@@ -10,6 +10,7 @@ const HIGHLIGHT_MS = 6000; // cât timp rămâne evidențiată o aplicare nouă
 // Hook pentru ecranul managerului: toate fan page-urile artistului, ținute la zi prin Realtime.
 // `onNewPage` e chemat o singură dată pentru fiecare pagină nouă apărută după prima încărcare (de ex. o aplicare din QR).
 export function useFanPages(onNewPage: (page: FanPage) => void) {
+  const { artistId } = useArtistScope();
   const [pages, setPages] = useState<FanPage[]>([]);
   const [freshIds, setFreshIds] = useState<string[]>([]); // paginile evidențiate acum
   const [connected, setConnected] = useState(false);
@@ -29,11 +30,11 @@ export function useFanPages(onNewPage: (page: FanPage) => void) {
   });
 
   const fetchAll = useCallback(async () => {
-    if (!supabase) return;
+    if (!supabase || !artistId) return;
     const { data, error: fetchError } = await supabase
       .from("fan_pages")
       .select("*")
-      .eq("artist_id", DEMO_ARTIST_ID)
+      .eq("artist_id", artistId)
       .order("created_at", { ascending: false });
     if (fetchError) {
       setError(fetchError.message);
@@ -59,23 +60,28 @@ export function useFanPages(onNewPage: (page: FanPage) => void) {
     setPages(list);
     setNow(Date.now());
     setLoaded(true);
-  }, []);
+  }, [artistId]);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase || !artistId) return;
     const db = supabase;
+    // Artist nou: ce a fost citit pentru altul nu mai e „cunoscut”, iar prima încărcare nu evidențiază nimic.
+    known.current = null;
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPages([]);
+    setFreshIds([]);
+    setLoaded(false);
     fetchAll();
 
     // Ca la drop-uri: „Conectat” apare abia după mesajul „system” „Subscribed to PostgreSQL”.
     const channel = db
-      .channel("manager-fan-pages")
+      .channel(`manager-fan-pages-${artistId}`)
       .on("system", {}, (p) => {
         if (p.extension === "postgres_changes" && p.status === "ok") setConnected(true);
       })
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "fan_pages", filter: `artist_id=eq.${DEMO_ARTIST_ID}` },
+        { event: "*", schema: "public", table: "fan_pages", filter: `artist_id=eq.${artistId}` },
         () => fetchAll(),
       )
       .subscribe((status) => {
@@ -91,7 +97,7 @@ export function useFanPages(onNewPage: (page: FanPage) => void) {
       pending.forEach(clearTimeout);
       db.removeChannel(channel);
     };
-  }, [fetchAll]);
+  }, [fetchAll, artistId]);
 
   return { pages, freshIds, connected, loaded, error, now, refresh: fetchAll };
 }

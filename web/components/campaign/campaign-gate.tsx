@@ -4,20 +4,40 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { supabaseConfigured } from "@/lib/supabase";
 import { AuthGate } from "@/components/auth/auth-gate";
+import type { Role } from "@/components/auth/auth-provider";
 import { useCampaign } from "./campaign-context";
 
-// Mesajele comune ale paginilor din /artist: lipsesc cheile, eroare de conexiune, încă se încarcă, nicio campanie.
-// Stă în fiecare pagină, nu în layout: layout-ul trebuie să randeze mereu {children}, ca Next.js să poată
-// valida navigarea instant (node_modules/next/dist/docs/messages/instant-unrendered-segment.md).
-export function CampaignGate({ children, allowEmpty = false }: { children: React.ReactNode; allowEmpty?: boolean }) {
+// Mesajele comune ale paginilor cu o campanie (/artist, /manager): lipsesc cheile, eroare de conexiune,
+// încă se încarcă, nicio campanie. Stă în fiecare pagină, nu în layout: layout-ul trebuie să randeze mereu
+// {children}, ca Next.js să poată valida navigarea instant (node_modules/next/dist/docs/messages/instant-unrendered-segment.md).
+// `roles`: cine are voie pe pagină. Implicit zona artistului (label-ul vede tot).
+export function CampaignGate({
+  children,
+  allowEmpty = false,
+  roles = ["admin", "artist"],
+}: {
+  children: React.ReactNode;
+  allowEmpty?: boolean;
+  roles?: Role[];
+}) {
   return (
-    <AuthGate roles={["admin", "artist"]}>
-      <CampaignGateInner allowEmpty={allowEmpty}>{children}</CampaignGateInner>
+    <AuthGate roles={roles}>
+      <CampaignGateInner allowEmpty={allowEmpty} canCreate={roles.includes("artist")}>
+        {children}
+      </CampaignGateInner>
     </AuthGate>
   );
 }
 
-function CampaignGateInner({ children, allowEmpty }: { children: React.ReactNode; allowEmpty: boolean }) {
+function CampaignGateInner({
+  children,
+  allowEmpty,
+  canCreate,
+}: {
+  children: React.ReactNode;
+  allowEmpty: boolean;
+  canCreate: boolean;
+}) {
   const { loading, error, campaign } = useCampaign();
 
   if (!supabaseConfigured) {
@@ -34,6 +54,7 @@ function CampaignGateInner({ children, allowEmpty }: { children: React.ReactNode
     return <p className="text-sm text-muted-foreground">Se încarcă campania…</p>;
   }
   if (!campaign && !allowEmpty) {
+    if (!canCreate) return <Notice>Artistul nu are încă nicio campanie. O creează din spațiul lui de artist.</Notice>;
     return (
       <Notice>
         Nu există încă nicio campanie.{" "}

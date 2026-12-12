@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
-import { useCampaign } from "./campaign-context";
+import { useCampaign } from "@/components/campaign/campaign-context";
 
 // Ecranul 1 din README: piesa, versurile, data lansării și filmările.
 // Fișierele urcă direct din browser în bucket-ul `raw` (privat):

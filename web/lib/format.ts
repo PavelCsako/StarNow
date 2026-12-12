@@ -55,3 +55,8 @@ export function daysUntil(isoDate: string, now: Date): number {
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((target - today) / 86_400_000);
 }
+
+/** Numere mari, scurt: 1,3 K · 48,2 mil. */
+export function formatCompact(value: number): string {
+  return new Intl.NumberFormat("ro-RO", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+}

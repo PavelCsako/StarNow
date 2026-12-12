@@ -11,7 +11,7 @@ export default function LoginPage() {
         <Link href="/" className="font-heading text-2xl font-semibold">
           Star<span className="text-brand">Now</span>
         </Link>
-        <p className="text-sm text-muted-foreground">Artiști și manageri: conectează-te cu emailul și parola primite.</p>
+        <p className="text-sm text-muted-foreground">Artiști și manageri: intră cu codul de acces primit de la label.</p>
       </header>
       <LoginForm />
     </main>

@@ -20,7 +20,7 @@ export function AuthGate({ roles, children }: { roles: Role[]; children: React.R
   if (!AUTH_REQUIRED) return <>{children}</>;
   if (loading || mustLogin) return <GateNotice>Se verifică contul…</GateNotice>;
   if (!profile) {
-    return <GateNotice>Contul nu are încă un profil în StarNow. Cere-i adminului să-ți dea acces.</GateNotice>;
+    return <GateNotice>Contul nu are încă un profil în StarNow. Cere-i label-ului să-ți dea acces.</GateNotice>;
   }
   if (!roles.includes(profile.role)) {
     return (

@@ -2,14 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
-import { DEMO_ARTIST_ID, DEMO_CAMPAIGN_ID } from "@/lib/demo";
+import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import type { Artist, Campaign } from "@/lib/types";
-import { AUTH_REQUIRED, useAuth } from "@/components/auth/auth-provider";
+import { useArtistScope } from "@/components/auth/use-artist-scope";
 
-// Campania curentă a artistului, comună pentru toate ecranele din /artist.
+// Campania curentă a artistului în lucru, comună pentru ecranele din /artist și /manager.
 // Alegerea se ține minte în browser (localStorage), iar implicit e campania demo din seed.sql.
-// Cu conturi (NEXT_PUBLIC_AUTH_REQUIRED=true), un artist vede doar campaniile lui (profiles.artist_id);
-// adminul și modul fără conturi lucrează pe artistul demo.
+// Artistul vine din useArtistScope(): contul de artist sau de manager vede doar artistul lui (profiles.artist_id),
+// iar label-ul vede artistul ales în /label (implicit artista demo).
 
 const STORAGE_KEY = "starnow.artist.campaign";
 
@@ -79,10 +79,10 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
     setError(null);
   }, []);
 
-  const { profile, loading: authLoading } = useAuth();
-  const artistId = AUTH_REQUIRED && profile?.role === "artist" ? profile.artist_id : DEMO_ARTIST_ID;
-  const waitingForAuth = AUTH_REQUIRED && authLoading;
-  const unlinked = AUTH_REQUIRED && !authLoading && profile?.role === "artist" && !profile.artist_id;
+  const scope = useArtistScope();
+  const artistId = scope.artistId;
+  const waitingForAuth = !scope.ready;
+  const unlinked = scope.unlinked;
 
   const reload = useCallback(async (): Promise<Campaign[]> => {
     if (!artistId) return [];
@@ -114,7 +114,7 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
       campaigns,
       campaign: campaigns.find((c) => c.id === currentId) ?? null,
       loading: !unlinked && (loading || waitingForAuth),
-      error: unlinked ? "Contul tău nu e legat încă de un artist. Cere-i managerului." : error,
+      error: unlinked ? "Contul tău nu e legat încă de un artist. Cere-i label-ului un cod nou." : error,
       select,
       reload,
     }),
@@ -122,6 +122,11 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
   );
 
   return <CampaignContext.Provider value={value}>{children}</CampaignContext.Provider>;
+}
+
+/** Ca useCampaign(), dar întoarce null în afara unui <CampaignProvider> (de ex. un ecran folosit și în /label). */
+export function useOptionalCampaign(): CampaignContextValue | null {
+  return useContext(CampaignContext);
 }
 
 export function useCampaign(): CampaignContextValue {

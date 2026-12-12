@@ -1,17 +1,11 @@
 import type { Metadata } from "next";
-import { ManagerNav } from "./_components/manager-nav";
+import { ManagerShell } from "./_components/manager-shell";
 
 export const metadata: Metadata = {
   title: { template: "%s · StarNow Manager", default: "StarNow Manager" },
 };
 
-// Zona managerului: tab-ul „Fan page-uri” (ecranul 4) și tab-ul „Rezultate” (ecranul 5, fostul dashboard).
-// Antetul (Vlad) nu e fix, ca să nu se suprapună cu bara fixă din ecranul fan page-urilor.
+// Zona managerului: fan page-uri, drop și rezultate pentru UN artist. Antetul nu e fix (ecranul fan page-urilor are bara lui fixă jos).
 export default function ManagerLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-full flex-col">
-      <ManagerNav />
-      {children}
-    </div>
-  );
+  return <ManagerShell>{children}</ManagerShell>;
 }
