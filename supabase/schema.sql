@@ -129,7 +129,7 @@ create table if not exists drop_deliveries (
   id uuid primary key default gen_random_uuid(),
   drop_id uuid not null references drops(id) on delete cascade,
   fan_page_id uuid not null references fan_pages(id) on delete cascade,
-  files jsonb not null default '[]'::jsonb,       -- combinația de scene a paginii: kits/{drop_id}/{fan_page_id}/…
+  files jsonb not null default '[]'::jsonb,       -- combinația paginii: kits/{campaign_id}/snippet.mp3 + până la 4 kits/{campaign_id}/scenes/{scene_id}.mp4
   watermark_id text not null default substr(md5(random()::text), 1, 12),  -- ID-ul ascuns în fișiere
   delivered_at timestamptz not null default now(),
   downloaded_at timestamptz

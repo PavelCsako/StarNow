@@ -243,6 +243,10 @@ export function CampaignOverview() {
                   {job.status === "queued" && (
                     <span className="text-xs text-muted-foreground">așteaptă worker-ul</span>
                   )}
+                  {/* worker-ul scrie unde a ajuns în jobs.payload.progress, de exemplu „clip 3/6 · lipsync” */}
+                  {job.status !== "queued" && typeof job.payload?.progress === "string" && (
+                    <span className="text-xs text-muted-foreground">{job.payload.progress}</span>
+                  )}
                   {job.error && <span className="w-full text-xs text-destructive">{job.error}</span>}
                 </li>
               ))}
