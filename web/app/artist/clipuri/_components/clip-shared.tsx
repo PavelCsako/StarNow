@@ -48,6 +48,7 @@ export function hasAiLabel(caption: string | null): boolean {
 
 /** Link de descărcare pentru un clip din bucket-ul public `clips`. */
 export function downloadUrl(path: string, fileName: string): string {
+  if (path.startsWith("/reels/")) return path;
   return `${publicUrl(path)}?download=${encodeURIComponent(fileName)}`;
 }
 

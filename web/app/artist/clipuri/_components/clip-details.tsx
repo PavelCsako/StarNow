@@ -113,7 +113,7 @@ export function ClipDetails({
             {clip.scene?.description && <p className="text-muted-foreground">{clip.scene.description}</p>}
             <p>
               <span className="text-muted-foreground">Sunetul: </span>
-              {clip.snippet
+              {songOnly ? "INNA — Flashbacks" : clip.snippet
                 ? `${LABELS.snippet[clip.snippet.type]} ${formatSeconds(Number(clip.snippet.start_s), 0)}–${formatSeconds(Number(clip.snippet.end_s), 0)}`
                 : "sunetul original al filmării"}
               {typeof checks.lipsync === "number" && ` · buze sincronizate ${Math.round(checks.lipsync * 100)}%`}
@@ -198,7 +198,7 @@ export function ClipDetails({
           <section className="flex flex-wrap gap-2">
             {clip.file_song && (
               <Button asChild size="sm" variant="outline">
-                <a href={downloadUrl(clip.file_song, `${clip.kind ?? "clip"}-cu-piesa.mp4`)}>
+                <a href={downloadUrl(clip.file_song, `${clip.kind ?? "clip"}-cu-piesa.mp4`)} download={clip.file_song.startsWith("/reels/") ? `${clip.kind ?? "clip"}-cu-piesa.mp4` : undefined}>
                   <Download data-icon="inline-start" /> Cu piesă
                 </a>
               </Button>

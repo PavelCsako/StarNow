@@ -32,6 +32,13 @@ type StatusFilter = "all" | ClipStatus;
 const SELECT =
   "*, scene:scenes(type, energy, description, source_file, start_s, end_s), snippet:snippets(type, start_s, end_s)";
 
+const DEMO_REEL_FILES: Record<string, string> = {
+  "80db5209-baf7-522f-b164-49d0de001010": "/reels/inna-flashbacks-01.mp4",
+  "b11e1326-0016-5e55-b75e-249d4c1548f9": "/reels/inna-flashbacks-02.mp4",
+  "1dc78c33-1590-5427-93c2-ac7bd10cbf9c": "/reels/inna-flashbacks-03.mp4",
+  "d6accd1b-06c7-5843-992a-c2dd3f801b38": "/reels/inna-flashbacks-04.mp4",
+};
+
 async function fetchClips(campaignId: string): Promise<ClipRow[] | { error: string }> {
   if (!supabase) return { error: "Lipsesc cheile Supabase" };
   const { data, error } = await supabase
@@ -45,7 +52,10 @@ async function fetchClips(campaignId: string): Promise<ClipRow[] | { error: stri
   // The demo campaign keeps its old clip records for historical statistics,
   // while Clipuri shows only the current reels.
   return campaignId === DEMO_CAMPAIGN_ID
-    ? rows.filter((clip) => clip.checks?.demo_reel === true)
+    ? rows.filter((clip) => clip.checks?.demo_reel === true).map((clip) => ({
+        ...clip,
+        file_song: DEMO_REEL_FILES[clip.id] ?? clip.file_song,
+      }))
     : rows;
 }
 
@@ -289,7 +299,7 @@ function ClipCard({ clip, onOpen, onStatus }: { clip: ClipRow; onOpen: () => voi
           )}
           {path && (
             <Button asChild size="xs" variant="outline">
-              <a href={downloadUrl(path, `${clip.kind ?? "clip"}-${songOnly || variant === "song" ? "cu-piesa" : "fara-piesa"}.mp4`)}>
+              <a href={downloadUrl(path, `${clip.kind ?? "clip"}-${songOnly || variant === "song" ? "cu-piesa" : "fara-piesa"}.mp4`)} download={path.startsWith("/reels/") ? `${clip.kind ?? "clip"}-cu-piesa.mp4` : undefined}>
                 <Download data-icon="inline-start" />
                 Descarcă
               </a>

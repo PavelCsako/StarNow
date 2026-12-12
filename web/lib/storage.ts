@@ -67,6 +67,7 @@ export async function listFiles(bucket: string, folder: string): Promise<{ name:
 
 /** URL-ul public al unui clip. `fullPath` conține bucket-ul, de exemplu `clips/{campaign_id}/{clip_id}_song.mp4`. */
 export function publicUrl(fullPath: string): string {
+  if (fullPath.startsWith("/reels/")) return fullPath;
   return `${url}/storage/v1/object/public/${encodePath(fullPath)}`;
 }
 
