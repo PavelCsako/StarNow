@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import type { Drop } from "@/lib/types";
 import { DropCard, formatDate } from "./drop-card";
+import { useDevFlag } from "./use-dev-flag";
 import { useDrops } from "./use-drops";
 
 const ALLOWED_LABELS: Record<string, string> = { kit: "Kit", snippet: "Snippet" };
@@ -22,16 +23,11 @@ const GUIDE = [
   "Pune eticheta „Material oficial de la @nova.oficial” și postează și conținut propriu, nu doar din kit.",
 ];
 
-// Butonul de test apare doar cu ?dev=1 în adresă (nu depinde de DEMO_MODE, ca juriul să nu-l vadă).
-const subscribe = () => () => {};
-const getDev = () => new URLSearchParams(window.location.search).get("dev") === "1";
-const getServerDev = () => false;
-
 // Ecranul 7: drop-urile primite, în timp real.
 export function DropsScreen({ fanPageId, handle }: { fanPageId: string; handle: string }) {
   const [banner, setBanner] = useState<string | null>(null);
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dev = useSyncExternalStore(subscribe, getDev, getServerDev);
+  const dev = useDevFlag(); // butonul de test apare doar cu ?dev=1
   const [sending, setSending] = useState(false);
 
   // Chemat de hook când vine un drop nou: notificare + banner animat care dispare după 8 secunde.

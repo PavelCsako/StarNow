@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import type { FanPageStatus } from "@/lib/types";
 import { ApplyForm } from "./apply-form";
-import { DropsScreen } from "./drops-screen";
+import { FanTabs } from "./fan-tabs";
 
 const STORAGE_KEY = "starnow.fanPageId";
 
@@ -130,7 +130,7 @@ export function FanApp() {
   }
 
   if (page.status === "approved") {
-    return <DropsScreen fanPageId={page.id} handle={page.handle} />;
+    return <FanTabs fanPageId={page.id} handle={page.handle} />;
   }
 
   if (page.status === "rejected") {
