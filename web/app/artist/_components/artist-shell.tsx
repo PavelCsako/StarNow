@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AccountMenu } from "@/components/auth/account-menu";
 import { CampaignProvider, useCampaign } from "./campaign-context";
 
 const NAV = [
@@ -63,6 +64,7 @@ function Header() {
               Campanie nouă
             </Link>
           </Button>
+          <AccountMenu />
         </div>
       </div>
       <nav className="mx-auto flex w-full max-w-5xl gap-1 overflow-x-auto px-4 pt-2" aria-label="Pașii campaniei">

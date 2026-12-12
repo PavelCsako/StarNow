@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthGate } from "@/components/auth/auth-gate";
 
 export const metadata: Metadata = { title: "Rezultate" };
 
@@ -13,6 +14,7 @@ const SECTIONS = [
 
 export default function ResultsPage() {
   return (
+    <AuthGate roles={["admin", "artist"]}>
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
       <h1 className="font-heading text-4xl font-semibold">Rezultate</h1>
       <p className="text-sm text-muted-foreground">
@@ -27,5 +29,6 @@ export default function ResultsPage() {
         ))}
       </ul>
     </main>
+    </AuthGate>
   );
 }

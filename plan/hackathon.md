@@ -169,6 +169,7 @@ Pornim sâmbătă la 11:45. Deadline-ul e duminică la 10:00, deci avem aproxima
 | 10:00–11:00 | Selecția finaliștilor · **11:00:** demo live |
 
 ## Modul demo
+- **Conturile:** cu `NEXT_PUBLIC_AUTH_REQUIRED=true`, `/artist` și `/manager` cer login (admin sau artist), iar `/fan` rămâne deschis pentru QR-ul juriului. Înainte de demo ne conectăm pe laptop ca admin. Dacă login-ul dă probleme pe scenă, punem variabila pe `false` și redeploy: aplicația merge ca înainte.
 - **Aprobare dintr-un click:** pe ecranul managerului există butonul „Aprobă toți”, apăsat live după ce juriul aplică prin QR. Ca rezervă, `DEMO_MODE=true` aprobă automat paginile care vin din QR-ul de demo.
 - **Statisticile pe clipuri** (`supabase/demo_link_stats.sql`): leagă statisticile demo de clipuri, pentru „Top clipuri” din dashboard. Îl rulăm din nou după randarea finală, fiindcă o randare înlocuiește clipurile.
 - **Scriptul de resetare** (`supabase/reset_demo.sql`): șterge aplicările și drop-urile de test și păstrează campania NOVA procesată. Îl rulăm înainte de fiecare repetiție și înainte de demo.

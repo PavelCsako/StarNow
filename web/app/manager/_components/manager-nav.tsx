@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { AccountMenu } from "@/components/auth/account-menu";
 
 const TABS = [
   { href: "/manager", label: "Fan page-uri" },
+  { href: "/manager/artisti", label: "Artiști" },
   { href: "/manager/rezultate", label: "Rezultate" },
 ] as const;
 
@@ -21,6 +23,7 @@ export function ManagerNav() {
         <Link href="/artist" className="ml-auto text-sm text-muted-foreground hover:text-foreground">
           Aplicația artistului →
         </Link>
+        <AccountMenu />
       </div>
       <nav className="mx-auto flex w-full max-w-5xl gap-1 overflow-x-auto px-4 pt-2" aria-label="Secțiunile managerului">
         {TABS.map((tab) => {

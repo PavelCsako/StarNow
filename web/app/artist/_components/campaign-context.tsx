@@ -4,9 +4,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { DEMO_ARTIST_ID, DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import type { Artist, Campaign } from "@/lib/types";
+import { AUTH_REQUIRED, useAuth } from "@/components/auth/auth-provider";
 
 // Campania curentă a artistului, comună pentru toate ecranele din /artist.
 // Alegerea se ține minte în browser (localStorage), iar implicit e campania demo din seed.sql.
+// Cu conturi (NEXT_PUBLIC_AUTH_REQUIRED=true), un artist vede doar campaniile lui (profiles.artist_id);
+// adminul și modul fără conturi lucrează pe artistul demo.
 
 const STORAGE_KEY = "starnow.artist.campaign";
 
@@ -40,11 +43,11 @@ function writeStored(id: string) {
 
 type Loaded = { artist: Artist | null; campaigns: Campaign[] } | { error: string };
 
-async function fetchCampaigns(): Promise<Loaded> {
+async function fetchCampaigns(artistId: string): Promise<Loaded> {
   if (!supabase) return { error: "Lipsesc cheile Supabase" };
   const [artistRes, campaignsRes] = await Promise.all([
-    supabase.from("artists").select("*").eq("id", DEMO_ARTIST_ID).maybeSingle(),
-    supabase.from("campaigns").select("*").eq("artist_id", DEMO_ARTIST_ID).order("created_at", { ascending: false }),
+    supabase.from("artists").select("*").eq("id", artistId).maybeSingle(),
+    supabase.from("campaigns").select("*").eq("artist_id", artistId).order("created_at", { ascending: false }),
   ]);
   const failed = artistRes.error ?? campaignsRes.error;
   if (failed) return { error: failed.message };
@@ -76,22 +79,29 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
     setError(null);
   }, []);
 
+  const { profile, loading: authLoading } = useAuth();
+  const artistId = AUTH_REQUIRED && profile?.role === "artist" ? profile.artist_id : DEMO_ARTIST_ID;
+  const waitingForAuth = AUTH_REQUIRED && authLoading;
+  const unlinked = AUTH_REQUIRED && !authLoading && profile?.role === "artist" && !profile.artist_id;
+
   const reload = useCallback(async (): Promise<Campaign[]> => {
-    const result = await fetchCampaigns();
+    if (!artistId) return [];
+    const result = await fetchCampaigns(artistId);
     apply(result);
     return "error" in result ? [] : result.campaigns;
-  }, [apply]);
+  }, [apply, artistId]);
 
   useEffect(() => {
     // Datele se citesc doar în browser, după montare: paginile rămân statice la build (Cache Components).
     let cancelled = false;
-    void fetchCampaigns().then((result) => {
+    if (waitingForAuth || !artistId) return;
+    void fetchCampaigns(artistId).then((result) => {
       if (!cancelled) apply(result);
     });
     return () => {
       cancelled = true;
     };
-  }, [apply]);
+  }, [apply, artistId, waitingForAuth]);
 
   const select = useCallback((id: string) => {
     setCurrentId(id);
@@ -103,12 +113,12 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
       artist,
       campaigns,
       campaign: campaigns.find((c) => c.id === currentId) ?? null,
-      loading,
-      error,
+      loading: !unlinked && (loading || waitingForAuth),
+      error: unlinked ? "Contul tău nu e legat încă de un artist. Cere-i managerului." : error,
       select,
       reload,
     }),
-    [artist, campaigns, currentId, loading, error, select, reload],
+    [artist, campaigns, currentId, loading, error, select, reload, unlinked, waitingForAuth],
   );
 
   return <CampaignContext.Provider value={value}>{children}</CampaignContext.Provider>;
