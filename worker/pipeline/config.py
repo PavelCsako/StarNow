@@ -8,6 +8,10 @@ from dotenv import load_dotenv
 WORKER_DIR = Path(__file__).resolve().parent.parent  # worker/
 load_dotenv(WORKER_DIR / ".env")
 
+# Hugging Face (de unde vine modelul Whisper): fără avertismentele inofensive de pe Windows
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+os.environ.setdefault("HF_HUB_VERBOSITY", "error")
+
 
 def _path(name: str, default: str) -> Path:
     value = Path(os.getenv(name, default))

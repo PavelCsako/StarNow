@@ -68,6 +68,7 @@ def _whisper():
     if _model is None:
         from faster_whisper import WhisperModel  # import târziu: e greu și poate lipsi
 
+        print(f"   încarc modelul Whisper „{config.WHISPER_MODEL}” (prima dată se descarcă: ~1,5 GB pentru medium)…")
         _model = WhisperModel(config.WHISPER_MODEL, device=config.WHISPER_DEVICE, compute_type=config.WHISPER_COMPUTE)
     return _model
 
