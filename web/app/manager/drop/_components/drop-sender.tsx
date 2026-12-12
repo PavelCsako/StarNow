@@ -323,7 +323,7 @@ export function DropSender() {
                 ))}
               </ul>
             )}
-            <p className="text-sm text-muted-foreground">Fiecare pagină primește altă combinație de scene, ca postările să fie originale.</p>
+            <p className="text-sm text-muted-foreground">Paginile primesc combinații diferite de scene, ca postările să fie originale.</p>
           </CardContent>
         </Card>
       </div>
