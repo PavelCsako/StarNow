@@ -115,7 +115,7 @@ export function ManagerScreen() {
 
   if (!supabaseConfigured) {
     return (
-      <p className="rounded-lg border border-line bg-card p-4 text-sm text-muted-foreground">
+      <p className="rounded-2xl border border-line bg-card p-4 text-sm text-muted-foreground">
         Lipsesc cheile Supabase din <code>web/.env.local</code>.
       </p>
     );
@@ -191,7 +191,7 @@ export function ManagerScreen() {
           return (
             <TabsContent key={s} value={s} className="flex flex-col gap-3">
               {loaded && list.length === 0 && (
-                <p className="rounded-xl border border-line bg-card p-6 text-center text-muted-foreground">
+                <p className="rounded-[20px] border border-line bg-card p-6 text-center text-muted-foreground">
                   Nicio pagină în „{LABELS.fanPageStatus[s]}”.
                 </p>
               )}

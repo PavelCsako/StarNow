@@ -209,7 +209,7 @@ export function DropSender() {
   return (
     <>
       <section className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold">Trimite drop</h1>
+        <h1 className="font-heading">Trimite drop</h1>
         <p className="text-sm text-muted-foreground">
           Kitul din „{campaign.song_title}” pleacă la fan page-urile aprobate, cu link care expiră.
         </p>

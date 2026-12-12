@@ -9,13 +9,14 @@ import { CampaignProvider, useCampaign } from "@/components/campaign/campaign-co
 import { CampaignSelect } from "@/components/campaign/campaign-select";
 import { ArtistBadge, SectionHeader } from "@/components/layout/section-header";
 
-// Drop-ul și rezultatele sunt acum la manager și la label; artistul face videoclipurile.
+// Drop-ul e la manager; artistul face videoclipurile și își vede rezultatele (Acasă și Rezultate).
 const TABS = [
-  { href: "/artist", label: "Campania", exact: true },
+  { href: "/artist", label: "Acasă", exact: true },
   { href: "/artist/campanie", label: "1 · Piesa și filmările" },
   { href: "/artist/snippeturi", label: "2 · Snippeturi" },
   { href: "/artist/clipuri", label: "Clipuri" },
   { href: "/artist/calendar", label: "3 · Calendar" },
+  { href: "/artist/rezultate", label: "Rezultate" },
   { href: "/artist/istoric", label: "Istoric" },
 ] as const;
 

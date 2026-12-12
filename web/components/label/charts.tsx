@@ -30,7 +30,7 @@ type TipProps = { active?: boolean; payload?: ReadonlyArray<{ payload?: unknown 
 
 function TipBox({ title, rows }: { title: string; rows: TipRow[] }) {
   return (
-    <div className="rounded-lg border border-line bg-card px-3 py-2 text-sm shadow-lg">
+    <div className="rounded-xl border border-line bg-popover px-3 py-2 text-sm shadow-lg">
       <p className="mb-1 text-xs text-muted-foreground">{title}</p>
       {rows.map((r) => (
         <p key={r.label} className="flex items-center gap-2">

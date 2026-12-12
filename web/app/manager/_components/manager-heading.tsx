@@ -6,7 +6,7 @@ import { useCampaign } from "@/components/campaign/campaign-context";
 export function ManagerHeading() {
   const { artist } = useCampaign();
   return (
-    <h1 className="font-heading text-4xl font-semibold">
+    <h1 className="font-heading">
       {artist ? `Fan page-urile lui ${artist.name}` : "Fan page-uri"}
     </h1>
   );

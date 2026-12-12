@@ -1,16 +1,17 @@
-/* Tema închisă StarNow peste tema „classic” FullCalendar v7 (variabilele --fc-classic-*). */
+/* Tema StarNow peste tema „classic” FullCalendar v7 (variabilele --fc-classic-*).
+   Implicit tema de zi; .dark (tema de noapte) schimbă doar chenarele, butoanele și umbrele. */
 div.sn-cal {
   --fc-classic-background: var(--card);
   --fc-classic-foreground: var(--foreground);
   --fc-classic-muted-foreground: var(--muted-foreground);
   --fc-classic-faint-foreground: var(--muted-foreground);
-  --fc-classic-border: #2f4f4f;
-  --fc-classic-strong-border: #3d6464;
-  --fc-classic-faint: #ffffff0a;
-  --fc-classic-muted: #ffffff14;
-  --fc-classic-strong: #ffffff24;
-  --fc-classic-button: #1f3a3a;
-  --fc-classic-button-border: #2f4f4f;
+  --fc-classic-border: rgba(47, 79, 79, 0.25);
+  --fc-classic-strong-border: rgba(47, 79, 79, 0.45);
+  --fc-classic-faint: #2f4f4f0a;
+  --fc-classic-muted: #2f4f4f14;
+  --fc-classic-strong: #2f4f4f24;
+  --fc-classic-button: #e3ecec;
+  --fc-classic-button-border: rgba(47, 79, 79, 0.3);
   --fc-classic-button-strong: #3cb371;
   --fc-classic-button-strong-border: #3cb371;
   --fc-classic-primary: #3cb371;
@@ -20,6 +21,16 @@ div.sn-cal {
   --fc-classic-background-event-opacity: 24%;
   color: var(--foreground);
   font-size: 0.8125rem;
+}
+
+.dark div.sn-cal {
+  --fc-classic-border: #2f4f4f;
+  --fc-classic-strong-border: #3d6464;
+  --fc-classic-faint: #ffffff0a;
+  --fc-classic-muted: #ffffff14;
+  --fc-classic-strong: #ffffff24;
+  --fc-classic-button: #1f3a3a;
+  --fc-classic-button-border: #2f4f4f;
 }
 
 /* ziua lansării */

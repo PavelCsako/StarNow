@@ -30,8 +30,8 @@ export function FanTabs({ fanPageId, handle }: { fanPageId: string; handle: stri
   return (
     <Tabs value={tab} onValueChange={changeTab} className="gap-4">
       <FanHeader />
-      <TabsList variant="line" className="h-12 w-full border-b border-line">
-        <TabsTrigger value="drops" className="text-base after:bg-brand">
+      <TabsList className="h-12 w-full">
+        <TabsTrigger value="drops" className="text-base">
           Drop-uri
           {unseenDrop && (
             <span
@@ -41,7 +41,7 @@ export function FanTabs({ fanPageId, handle }: { fanPageId: string; handle: stri
             />
           )}
         </TabsTrigger>
-        <TabsTrigger value="upload" className="text-base after:bg-brand">
+        <TabsTrigger value="upload" className="text-base">
           Încarcă
         </TabsTrigger>
       </TabsList>

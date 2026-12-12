@@ -39,12 +39,12 @@ export function StatTile({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-4 sm:p-5", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-2 rounded-[20px] border border-line bg-card p-4 sm:p-5", className)}>
       <p className="text-sm text-muted-foreground">{label}</p>
       <p
         className={cn(
-          "font-heading leading-none font-semibold tracking-tight break-words",
-          hero ? "text-5xl sm:text-6xl" : "text-3xl sm:text-4xl",
+          "font-display leading-none tabular-nums break-words",
+          hero ? "text-6xl sm:text-7xl" : "text-4xl sm:text-5xl",
         )}
       >
         {value}
@@ -88,7 +88,7 @@ export function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-card p-4 sm:p-5", className)}>
+    <section className={cn("flex min-w-0 flex-col gap-4 rounded-[20px] border border-line bg-card p-4 sm:p-5", className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h3 className="font-heading text-lg leading-tight font-semibold">{title}</h3>

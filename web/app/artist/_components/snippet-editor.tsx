@@ -162,9 +162,9 @@ export function SnippetEditor() {
         container: containerRef.current,
         url: songUrl,
         height: 128,
-        waveColor: "#2f4f4f",
+        waveColor: "#5f7f7f", // se vede și pe tema de zi, și pe cea de noapte
         progressColor: "#3cb371",
-        cursorColor: "#ffffff",
+        cursorColor: "#3cb371",
         cursorWidth: 2,
         barWidth: 2,
         barGap: 1,
@@ -327,7 +327,7 @@ export function SnippetEditor() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold">Snippeturi</h1>
+        <h1 className="font-heading">Snippeturi</h1>
         <p className="text-sm text-muted-foreground">
           Marchezi 3–4 bucăți din „{campaign.song_title}”: refrenul, hook-ul, un vers și drop-ul. AI-ul pune scenele cu
           energie pe refren și drop, iar close-up-urile pe versul lent.

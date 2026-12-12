@@ -17,10 +17,10 @@ export function SectionPlaceholder({ title, owner, screens, tables, narrow }: Pr
         ← StarNow
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold">{title}</h1>
+        <h1 className="font-heading">{title}</h1>
         <p className="text-sm text-muted-foreground">Construiește: {owner}</p>
       </header>
-      <section className="rounded-lg border border-line bg-card p-5">
+      <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="mb-3 text-lg font-semibold">Ecrane</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {screens.map((screen) => (

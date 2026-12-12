@@ -1,28 +1,29 @@
 import { formatCompact } from "@/lib/format";
 
-// Culorile graficelor din zona Label. Aplicația e doar pe negru, iar graficele stau pe carduri (--card, #0a1111).
-// Paleta e verificată cu validatorul din skill-ul dataviz (scripts/validate_palette.js), pe fundalul #0a1111:
+// Culorile graficelor din zona Label. Valorile stau în globals.css (--viz-*), câte una pentru tema de noapte și una
+// pentru tema de zi, iar Recharts le primește ca var(--…) (merg în fill, stroke și style).
+// Paleta de noapte e verificată cu validatorul din skill-ul dataviz (scripts/validate_palette.js), pe cardurile închise:
 //   - conturi oficiale #38aa6a + fan page-uri #7a5cd6: trec banda de luminozitate, pragul de saturație, separarea
-//     pentru daltonism (ΔE 24,8) și pentru vederea normală (ΔE 31), iar contrastul e peste 3:1. Verdele brandului
-//     (#3cb371) ieșea puțin din bandă (L 0,684, maxim 0,67), așa că aici e cu un pas mai închis. Violetul e același
+//     pentru daltonism (ΔE 24,8) și pentru vederea normală (ΔE 31), iar contrastul e peste 3:1. Violetul e același
 //     ca în dashboard-ul campaniei, ca fan page-urile să aibă aceeași culoare peste tot.
-//   - auriul zonei (#e8b04b) colorează graficele cu o singură serie; rampa aurie de mai jos trece verificările
-//     pentru etape ordonate (descoperite → în așteptare → aprobate), cea mai închisă treaptă are 3,1:1 pe card.
-//   - gri #5f6b6b (3,45:1): seriile lăsate în fundal, ca să iasă în evidență una singură (ora cea mai bună).
+//   - auriul zonei (#e8b04b) colorează graficele cu o singură serie; rampa aurie trece verificările
+//     pentru etape ordonate (descoperite → în așteptare → aprobate).
+//   - gri: seriile lăsate în fundal, ca să iasă în evidență una singură (ora cea mai bună).
+// Pe tema de zi, aceleași roluri au nuanțe mai închise (verde #23854f, violet #6a4cc6, auriu #9a6b00), ca să aibă contrast pe alb.
 export const VIZ = {
-  surface: "#0a1111",
-  official: "#38aa6a",
-  fans: "#7a5cd6",
-  gold: "#e8b04b",
-  goldRamp: ["#7d5d22", "#b3863a", "#e8b04b"] as const,
-  muted: "#5f6b6b",
-  grid: "#1f2f2f",
-  axis: "#2f4f4f",
-  ink: "#ffffff",
-  inkMuted: "rgba(255, 255, 255, 0.7)",
-  /** Creștere (delta pozitiv): verdele brandului, 7,1:1 pe card. Mereu cu săgeată și semn, nu doar culoare. */
-  up: "#3cb371",
-  hover: "rgba(255, 255, 255, 0.05)",
+  surface: "var(--viz-surface)",
+  official: "var(--viz-official)",
+  fans: "var(--viz-fans)",
+  gold: "var(--viz-gold)",
+  goldRamp: ["var(--viz-gold-1)", "var(--viz-gold-2)", "var(--viz-gold-3)"] as const,
+  muted: "var(--viz-muted)",
+  grid: "var(--viz-grid)",
+  axis: "var(--viz-axis)",
+  ink: "var(--viz-ink)",
+  inkMuted: "var(--viz-ink-muted)",
+  /** Creștere (delta pozitiv): verdele brandului. Mereu cu săgeată și semn, nu doar culoare. */
+  up: "var(--viz-up)",
+  hover: "var(--viz-hover)",
 } as const;
 
 export const SERIES = {

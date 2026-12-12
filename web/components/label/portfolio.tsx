@@ -136,7 +136,7 @@ export function Portfolio() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-heading text-4xl font-semibold">Portofoliul Global Records</h1>
+          <h1 className="font-heading">Artiștii Global Records</h1>
           <p className="text-muted-foreground">{plural(artists.length, "artist", "artiști")} · ultimele 12 luni</p>
         </div>
         <FictionalBadge />
@@ -144,12 +144,12 @@ export function Portfolio() {
 
       {data.error && <p className="rounded-xl border border-destructive/50 bg-card p-4 text-sm text-destructive">{data.error}</p>}
       {slug && !selected && (
-        <p className="rounded-xl border border-line bg-card p-4 text-sm text-muted-foreground">Nu am găsit artistul „{slug}” în roster.</p>
+        <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">Nu am găsit artistul „{slug}” în roster.</p>
       )}
 
       {artists.length > 0 && <Overview artists={artists} stats={stats} onPick={openArtist} />}
 
-      <section className="flex flex-col gap-4 rounded-xl border border-line bg-card p-4 sm:p-5">
+      <section className="flex flex-col gap-4 rounded-[20px] border border-line bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-heading text-2xl font-semibold">Artiștii</h2>

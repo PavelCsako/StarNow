@@ -22,7 +22,7 @@ export function DashboardScreen() {
 
   if (!supabaseConfigured) {
     return (
-      <p className="rounded-lg border border-line bg-card p-4 text-sm text-muted-foreground">
+      <p className="rounded-2xl border border-line bg-card p-4 text-sm text-muted-foreground">
         Lipsesc cheile Supabase din <code>web/.env.local</code>.
       </p>
     );
@@ -35,7 +35,7 @@ export function DashboardScreen() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="font-heading text-4xl font-semibold">Dashboard</h1>
+          <h1 className="font-heading">Rezultate</h1>
           {campaignTitle && <p className="text-muted-foreground">Campania „{campaignTitle}”</p>}
         </div>
         <div className="flex items-center gap-2">

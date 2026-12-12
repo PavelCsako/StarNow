@@ -139,7 +139,7 @@ export function ClipBoard() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-semibold">Clipurile</h1>
+          <h1 className="font-heading">Clipurile</h1>
           <p className="text-sm text-muted-foreground">
             {clips === null
               ? "Se încarcă…"
@@ -185,7 +185,7 @@ export function ClipBoard() {
           ))}
         </div>
       ) : total === 0 ? (
-        <p className="rounded-xl border border-line bg-card p-4 text-sm text-muted-foreground">
+        <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">
           Niciun clip încă. Din pagina campaniei pornești „Generează clipurile”, iar worker-ul le pune aici.
         </p>
       ) : visible.length === 0 ? (
