@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, Download, Loader2, SlidersHorizontal, ThumbsUp } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import { formatSeconds } from "@/lib/format";
 import { CLIP_PHASES, LABELS, type ClipPhase, type ClipStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,12 @@ async function fetchClips(campaignId: string): Promise<ClipRow[] | { error: stri
     .order("potential_score", { ascending: false, nullsFirst: false })
     .order("created_at");
   if (error) return { error: error.message };
-  return (data ?? []) as ClipRow[];
+  const rows = (data ?? []) as ClipRow[];
+  // The demo campaign keeps its old clip records for historical statistics,
+  // while Clipuri shows only the current reels.
+  return campaignId === DEMO_CAMPAIGN_ID
+    ? rows.filter((clip) => clip.checks?.demo_reel === true)
+    : rows;
 }
 
 export function ClipBoard() {
@@ -144,7 +150,7 @@ export function ClipBoard() {
           <p className="text-sm text-muted-foreground">
             {clips === null
               ? "Se încarcă…"
-              : `${total} clipuri 9:16 · ${approved} aprobate · ${scheduled} programate sau publicate. Varianta fără piesă e pentru sunetul oficial din aplicație.`}
+              : `${total} clipuri 9:16 · ${approved} aprobate · ${scheduled} programate sau publicate.${campaign.id === DEMO_CAMPAIGN_ID ? "" : " Varianta fără piesă e pentru sunetul oficial din aplicație."}`}
           </p>
         </div>
         <Button onClick={() => void approveGood()} disabled={bulkBusy || goodDrafts === 0}>
@@ -219,9 +225,10 @@ export function ClipBoard() {
 
 function ClipCard({ clip, onOpen, onStatus }: { clip: ClipRow; onOpen: () => void; onStatus: (next: ClipStatus) => void }) {
   const [variant, setVariant] = useState<"song" | "nosong">("song");
+  const songOnly = clip.checks?.demo_reel === true;
   const problems = checksOf(clip).probleme ?? [];
   const locked = clip.status === "scheduled" || clip.status === "published";
-  const path = variant === "song" ? clip.file_song : clip.file_nosong;
+  const path = songOnly || variant === "song" ? clip.file_song : clip.file_nosong;
 
   return (
     <li
@@ -246,7 +253,7 @@ function ClipCard({ clip, onOpen, onStatus }: { clip: ClipRow; onOpen: () => voi
           {clip.hooks[0] && <p className="line-clamp-2 text-sm font-medium">{clip.hooks[0]}</p>}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <VariantToggle value={variant} onChange={setVariant} />
+          {!songOnly && <VariantToggle value={variant} onChange={setVariant} />}
           <span className="text-xs text-muted-foreground tabular-nums">
             {clip.duration_s !== null ? formatSeconds(Number(clip.duration_s), 0) : "—"}
           </span>
@@ -282,7 +289,7 @@ function ClipCard({ clip, onOpen, onStatus }: { clip: ClipRow; onOpen: () => voi
           )}
           {path && (
             <Button asChild size="xs" variant="outline">
-              <a href={downloadUrl(path, `${clip.kind ?? "clip"}-${variant === "song" ? "cu-piesa" : "fara-piesa"}.mp4`)}>
+              <a href={downloadUrl(path, `${clip.kind ?? "clip"}-${songOnly || variant === "song" ? "cu-piesa" : "fara-piesa"}.mp4`)}>
                 <Download data-icon="inline-start" />
                 Descarcă
               </a>

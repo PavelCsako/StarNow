@@ -55,8 +55,9 @@ export function ClipDetails({
   const [saving, setSaving] = useState(false);
 
   const checks = checksOf(clip);
+  const songOnly = clip.checks?.demo_reel === true;
   const tags = parseHashtags(hashtagText);
-  const path = variant === "song" ? clip.file_song : clip.file_nosong;
+  const path = songOnly || variant === "song" ? clip.file_song : clip.file_nosong;
   const locked = clip.status === "scheduled" || clip.status === "published";
 
   async function save() {
@@ -97,7 +98,7 @@ export function ClipDetails({
             <div className="aspect-[9/16] w-56 overflow-hidden rounded-xl bg-black">
               <ClipVideo key={path ?? "none"} path={path} />
             </div>
-            <VariantToggle value={variant} onChange={setVariant} />
+            {!songOnly && <VariantToggle value={variant} onChange={setVariant} />}
           </div>
 
           <section className="flex flex-col gap-1 text-sm">
@@ -202,7 +203,7 @@ export function ClipDetails({
                 </a>
               </Button>
             )}
-            {clip.file_nosong && (
+            {!songOnly && clip.file_nosong && (
               <Button asChild size="sm" variant="outline">
                 <a href={downloadUrl(clip.file_nosong, `${clip.kind ?? "clip"}-fara-piesa.mp4`)}>
                   <Download data-icon="inline-start" /> Fără piesă
