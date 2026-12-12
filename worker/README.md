@@ -51,6 +51,10 @@ python main.py                     # sau: python main.py --once (rulează coada 
 
 Ai nevoie de **Python 3.11 sau 3.12** și de **FFmpeg** (`winget install Gyan.FFmpeg`). Verifică filtrul pentru subtitrări cu `ffmpeg -filters | findstr subtitles`.
 
+**Modelul Whisper** (`medium`, aproximativ 1,5 GB) se descarcă la prima folosire. Ca să vezi progresul, îl descarci dinainte cu `python main.py --download-whisper`. Dacă se oprește, se reia de unde a rămas. Pe un Wi-Fi încet ai două variante în `.env`:
+- `WHISPER_MODEL=small` (aproximativ 0,5 GB)
+- `WHISPER_MODEL=off`: fără Whisper. Versurile merg tot, dacă au timpi LRC, dar nu mai ai subtitrări din vorbire.
+
 ### Test rapid, fără Supabase și fără material real
 
 ```bash

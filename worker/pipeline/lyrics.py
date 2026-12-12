@@ -63,13 +63,49 @@ def _from_lrc(lyrics: str) -> list[dict]:
     return words
 
 
+WHISPER_OFF = {"", "off", "none", "0", "nu"}
+# Fișierele pe care le ia faster-whisper din repo-ul modelului (ca faster_whisper.utils.download_model)
+WHISPER_FILES = ["config.json", "preprocessor_config.json", "model.bin", "tokenizer.json", "vocabulary.*"]
+
+
+def whisper_off() -> bool:
+    return config.WHISPER_MODEL.strip().lower() in WHISPER_OFF
+
+
+def model_path() -> str:
+    """Folderul local al modelului Whisper. Dacă lipsește, îl descarcă de pe Hugging Face, CU bară de progres
+    (faster-whisper descarcă fără bară, iar 1,5 GB pe un Wi-Fi încet arată ca o blocare). Se reia de unde a rămas."""
+    name = config.WHISPER_MODEL.strip()
+    if Path(name).is_dir():  # cale către un model descărcat deja
+        return name
+    try:
+        from faster_whisper.utils import _MODELS
+        repo = _MODELS.get(name, name)
+    except Exception:
+        repo = name
+    if "/" not in repo:
+        repo = f"Systran/faster-whisper-{repo}"
+    from huggingface_hub import snapshot_download
+
+    return snapshot_download(repo, allow_patterns=WHISPER_FILES)
+
+
+def download_model() -> None:
+    """`python main.py --download-whisper`: descarcă modelul dinainte, cu bară de progres."""
+    if whisper_off():
+        print("Whisper e oprit în worker/.env (WHISPER_MODEL=off).")
+        return
+    print(f"Descarc modelul Whisper „{config.WHISPER_MODEL}” (medium ~1,5 GB, small ~0,5 GB). Se reia de unde a rămas.")
+    print(f"Gata: {model_path()}")
+
+
 def _whisper():
     global _model
     if _model is None:
         from faster_whisper import WhisperModel  # import târziu: e greu și poate lipsi
 
-        print(f"   încarc modelul Whisper „{config.WHISPER_MODEL}” (prima dată se descarcă: ~1,5 GB pentru medium)…")
-        _model = WhisperModel(config.WHISPER_MODEL, device=config.WHISPER_DEVICE, compute_type=config.WHISPER_COMPUTE)
+        print(f"   încarc modelul Whisper „{config.WHISPER_MODEL}” (prima dată se descarcă: medium ~1,5 GB, small ~0,5 GB)…")
+        _model = WhisperModel(model_path(), device=config.WHISPER_DEVICE, compute_type=config.WHISPER_COMPUTE)
     return _model
 
 
@@ -80,6 +116,11 @@ def transcribe_words(path: Path, start: float | None = None, length: float | Non
     if cache.exists():
         return json.loads(cache.read_text(encoding="utf-8"))
     global _warned
+    if whisper_off():
+        if not _warned:
+            print("   (Whisper oprit din .env: fără subtitrări din vorbire; versurile merg cu timpi LRC)")
+            _warned = True
+        return []
     try:
         model = _whisper()
     except Exception as exc:  # faster-whisper nu e instalat sau modelul nu se poate încărca

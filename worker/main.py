@@ -5,6 +5,7 @@ Pornire:
     python main.py --once                 # rulează ce e în coadă și se oprește
     python main.py --enqueue analyze render   # adaugă joburi pentru campania demo (fără SQL Editor)
     python main.py --local                # fără Supabase: analiză + clipuri + kit pe input/test/ (filmări fictive)
+    python main.py --download-whisper     # descarcă modelul Whisper dinainte, cu bară de progres
     python make_test_media.py             # filmări și piesă fictive, pentru teste
 
 Contractul (plan/hackathon.md → „Contractele dintre părți”):
@@ -21,7 +22,7 @@ import traceback
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
-from pipeline import analyze, config, render
+from pipeline import analyze, config, lyrics, render
 
 DEMO_CAMPAIGN = "00000000-0000-0000-0000-0000000000c1"
 TEST_CAMPAIGN = "test"  # filmările fictive din make_test_media.py
@@ -146,8 +147,12 @@ def main() -> None:
     parser.add_argument("--enqueue", nargs="+", metavar="TIP", help="adaugă joburi: analyze, render")
     parser.add_argument("--campaign", default=DEMO_CAMPAIGN, help="campania pentru --enqueue")
     parser.add_argument("--max-clips", type=int, default=6)
+    parser.add_argument("--download-whisper", action="store_true",
+                        help="descarcă modelul Whisper dinainte, cu bară de progres, și se oprește")
     args = parser.parse_args()
-    if args.local:
+    if args.download_whisper:
+        lyrics.download_model()
+    elif args.local:
         local(args.local, args.max_clips)
     elif args.enqueue:
         enqueue(connect(), args.campaign, args.enqueue, args.max_clips)
