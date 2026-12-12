@@ -19,6 +19,7 @@ Suntem 3. Fiecare are o bucată clară și una mică de rezervă. Numerele ecran
 - FFmpeg: tăiere, 9:16 (pe centru sau cu fundal blurat), snippetul ca sunet, randare la 1080p
 - Subtitrări pe cuvânt din versurile oficiale, caption, hashtag-uri și 2–3 hook-uri pe clip
 - Împărțirea scenelor pe artist sau kit (`scenes.destination`) și watermark pe snippet
+- Verificarea automată a clipurilor după [regulile platformelor](algoritmi.md#regulile-pentru-clipurile-generate-de-starnow): format, hook în primele 2 s, durată, zona sigură pentru text
 - Ia joburile din tabela `jobs` și urcă rezultatele în Storage
 - **Generează campania demo NOVA până duminică la 04:00**
 - **Rezervă:** tăieturi pe beat (librosa) și [sincronizarea audio a dublelor](tehnic.md#sincronizarea-audio-a-dublelor)
@@ -28,6 +29,7 @@ Suntem 3. Fiecare are o bucată clară și una mică de rezervă. Numerele ecran
 - Ecranele 6–10: Aplicare (criterii, acord), Drop-uri (link semnat care expiră), Încarcă, Calendar (doar în ferestrele permise), Statistici
 - Ecranul 4, pentru manager: Descoperite · În așteptare · Aprobate · Respinse, cu date fictive (vezi [Fan Radar](tehnic.md#fan-radar-descoperirea-fan-page-urilor))
 - QR-ul de aplicare pentru demo, testat pe 5+ telefoane (iOS și Android)
+- Ghidul de postare din tabul Drop-uri: cum editează pagina ca postarea să fie originală, sunetul oficial, maximum 5 hashtag-uri ([algoritmi.md](algoritmi.md#ce-înseamnă-pentru-fan-page-uri))
 - Ecranul 5: dashboard-ul cu KPI-urile, plus scriptul care inserează date fictive live în timpul demo-ului
 - **Rezervă:** animația de la primirea drop-ului, fiindcă acolo e efectul „wow”
 
@@ -112,6 +114,7 @@ Sursa: [hackstage.ai/rules](https://hackstage.ai/rules). Versiunea în română 
 | *„De ce ar participa fan page-urile fără bani?”* | Primesc acces exclusiv și timpuriu la material oficial, iar artistul le poate reposta. Practica există deja, dar se face manual, prin DM-uri. |
 | *„Nu e la fel ca RHEI sau OpusClip?”* | Partea de clipuri seamănă. **Rețeaua de fani reali, cu calendar comun și kit oficial, nu o face nimeni.** |
 | *„Nu e la fel ca Clouted?”* | Clouted își creează propriile pagini. Noi lucrăm cu fani reali, transparent. În 2026, presa a criticat tocmai paginile false și promovările plătite nedeclarate (vezi [cercetare.md](cercetare.md#piața-de-fan-page-uri)). |
+| *„Instagram și TikTok nu penalizează repostările?”* | Ba da, și tocmai de aceea fan page-urile nu primesc clipuri gata făcute. Primesc material brut, pe care fiecare îl editează în stilul lui. Platformele recompensează exact transformarea asta (vezi [algoritmi.md](algoritmi.md#ce-înseamnă-pentru-fan-page-uri)). |
 | *„De unde aveți datele?”* | Din API-urile oficiale TikTok și Instagram (vezi [tehnic.md](tehnic.md#api-uri)). În demo folosim date fictive, cum cere regulamentul. |
 | *„Mulți administratori de fan page-uri sunt minori.”* | Confirmăm vârsta la aplicare. Sub 16 ani cerem acordul părinților. Păstrăm minimum de date. |
 | *„Cum se aplică la un label mare?”* | Fiecare lansare are ore de filmare nefolosite. La un label cu zeci de lansări pe an și un catalog mare, StarNow merge și pentru piese vechi (vezi trendul de nostalgie din [cercetare.md](cercetare.md#cifre-cheie)). |

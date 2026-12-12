@@ -12,6 +12,7 @@ StarNow transformă filmările unui artist într-o campanie completă de lansare
 - [`plan/hackathon.md`](plan/hackathon.md): rolurile, planul pe ore, regulamentul, întrebările juriului
 - [`plan/cercetare.md`](plan/cercetare.md): ce merge pe social media, exemple, biblioteca de clipuri, concurența
 - [`plan/tehnic.md`](plan/tehnic.md): propuneri tehnice, descoperirea fan page-urilor, API-uri, legal
+- [`plan/algoritmi.md`](plan/algoritmi.md): cum distribuie TikTok, Reels, Facebook și Shorts clipurile și ce reguli trebuie să respecte fiecare clip
 
 ---
 
@@ -291,7 +292,8 @@ Randarea clipurilor durează câteva minute, așa că în demo pornim de la o ca
 └── plan/
     ├── hackathon.md   # roluri, plan pe ore, regulament, juriu
     ├── cercetare.md   # cercetare de piață, biblioteca de clipuri, concurență
-    └── tehnic.md      # propuneri tehnice, Fan Radar, API-uri, legal
+    ├── tehnic.md      # propuneri tehnice, Fan Radar, API-uri, legal
+    └── algoritmi.md   # algoritmii platformelor și regulile pentru clipuri
 ```
 
 Propunere pentru restul codului: `web/` pentru aplicația Next.js și `worker/` pentru procesarea video în Python.

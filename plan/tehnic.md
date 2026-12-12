@@ -10,12 +10,15 @@ Nu schimbă ce e decis în README. Sunt propuneri pe care echipa le acceptă sau
 
 | Subiect | Acum în README | Propunere | De ce |
 |---|---|---|---|
-| Decupare 9:16 | Pe centru sau cu fundal blurat | Rămâne așa în MVP. Ca upgrade: crop-ul urmărește fața artistului (MediaPipe), cu mișcare netezită. | La cadrele largi, crop-ul pe centru poate tăia artistul din cadru |
+| Decupare 9:16 | Pe centru sau cu fundal blurat | Pe centru în MVP, iar fundalul blurat doar ca rezervă, fiindcă platformele preferă ecranul plin. Ca upgrade: crop-ul urmărește fața artistului (MediaPipe), cu mișcare netezită. | La cadrele largi, crop-ul pe centru poate tăia artistul din cadru |
 | Versuri sincronizate | faster-whisper le sincronizează pe cuvânt cu vocea din piesă | Folosim **textul oficial** al versurilor și luăm din Whisper **doar timpii** (`lyric-align` sau `stable-ts`). Separarea vocii cu Demucs o testăm pe piesa noastră. | Whisper nu e făcut pentru voce cântată: peste instrumental greșește și textul, și timpii |
 | Subtitrări | Pillow + numpy | Fișiere **ASS** cu efect karaoke (`\kf`), arse cu FFmpeg. Pillow rămâne pentru carduri și hook-uri. | Evidențierea cuvânt cu cuvânt vine direct din libass, fără cod de randare |
 | Snippeturi | Marcate manual pe forma de undă | Marcarea manuală rămâne baza. După hackathon, `allin1` propune automat refrenul și strofele. | allin1 etichetează segmentele piesei și beat-urile |
 | Sincronizarea dublelor | Nu există | Dacă filmăm pe playback, aflăm în ce secundă a piesei e fiecare dublă ([mai jos](#sincronizarea-audio-a-dublelor)) | Lip-sync corect automat, behind the scenes detectat automat, procent exact de material folosit |
-| Watermark | Același kit pentru toate paginile, cu snippetul marcat | **Watermark unic pe fiecare pagină**: vizibil (FFmpeg `drawtext`) în MVP, invizibil în audio (`audiowmark`) în producție | Dacă snippetul scapă, știm de la cine |
+| Watermark | Același kit pentru toate paginile, cu snippetul marcat | **Watermark unic și invizibil pe fiecare pagină.** În MVP: ID-ul paginii în metadatele fișierului, plus un watermark vizibil doar pe previzualizare. În producție: în audio, cu `audiowmark`. | Dacă snippetul scapă, știm de la cine. Un watermark vizibil pe fișierul de postat poate fi tratat de TikTok drept „logo-ul altcuiva”, iar clipul iese din For You ([algoritmi.md](algoritmi.md#ce-înseamnă-pentru-fan-page-uri)). |
+| Sunetul în fișierele exportate | Snippetul e pus ca sunet în clip | Două variante: **cu piesa** (YouTube Shorts, Facebook, previzualizare) și **fără piesă** (TikTok, Instagram, unde se adaugă sunetul oficial din aplicație) | Audio-ul urcat de utilizator poate fi pus pe mute și nu se adună pe sunetul oficial ([algoritmi.md](algoritmi.md#tiktok)) |
+| Kitul | Același kit pentru toate paginile | **Combinații diferite de scene** pe fiecare pagină, plus un ghid de editare în tabul Drop-uri | Multe pagini cu același clip arată ca duplicate, iar TikTok, Instagram și Facebook taie distribuția conținutului neoriginal |
+| Verificarea clipurilor | Nu există | Worker-ul verifică [regulile platformelor](algoritmi.md#regulile-pentru-clipurile-generate-de-starnow) (format, hook, durată, zona sigură) și calculează un scor de potențial | Clipurile respectă regulile înainte să ajungă în calendar |
 | Acordul | Fără redistribuire, ferestre de postare, mențiunea artistului | În plus: **sunetul oficial** obligatoriu pe TikTok, eticheta „Material oficial de la @artist” și confirmarea vârstei | Folosirile se adună pe sunetul artistului. Colaborarea e transparentă. Respectăm GDPR. |
 | KPI-uri | Reach, statistici, pagini active, cel mai bun snippet, material folosit, programat vs. publicat, ore economisite | În plus: **folosiri ale sunetului oficial** și **valoarea echivalentă a promovării** (postările fanilor × 150 $, prețul minim al unui influencer conform NPR) | Cifre bune pentru criteriul Impact (30%) |
 | Publicarea | Automată unde API-ul permite, altfel notificare | Pas intermediar pe TikTok: clipul ajunge ca **draft în inboxul artistului**, iar el apasă publicare | Artistul păstrează controlul, iar aplicația nu publică în numele lui |
@@ -38,8 +41,9 @@ piesa + versuri + filmări + snippeturi marcate
   ├─► 6. ÎMPĂRȚIRE     cele mai bune → artist | restul → kit
   ├─► 7. CROP 9:16     pe centru sau blurat (MVP) → urmărirea feței (upgrade)
   ├─► 8. TEXT          hook (primele 2 s) + subtitrări ASS karaoke + eticheta „Editat cu AI”
-  ├─► 9. WATERMARK     pe kit: numele fan page-ului (drawtext)
-  └─► 10. CALENDAR     plasare în cele 3 faze + caption și hashtag-uri
+  ├─► 9. WATERMARK     pe kit: ID-ul fan page-ului, invizibil
+  ├─► 10. VERIFICARE   regulile platformelor (algoritmi.md) + scorul de potențial
+  └─► 11. CALENDAR     plasare în cele 3 faze + caption și hashtag-uri
 ```
 
 ## Sincronizarea audio a dublelor

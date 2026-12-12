@@ -46,6 +46,8 @@ Pe ce se bazează deciziile din [README](../README.md). Cifrele marcate *(sursă
 | **Instagram Reels** | **Postările Collab** apar pe profilurile tuturor co-autorilor (până la 3) și primesc audiența fiecăruia. **Trial Reels** arată clipul întâi persoanelor care nu te urmăresc, ca test. | Artistul și fan page-ul pot posta un clip împreună. Trial Reels nu acceptă colaboratori. |
 | **YouTube Shorts** | Fiecare Short care folosește piesa poate avea **link spre videoclipul oficial** | Unelte de remix pentru videoclip: Sound (până la 90 de secunde de audio), Cut (5 secunde de video), Green Screen, Collab |
 
+Cum funcționează algoritmii și ce trebuie să respecte un clip ca să fie distribuit: [algoritmi.md](algoritmi.md).
+
 ---
 
 ## Piața de fan page-uri
