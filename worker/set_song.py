@@ -1,6 +1,7 @@
 """Pune datele reale ale piesei în Supabase (fără SQL Editor): versurile și secundele snippeturilor.
 
     python set_song.py --show
+    python set_song.py --demo      # materialul fictiv de test devine materialul campaniei demo (fără filmare)
     python set_song.py --lyrics versuri.txt --snippets "verse=0:15-0:30 chorus=0:45-1:00 hook=1:02-1:10 drop=2:00-2:08"
     python set_song.py --title "Titlul piesei" --song piesa.mp3 --release 2026-12-19
 
@@ -10,11 +11,14 @@ Folosește cheia din worker/.env. Schimbă doar date, nu schema.
 """
 
 import argparse
+import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
-from main import DEMO_CAMPAIGN, connect
+from main import DEMO_CAMPAIGN, TEST_CAMPAIGN, connect
+from pipeline import config
 
 LABELS = {"chorus": "Refren", "hook": "Hook", "verse": "Strofa", "drop": "Drop"}
 
@@ -52,11 +56,34 @@ def main() -> None:
     parser.add_argument("--title", help="titlul piesei")
     parser.add_argument("--song", help="numele fișierului piesei din input/<campanie>/")
     parser.add_argument("--release", help="data lansării, AAAA-LL-ZZ")
+    parser.add_argument("--demo", action="store_true",
+                        help="copiază filmările și piesa fictive din input/test/ și pune versurile și snippeturile lor")
     args = parser.parse_args()
 
     db = connect()
     campaign = db.table("campaigns").select("*").eq("id", args.campaign).single().execute().data
     changes = {}
+    if args.demo:
+        test = config.INPUT_DIR / TEST_CAMPAIGN
+        info_file = test / "campaign.json"
+        if not info_file.exists():
+            sys.exit("Lipsește materialul de test. Rulează întâi: python make_test_media.py")
+        info = json.loads(info_file.read_text(encoding="utf-8"))
+        target = config.INPUT_DIR / args.campaign
+        target.mkdir(parents=True, exist_ok=True)
+        song_name = campaign.get("song_path") or "piesa.mp3"
+        copied = 0
+        for f in test.iterdir():
+            if f.suffix.lower() in config.VIDEO_EXT:
+                shutil.copyfile(f, target / f.name)
+                copied += 1
+        shutil.copyfile(test / info["song_path"], target / song_name)
+        print(f"Am copiat {copied} filmări fictive și piesa în {target}")
+        changes["lyrics"] = info["lyrics"]
+        changes["song_path"] = song_name
+        existing = db.table("snippets").select("*").eq("campaign_id", args.campaign).execute().data
+        if not args.snippets and not existing:  # snippeturile puse deja de echipă rămân neatinse
+            args.snippets = " ".join(f"{s['type']}={s['start_s']}-{s['end_s']}" for s in info["snippets"])
     if args.lyrics:
         changes["lyrics"] = args.lyrics.read_text(encoding="utf-8").strip()
     if args.title:

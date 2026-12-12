@@ -112,6 +112,8 @@ python set_song.py --title "Titlul piesei" --song piesa.mp3 --release 2026-12-19
 
 Snippeturile date așa le înlocuiesc pe cele vechi ale campaniei.
 
+**Fără filmare reală:** `python set_song.py --demo` copiază filmările și piesa fictive din `input/test/` în folderul campaniei demo și pune versurile lor (cu timpi) în baza de date. Snippeturile existente rămân neatinse. Apoi rulezi joburile ca de obicei, iar aplicația are clipuri și kit adevărate pentru demo.
+
 ## Cum pornești un job (fără aplicația web)
 
 ```bash
