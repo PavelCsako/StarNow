@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
-import { DEMO_ARTIST_ID, DEMO_MODE } from "@/lib/demo";
+import { DEMO_ARTIST_ID } from "@/lib/demo";
 import { LABELS, PLATFORMS, type Platform } from "@/lib/types";
 import { officialLabel, useArtistInfo, type ArtistInfo } from "./use-artist-info";
 
@@ -63,7 +63,8 @@ export function ApplyForm({ onSubmitted }: { onSubmitted: (id: string) => void }
         platform,
         followers: followersNumber,
         source: "application",
-        status: DEMO_MODE ? "approved" : "pending",
+        // Mereu „În așteptare”, și în modul demo: aprobarea o dă managerul, pe ecranul lui.
+        status: "pending",
         agreement_accepted_at: new Date().toISOString(),
         age_confirmed: true,
         // initial_status rămâne null, ca reset_demo.sql să știe că aplicarea e de ștears.
