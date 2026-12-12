@@ -1,18 +1,11 @@
-import { SectionPlaceholder } from "@/components/section-placeholder";
+import { ManagerScreen } from "@/components/manager/manager-screen";
 
+// /manager: ecranul 4, vederea artistului („Fan page-urile mele”). Toată logica stă în componenta client ManagerScreen.
 export default function ManagerPage() {
   return (
-    <SectionPlaceholder
-      title="Fan page-uri"
-      owner="Alex (branch alex/fan)"
-      screens={[
-        "4 · Taburi: Descoperite · În așteptare · Aprobate · Respinse",
-        "Scorul de încredere și motivele (deja calculate în seed.sql)",
-        "Avertismente: cont oficial, știri, inactivă, nouă, rețea gestionată, engagement suspect",
-        "Butonul „Aprobă toți” pentru demo",
-        "Link și QR de aplicare",
-      ]}
-      tables={["fan_pages", "drops", "drop_deliveries"]}
-    />
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
+      <h1 className="font-heading text-4xl font-semibold">Fan page-urile mele</h1>
+      <ManagerScreen />
+    </main>
   );
 }
