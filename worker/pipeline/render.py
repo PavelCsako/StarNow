@@ -1,133 +1,111 @@
-"""Jobul `render`: face clipurile 9:16 (cu și fără piesă), le urcă în Storage și le scrie în `clips`.
+"""Jobul `render`: face clipurile 9:16 ale artistului, kitul pentru fan page-uri și le urcă în Storage.
 
-Versiune minimală, ca să avem repede primul clip cap-coadă. De dezvoltat (plan/tehnic.md):
-potrivirea mai bună scenă ↔ snippet, subtitrări ASS karaoke, hook-ul din primele 2 secunde,
-fișierele kitului (kits/{campaign_id}/scenes/{scene_id}.mp4 și kits/{campaign_id}/snippet.mp3),
-crop-ul care urmărește fața, tăieturile pe beat.
+Pașii (plan/tehnic.md → Pipeline-ul video):
+1. beat-urile piesei și timpii versurilor (LRC sau faster-whisper aliniat pe versurile oficiale)
+2. planul: ce clipuri, din ce scene, pe ce snippet (planner.py), plus ora din calendar
+3. textele (LLM sau șabloane): descriere, hashtag-uri, 3 hook-uri
+4. montajul (editor.py): crop 9:16, hook, titlu, karaoke, „Editat cu AI”, piesa sau sunetul original
+5. verificările (checks.py) și scorul de potențial
+6. Storage: clips/{campaign_id}/{clip_id}_song.mp4 și _nosong.mp4, apoi rândurile din `clips`
+7. `scenes.destination` (folosite în clipuri → artist, restul → kit) și fișierele kitului (kits.py):
+   kits/{campaign_id}/scenes/{scene_id}.mp4 și kits/{campaign_id}/snippet.mp3
+
+Payload (opțional): {"max_clips": 6, "kinds": ["teaser", "lipsync"], "kit": true}
 """
 
-import os
-import subprocess
-import tempfile
+import json
 import uuid
-from pathlib import Path
 
-from . import checks, llm
-
-INPUT_DIR = Path(os.getenv("INPUT_DIR", "input"))
-
-# Tipul scenei -> (tipul clipului, faza din calendar, tipul de snippet preferat)
-PLAN = {
-    "dance": ("teaser", "before", "hook"),
-    "closeup": ("lipsync", "release", "chorus"),
-    "bts": ("bts", "before", None),
-    "blooper": ("blooper", "after", None),
-    "other": ("pov", "after", "verse"),
-}
+from . import analyze, beats, checks, config, editor, kits, llm, lyrics, media, planner, storage
 
 
-def cut_vertical(src: Path, start: float, length: float, out: Path,
-                 song: Path | None = None, song_start: float = 0.0, keep_audio: bool = True) -> None:
-    """Taie [start, start + length] din `src`, crop 9:16 pe centru, 1080x1920, H.264 + AAC.
-
-    Cu `song`: sunetul e piesa, de la `song_start`. Fără `song`: sunetul original
-    (keep_audio=True) sau deloc (keep_audio=False, pentru varianta în care fanii pun sunetul oficial).
-    Sursa trebuie să fie orizontală (crop-ul taie pe lățime).
-    """
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.2f}", "-t", f"{length:.2f}", "-i", str(src)]
-    if song:
-        cmd += ["-ss", f"{song_start:.2f}", "-t", f"{length:.2f}", "-i", str(song), "-map", "0:v:0", "-map", "1:a:0"]
-    elif keep_audio:
-        cmd += ["-map", "0:v:0", "-map", "0:a:0?"]
-    else:
-        cmd += ["-map", "0:v:0", "-an"]
-    cmd += [
-        "-vf", "crop=ih*9/16:ih,scale=1080:1920",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-r", "30", "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out),
-    ]
-    subprocess.run(cmd, check=True)
+def _face_hints(campaign_id: str) -> dict:
+    f = config.OUTPUT_DIR / campaign_id / "analysis.json"
+    if not f.exists():
+        return {}
+    return {key: extra.get("face_x") for key, extra in json.loads(f.read_text(encoding="utf-8")).items()}
 
 
-def pick_snippet(snippets: list[dict], wanted: str | None) -> dict | None:
-    if wanted is None:
-        return None
-    return next((s for s in snippets if s["type"] == wanted), snippets[0] if snippets else None)
-
-
-def upload(db, local: Path, remote: str) -> None:
-    db.storage.from_("clips").upload(
-        path=remote, file=local.read_bytes(), file_options={"content-type": "video/mp4", "upsert": "true"}
-    )
+def _energy(plan: dict) -> float:
+    total = sum(seg["dur"] for seg in plan["segments"]) or 1.0
+    return sum(int(seg["scene"].get("energy") or 3) * seg["dur"] for seg in plan["segments"]) / total
 
 
 def run(db, job) -> None:
     campaign_id = job["campaign_id"]
-    max_clips = int((job.get("payload") or {}).get("max_clips", 6))
+    payload = job.get("payload") or {}
+    max_clips = int(payload.get("max_clips", 6))
 
     campaign = db.table("campaigns").select("*").eq("id", campaign_id).single().execute().data
-    artist = db.table("artists").select("name").eq("id", campaign["artist_id"]).single().execute().data
+    artist = db.table("artists").select("name").eq("id", campaign["artist_id"]).single().execute().data["name"]
+    title = campaign["song_title"]
     snippets = db.table("snippets").select("*").eq("campaign_id", campaign_id).order("start_s").execute().data
-    scene_rows = (
-        db.table("scenes").select("*").eq("campaign_id", campaign_id).eq("destination", "artist")
-        .order("energy", desc=True).limit(max_clips).execute().data
-    )
+    scene_rows = db.table("scenes").select("*").eq("campaign_id", campaign_id).order("start_s").execute().data
     if not scene_rows:
-        raise ValueError("Nu există scene pentru artist. Rulează întâi jobul `analyze`.")
+        raise ValueError("Nu există scene. Rulează întâi jobul `analyze`.")
 
-    folder = INPUT_DIR / campaign_id
-    song = folder / campaign["song_path"] if campaign.get("song_path") else None
-    if song is not None and not song.exists():
-        raise FileNotFoundError(f"Nu găsesc piesa: {song.resolve()}")
+    folder = config.INPUT_DIR / campaign_id
+    song = analyze.song_file(campaign, folder)
+    song_len = media.duration(song) if song else 0.0
+    beat_list = beats.beat_times(song)
+    song_words = lyrics.word_timings(song, campaign.get("lyrics"))
+    print(f"   piesa: {song.name if song else '—'} · {len(beat_list)} beat-uri · {len(song_words)} cuvinte cu timpi")
 
-    out_dir = Path(tempfile.mkdtemp(prefix="starnow_clips_"))
-    rows = []
-    for scene in scene_rows:
-        kind, phase, wanted = PLAN.get(scene.get("type") or "other", PLAN["other"])
-        snippet = pick_snippet(snippets, wanted)
-        minim, maxim = checks.LIMITE.get(kind, (7, 30))
-        scene_len = float(scene["end_s"]) - float(scene["start_s"])
-        snippet_len = float(snippet["end_s"]) - float(snippet["start_s"]) if snippet else maxim
-        length = max(1.0, min(scene_len, snippet_len, maxim))
+    plans = planner.plan_clips(scene_rows, snippets, beat_list, song_len, has_song=song is not None,
+                               max_clips=max_clips, kinds=payload.get("kinds"))
+    if not plans:
+        raise ValueError("Nu pot face niciun clip din scenele analizate (verifică piesa și filmările).")
+    planner.schedule(plans, campaign.get("release_date"), campaign.get("days_before") or 10, campaign.get("days_after") or 10)
 
+    work = config.OUTPUT_DIR / campaign_id / "clips"
+    hints = _face_hints(campaign_id)
+    rows, used = [], set()
+    for plan in plans:
         clip_id = str(uuid.uuid4())
-        src = folder / scene["source_file"]
-        song_file = out_dir / f"{clip_id}_song.mp4"
-        nosong_file = out_dir / f"{clip_id}_nosong.mp4"
-        start = float(scene["start_s"])
-        if snippet and song:
-            cut_vertical(src, start, length, song_file, song=song, song_start=float(snippet["start_s"]))
-            cut_vertical(src, start, length, nosong_file, keep_audio=False)
-        else:  # behind the scenes și bloopers păstrează sunetul original în ambele variante
-            cut_vertical(src, start, length, song_file)
-            cut_vertical(src, start, length, nosong_file)
-
-        problems = checks.verifica_clip(song_file, kind)
-        texts = llm.write_texts(scene, snippet, artist["name"], campaign["song_title"])
-        remote_song = f"{campaign_id}/{clip_id}_song.mp4"
-        remote_nosong = f"{campaign_id}/{clip_id}_nosong.mp4"
-        upload(db, song_file, remote_song)
-        upload(db, nosong_file, remote_nosong)
+        main_id = planner.main_scene_id(plan)
+        main_scene = next((s for s in scene_rows if s["id"] == main_id), None)
+        window = lyrics.words_between(song_words, plan["song_start"], plan["song_start"] + plan["length"]) \
+            if plan["audio"] == "song" else []
+        texts = llm.write_texts(main_scene, plan["snippet"], artist, title, kind=plan["kind"], phase=plan["phase"],
+                                release_date=campaign.get("release_date"),
+                                lyrics_line=" ".join(w["w"] for w in window[:12]) or None)
+        info = editor.render_clip(
+            plan, folder, song, work, clip_id, hook=texts["hooks"][0] if texts["hooks"] else None,
+            title=f"{artist} — {title}", song_words=song_words,
+            meta_comment=f"StarNow · {artist} — {title} · editat cu AI · clip {clip_id}", face_hints=hints,
+        )
+        verificari = checks.lista_reguli(info["song"], info["nosong"], plan["kind"], info, plan["audio"],
+                                         plan["lipsync_ratio"], texts["caption"])
+        file_song = storage.upload(db, "clips", info["song"], f"{campaign_id}/{clip_id}_song.mp4")
+        file_nosong = storage.upload(db, "clips", info["nosong"], f"{campaign_id}/{clip_id}_nosong.mp4")
+        used.update(seg["scene"]["id"] for seg in plan["segments"])
 
         rows.append({
             "id": clip_id,
             "campaign_id": campaign_id,
-            "scene_id": scene["id"],
-            "snippet_id": snippet["id"] if snippet else None,
-            "kind": kind,
-            "phase": phase,
-            "file_song": f"clips/{remote_song}",
-            "file_nosong": f"clips/{remote_nosong}",
-            "duration_s": round(length, 2),
+            "scene_id": main_id,
+            "snippet_id": plan["snippet"]["id"] if plan["snippet"] else None,
+            "kind": plan["kind"],
+            "phase": plan["phase"],
+            "file_song": file_song,
+            "file_nosong": file_nosong,
+            "duration_s": round(media.duration(info["song"]), 2),
             "caption": texts["caption"],
             "hashtags": texts["hashtags"][:5],
             "hooks": texts["hooks"],
             "status": "draft",
-            "potential_score": checks.scor_potential(problems, scene.get("energy")),
-            "checks": {"probleme": problems},
+            "potential_score": checks.scor_potential(verificari["probleme"], _energy(plan)),
+            "checks": verificari,
+            "scheduled_at": plan.get("scheduled_at"),
         })
-        print(f"   clip {kind}: {length:.1f} s, {len(problems)} probleme")
+        lip = f", lip-sync {round(plan['lipsync_ratio'] * 100)}%" if plan["lipsync_ratio"] is not None else ""
+        print(f"   clip {plan['kind']:<9} {plan['phase']:<7} {plan['length']:5.1f} s · {len(plan['segments'])} cadre{lip} · "
+              f"{len(verificari['probleme'])} probleme · scor {rows[-1]['potential_score']}")
 
     # Clipurile noi le înlocuiesc pe cele vechi ale campaniei (inclusiv cele fictive din seed).
     db.table("clips").delete().eq("campaign_id", campaign_id).execute()
     db.table("clips").insert(rows).execute()
+
+    kits.set_destinations(db, campaign_id, used)
+    if payload.get("kit", True):
+        kits.build(db, campaign, artist, scene_rows, used, folder, song, snippets, hints)
