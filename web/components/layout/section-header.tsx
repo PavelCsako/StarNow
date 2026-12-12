@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { artistImage } from "@/lib/artist-image";
 import { AccountMenu } from "@/components/auth/account-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -201,7 +202,7 @@ export function ArtistBadge({
         {imageUrl ? (
           // Poza vine din roster-ul Global Records (o afișăm, nu o copiem): <img> simplu, fără optimizarea next/image.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageUrl} alt="" className="size-full object-cover" />
+          <img src={artistImage(imageUrl, 96)} alt="" className="size-full object-cover" />
         ) : (
           initials
         )}
