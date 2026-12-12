@@ -1,18 +1,11 @@
-import { SectionPlaceholder } from "@/components/section-placeholder";
+import { ApplyQr } from "@/components/manager/apply-qr";
 
+// /manager: ecranul 4. Deocamdată are doar QR-ul de aplicare; taburile și aprobările urmează la punctul 2.
 export default function ManagerPage() {
   return (
-    <SectionPlaceholder
-      title="Fan page-uri"
-      owner="Alex (branch alex/fan)"
-      screens={[
-        "4 · Taburi: Descoperite · În așteptare · Aprobate · Respinse",
-        "Scorul de încredere și motivele (deja calculate în seed.sql)",
-        "Avertismente: cont oficial, știri, inactivă, nouă, rețea gestionată, engagement suspect",
-        "Butonul „Aprobă toți” pentru demo",
-        "Link și QR de aplicare",
-      ]}
-      tables={["fan_pages", "drops", "drop_deliveries"]}
-    />
+    <main className="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 px-4 py-10">
+      <h1 className="font-heading text-3xl font-semibold">Fan page-uri</h1>
+      <ApplyQr />
+    </main>
   );
 }
