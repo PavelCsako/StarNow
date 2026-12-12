@@ -2,13 +2,12 @@
 # Mai trebuie FFmpeg instalat separat: winget install Gyan.FFmpeg
 supabase>=2.0
 python-dotenv>=1.0
-scenedetect[opencv]>=0.6
-faster-whisper>=1.0
-librosa>=0.10
-scipy>=1.11
+requests>=2.31            # LLM-ul real (Anthropic sau OpenAI), prin HTTP
 numpy>=1.26
+scipy>=1.11               # sincronizarea dublelor cu piesa (corelare rapidă)
+opencv-python>=4.8,<5     # OpenCV 5 nu mai include detectorul de fețe Haar (crop-ul pe față)
+scenedetect[opencv]>=0.6  # scenele (fără el: detectorul de rezervă pe OpenCV)
+faster-whisper>=1.0       # timpii versurilor și subtitrările din vorbire (fără el: versuri cu timpi LRC)
+librosa>=0.10             # beat-urile (fără el: estimarea de rezervă pe numpy)
 pillow>=10.0
-
-# LLM: decomentezi pachetul ales când conectăm LLM-ul real (până atunci LLM_PROVIDER=mock)
-# anthropic
-# openai
+tzdata                    # fusul orar Europe/Bucharest pe Windows (calendarul clipurilor)
