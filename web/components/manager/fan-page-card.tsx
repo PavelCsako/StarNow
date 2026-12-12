@@ -55,7 +55,7 @@ export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onR
 
   return (
     <article
-      className={`rounded-xl border bg-card p-4 transition-all duration-500 ${
+      className={`rounded-[20px] border bg-card p-5 transition-all duration-500 ${
         fresh
           ? "animate-in fade-in slide-in-from-top-4 border-brand bg-brand/15 ring-2 ring-brand"
           : "border-line"
@@ -63,7 +63,7 @@ export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onR
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-heading text-xl font-semibold">@{page.handle}</h3>
+          <h3 className="font-heading text-2xl font-semibold">@{page.handle}</h3>
           <Badge variant="outline">{LABELS.platform[page.platform]}</Badge>
           <span className="text-xs text-muted-foreground">{SOURCE_LABELS[page.source]}</span>
           {fresh && <Badge className="bg-brand text-black">Nou</Badge>}
@@ -85,7 +85,7 @@ export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onR
       </div>
 
       {warnings.length > 0 && (
-        <p role="alert" className="mt-3 rounded-lg border border-destructive/60 bg-destructive/10 p-2 text-sm text-destructive">
+        <p role="alert" className="mt-3 rounded-xl border border-destructive/60 bg-destructive/10 p-2.5 text-sm text-destructive">
           ⚠️ Atenție: {warnings.map((w) => FLAG_LABELS[w]).join(" · ")}. Verifică înainte să aprobi.
         </p>
       )}

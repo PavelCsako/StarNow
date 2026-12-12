@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Loader2, SlidersHorizontal, ThumbsUp } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, Loader2, SlidersHorizontal, ThumbsUp } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { formatSeconds } from "@/lib/format";
 import { CLIP_PHASES, LABELS, type ClipPhase, type ClipStatus } from "@/lib/types";
@@ -14,6 +14,7 @@ import { ClipDetails } from "./clip-details";
 import {
   checksOf,
   ClipVideo,
+  downloadUrl,
   GOOD_SCORE,
   hasAiLabel,
   kindLabel,
@@ -225,8 +226,8 @@ function ClipCard({ clip, onOpen, onStatus }: { clip: ClipRow; onOpen: () => voi
   return (
     <li
       className={cn(
-        "flex flex-col overflow-hidden rounded-xl bg-card ring-1",
-        clip.status === "draft" ? "ring-foreground/10" : "ring-brand/50",
+        "flex flex-col overflow-hidden rounded-[20px] bg-card ring-1",
+        clip.status === "draft" ? "ring-line" : "ring-brand/60",
       )}
     >
       <div className="relative aspect-[9/16] bg-black">
@@ -239,6 +240,11 @@ function ClipCard({ clip, onOpen, onStatus }: { clip: ClipRow; onOpen: () => voi
         </div>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
+        {/* Titlul clipului, ca în prototip: tipul, mare, și primul hook scris de AI */}
+        <div className="flex flex-col gap-0.5">
+          <h3 className="font-display text-2xl leading-none font-normal uppercase">{kindLabel(clip.kind)}</h3>
+          {clip.hooks[0] && <p className="line-clamp-2 text-sm font-medium">{clip.hooks[0]}</p>}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <VariantToggle value={variant} onChange={setVariant} />
           <span className="text-xs text-muted-foreground tabular-nums">
@@ -253,7 +259,7 @@ function ClipCard({ clip, onOpen, onStatus }: { clip: ClipRow; onOpen: () => voi
           <p className="line-clamp-1 text-xs text-fan">{clip.hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ")}</p>
         )}
         {(problems.length > 0 || !hasAiLabel(clip.caption)) && (
-          <p className="flex items-center gap-1 text-xs text-amber-400">
+          <p className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
             <AlertTriangle className="size-3.5 shrink-0" />
             {problems.length > 0
               ? `${problems.length} ${problems.length === 1 ? "problemă" : "probleme"}`
@@ -272,6 +278,14 @@ function ClipCard({ clip, onOpen, onStatus }: { clip: ClipRow; onOpen: () => voi
           ) : (
             <Button size="xs" onClick={() => onStatus("approved")}>
               Aprobă
+            </Button>
+          )}
+          {path && (
+            <Button asChild size="xs" variant="outline">
+              <a href={downloadUrl(path, `${clip.kind ?? "clip"}-${variant === "song" ? "cu-piesa" : "fara-piesa"}.mp4`)}>
+                <Download data-icon="inline-start" />
+                Descarcă
+              </a>
             </Button>
           )}
           <Button size="xs" variant="ghost" onClick={onOpen}>

@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { LABELS, type FanPage, type FanPageStatus } from "@/lib/types";
 import { useArtistInfo } from "../fan/use-artist-info";
+import { AddFanPage } from "./add-fan-page";
 import { ApplyQr, useApplyUrl } from "./apply-qr";
 import { FanPageCard } from "./fan-page-card";
 import { isRecommended } from "./recommend";
@@ -131,7 +132,7 @@ export function ManagerScreen() {
             size="lg"
             disabled={busy !== null || recommended.length === 0}
             onClick={approveRecommended}
-            className="h-20 bg-brand px-8 text-2xl font-bold text-black hover:bg-brand/90"
+            className="h-20 bg-brand px-9 font-display text-3xl font-normal tracking-wide text-black uppercase hover:bg-brand/90"
           >
             {busy === "bulk" ? "Se aprobă…" : `Aprobă recomandate (${recommended.length})`}
           </Button>
@@ -147,6 +148,13 @@ export function ManagerScreen() {
           {connected ? "● Conectat" : "Se conectează…"}
         </Badge>
       </div>
+
+      <AddFanPage
+        onAdded={() => {
+          refresh();
+          changeTab("approved");
+        }}
+      />
 
       {error && (
         <p className="rounded-lg border border-destructive/50 p-3 text-sm text-destructive">
@@ -164,7 +172,7 @@ export function ManagerScreen() {
                 {LABELS.fanPageStatus[s]}
                 <span
                   className={`rounded-full px-2 text-sm ${
-                    pulsing ? "animate-pulse bg-brand font-bold text-black" : "bg-background/60"
+                    pulsing ? "animate-pulse bg-brand font-bold text-black" : "bg-muted text-foreground"
                   }`}
                 >
                   {count}

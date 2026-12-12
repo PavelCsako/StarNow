@@ -126,7 +126,7 @@ export function ClipDetails({
               <button
                 type="button"
                 onClick={() => setCaption((c) => `${c.trim()}\n\nEditat cu AI`.trim())}
-                className="w-fit text-xs text-amber-400 underline-offset-4 hover:underline"
+                className="w-fit text-xs text-amber-700 dark:text-amber-400 underline-offset-4 hover:underline"
               >
                 Lipsește eticheta „Editat cu AI” (Art. 9.2 din regulament): adaug-o
               </button>
@@ -136,7 +136,7 @@ export function ClipDetails({
           <section className="flex flex-col gap-2">
             <Label htmlFor="clip-tags">Hashtag-uri</Label>
             <Input id="clip-tags" value={hashtagText} onChange={(e) => setHashtagText(e.target.value)} placeholder="#inna #neonpeasfalt" />
-            <p className={cn("text-xs", tags.length > MAX_HASHTAGS ? "text-amber-400" : "text-muted-foreground")}>
+            <p className={cn("text-xs", tags.length > MAX_HASHTAGS ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>
               {tags.length} din maximum {MAX_HASHTAGS}
               {tags.length > MAX_HASHTAGS && ": se salvează doar primele 5"}
             </p>
@@ -175,7 +175,7 @@ export function ClipDetails({
                     {rule.ok ? (
                       <Check className="mt-0.5 size-4 shrink-0 text-brand" />
                     ) : (
-                      <X className={cn("mt-0.5 size-4 shrink-0", rule.obligatoriu === false ? "text-amber-400" : "text-destructive")} />
+                      <X className={cn("mt-0.5 size-4 shrink-0", rule.obligatoriu === false ? "text-amber-700 dark:text-amber-400" : "text-destructive")} />
                     )}
                     <span>
                       {rule.regula}
@@ -187,7 +187,7 @@ export function ClipDetails({
             </section>
           )}
           {(checks.lista?.length ?? 0) === 0 && (checks.probleme?.length ?? 0) > 0 && (
-            <section className="flex flex-col gap-1 text-sm text-amber-400">
+            <section className="flex flex-col gap-1 text-sm text-amber-700 dark:text-amber-400">
               {checks.probleme!.map((p) => (
                 <p key={p}>• {p}</p>
               ))}
