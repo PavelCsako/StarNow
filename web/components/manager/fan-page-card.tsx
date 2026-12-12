@@ -1,6 +1,5 @@
 "use client";
 
-import { DEMO_ARTIST_NAME } from "@/lib/demo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -31,6 +30,7 @@ function ageMonths(firstPostAt: string | null, now: number) {
 type Props = {
   page: FanPage;
   now: number;
+  artistName: string; // numele artistului, din baza de date
   fresh: boolean; // aplicare nouă: evidențiată câteva secunde
   busy: boolean;
   onApprove: () => void;
@@ -39,7 +39,7 @@ type Props = {
 };
 
 // Un fan page, cu statisticile lângă butoane, ca artistul sau managerul să decidă pe baza lor.
-export function FanPageCard({ page, now, fresh, busy, onApprove, onReject, onInvite }: Props) {
+export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onReject, onInvite }: Props) {
   const warnings = page.flags.filter((f) => (BLOCKING_FLAGS as readonly string[]).includes(f));
   const recommended = isRecommended(page);
   const status = page.status;
@@ -48,7 +48,7 @@ export function FanPageCard({ page, now, fresh, busy, onApprove, onReject, onInv
     ["Urmăritori", fmt(page.followers)],
     ["Postări / 30 de zile", String(page.posts_last_30d)],
     ["Engagement", pct(page.engagement_rate, 1)],
-    [`Despre ${DEMO_ARTIST_NAME}`, pct(page.posts_about_artist_pct)],
+    [`Despre ${artistName}`, pct(page.posts_about_artist_pct)],
     ["Sunet oficial", `${page.official_sound_uses}×`],
     ["Vechime", ageMonths(page.first_post_at, now)],
   ];
