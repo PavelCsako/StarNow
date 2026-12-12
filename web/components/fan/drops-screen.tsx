@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/lib/supabase";
-import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
+import { DEMO_ARTIST_HANDLE, DEMO_ARTIST_NAME, DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import type { Drop } from "@/lib/types";
 import { DropCard, formatDate } from "./drop-card";
 import { useDevFlag } from "./use-dev-flag";
@@ -20,7 +20,7 @@ const GUIDE = [
   "Fiecare pagină primește altă combinație de scene, deci nu posta scena identică cu alte pagini.",
   "Pe TikTok și Instagram folosește sunetul oficial din bibliotecă, nu piesa urcată ca audio propriu.",
   "Maximum 3–5 hashtag-uri specifice: artistul, piesa, campania.",
-  "Pune eticheta „Material oficial de la @nova.oficial” și postează și conținut propriu, nu doar din kit.",
+  `Pune eticheta „Material oficial de la @${DEMO_ARTIST_HANDLE}” și postează și conținut propriu, nu doar din kit.`,
 ];
 
 // Ecranul 7: drop-urile primite, în timp real.
@@ -40,7 +40,7 @@ export function DropsScreen({
 
   // Chemat de hook când vine un drop nou: notificare + banner animat care dispare după 8 secunde.
   const handleNewDrop = useCallback((drop: Drop) => {
-    toast.success("Ai primit un drop de la NOVA", { description: drop.title });
+    toast.success(`Ai primit un drop de la ${DEMO_ARTIST_NAME}`, { description: drop.title });
     setBanner(drop.title);
     if (bannerTimer.current) clearTimeout(bannerTimer.current);
     bannerTimer.current = setTimeout(() => setBanner(null), 8000);
@@ -99,7 +99,7 @@ export function DropsScreen({
           role="status"
           className="animate-pulse rounded-xl border-2 border-brand bg-brand/15 p-4 text-center"
         >
-          <p className="font-heading text-lg font-semibold text-brand">Ai primit un drop de la NOVA</p>
+          <p className="font-heading text-lg font-semibold text-brand">Ai primit un drop de la {DEMO_ARTIST_NAME}</p>
           <p className="text-sm">{banner}</p>
         </div>
       )}
@@ -151,7 +151,7 @@ export function DropsScreen({
         <Card className="border border-line">
           <CardHeader>
             <CardDescription>
-              Niciun drop încă. Când NOVA trimite unul, apare aici singur: nu trebuie să reîncarci pagina.
+              Niciun drop încă. Când {DEMO_ARTIST_NAME} trimite unul, apare aici singur: nu trebuie să reîncarci pagina.
             </CardDescription>
           </CardHeader>
         </Card>

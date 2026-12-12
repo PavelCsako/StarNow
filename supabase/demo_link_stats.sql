@@ -1,4 +1,4 @@
--- StarNow · leagă statisticile oficiale din demo de clipurile campaniei NOVA
+-- StarNow · leagă statisticile oficiale din demo de clipurile campaniei demo (INNA)
 -- Rulează în Supabase → SQL Editor:
 --   - o dată, după ce schema.sql are coloana stats.clip_id
 --   - din nou după fiecare randare: worker-ul înlocuiește clipurile, iar legăturile vechi devin null

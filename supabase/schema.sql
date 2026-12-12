@@ -13,6 +13,13 @@ create table if not exists artists (
   created_at timestamptz not null default now()
 );
 
+-- Roster-ul Global Records (sincronizat de pe globalrecords.com/our-artists): și în auth.sql, pentru bazele mai vechi.
+alter table artists add column if not exists slug text unique;
+alter table artists add column if not exists image_url text;
+alter table artists add column if not exists profile_url text;
+alter table artists add column if not exists label text;
+alter table artists add column if not exists synced_at timestamptz;
+
 create table if not exists campaigns (
   id uuid primary key default gen_random_uuid(),
   artist_id uuid not null references artists(id) on delete cascade,

@@ -135,7 +135,7 @@ export function ClipDetails({
 
           <section className="flex flex-col gap-2">
             <Label htmlFor="clip-tags">Hashtag-uri</Label>
-            <Input id="clip-tags" value={hashtagText} onChange={(e) => setHashtagText(e.target.value)} placeholder="#nova #neonpeasfalt" />
+            <Input id="clip-tags" value={hashtagText} onChange={(e) => setHashtagText(e.target.value)} placeholder="#inna #neonpeasfalt" />
             <p className={cn("text-xs", tags.length > MAX_HASHTAGS ? "text-amber-400" : "text-muted-foreground")}>
               {tags.length} din maximum {MAX_HASHTAGS}
               {tags.length > MAX_HASHTAGS && ": se salvează doar primele 5"}

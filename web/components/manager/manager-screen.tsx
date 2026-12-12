@@ -1,5 +1,6 @@
 "use client";
 
+import { DEMO_ARTIST_NAME } from "@/lib/demo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -102,7 +103,7 @@ export function ManagerScreen() {
 
   // „Invită”: copiază un mesaj cu linkul de aplicare. Pe adrese http:// clipboard-ul poate lipsi: atunci arătăm textul, de copiat de mână.
   async function invite(page: FanPage) {
-    const text = `Salut, @${page.handle}! NOVA te invită în programul de fan page-uri și îți trimite material oficial înainte de lansare. Aplică aici: ${applyUrl}`;
+    const text = `Salut, @${page.handle}! ${DEMO_ARTIST_NAME} te invită în programul de fan page-uri și îți trimite material oficial înainte de lansare. Aplică aici: ${applyUrl}`;
     try {
       await navigator.clipboard.writeText(text);
       toast.success(`Mesajul pentru @${page.handle} a fost copiat`);

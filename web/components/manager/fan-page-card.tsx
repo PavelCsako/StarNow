@@ -1,5 +1,6 @@
 "use client";
 
+import { DEMO_ARTIST_NAME } from "@/lib/demo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -47,7 +48,7 @@ export function FanPageCard({ page, now, fresh, busy, onApprove, onReject, onInv
     ["Urmăritori", fmt(page.followers)],
     ["Postări / 30 de zile", String(page.posts_last_30d)],
     ["Engagement", pct(page.engagement_rate, 1)],
-    ["Despre NOVA", pct(page.posts_about_artist_pct)],
+    [`Despre ${DEMO_ARTIST_NAME}`, pct(page.posts_about_artist_pct)],
     ["Sunet oficial", `${page.official_sound_uses}×`],
     ["Vechime", ageMonths(page.first_post_at, now)],
   ];

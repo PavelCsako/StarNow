@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
-import { DEMO_ARTIST_ID, DEMO_MODE } from "@/lib/demo";
+import { DEMO_ARTIST_HANDLE, DEMO_ARTIST_ID, DEMO_ARTIST_NAME, DEMO_MODE } from "@/lib/demo";
 import { LABELS, PLATFORMS, type Platform } from "@/lib/types";
 
 const MIN_FOLLOWERS = 1000; // criteriul din README: minimum 1.000 de urmăritori
@@ -17,9 +17,9 @@ const MIN_FOLLOWERS = 1000; // criteriul din README: minimum 1.000 de urmăritor
 const AGREEMENT = [
   "Nu redistribui snippetul din piesă.",
   "Respect ferestrele de postare stabilite de artist.",
-  "Îl menționez pe artist (@nova.oficial) în postări.",
+  `Îl menționez pe artist (@${DEMO_ARTIST_HANDLE}) în postări.`,
   "Folosesc sunetul oficial pe TikTok.",
-  "Pun eticheta „Material oficial de la @nova.oficial”.",
+  `Pun eticheta „Material oficial de la @${DEMO_ARTIST_HANDLE}”.`,
 ];
 
 type AgeChoice = "adult" | "parents" | null;
@@ -78,7 +78,7 @@ export function ApplyForm({ onSubmitted }: { onSubmitted: (id: string) => void }
       <CardHeader>
         <CardTitle className="font-heading text-2xl">Aplică ca fan page</CardTitle>
         <CardDescription>
-          Primești materiale oficiale de la NOVA înainte de lansare. Durează un minut.
+          Primești materiale oficiale de la {DEMO_ARTIST_NAME} înainte de lansare. Durează un minut.
         </CardDescription>
       </CardHeader>
       <CardContent>
