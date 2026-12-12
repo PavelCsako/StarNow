@@ -46,7 +46,10 @@ function ScoreRing({ score }: { score: number | null }) {
   const value = score ?? 0;
   const color = score === null ? "var(--line)" : value >= 75 ? "#3cb371" : value >= 40 ? "#e8b04b" : "var(--destructive)";
   return (
-    <div className="relative grid size-20 shrink-0 place-items-center" title="Scorul de încredere: cât de reală și activă e pagina">
+    <div
+      className="relative grid size-24 shrink-0 place-items-center"
+      title={score === null ? "Scorul de încredere: încă necalculat (aplicare directă)" : "Scorul de încredere: cât de reală și activă e pagina, din 100"}
+    >
       <svg viewBox="0 0 72 72" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
         <circle cx="36" cy="36" r={r} fill="none" stroke="var(--line)" strokeWidth="6" />
         {score !== null && (
@@ -63,23 +66,26 @@ function ScoreRing({ score }: { score: number | null }) {
         )}
       </svg>
       <span className="flex flex-col items-center leading-none">
-        <span className="font-display text-[26px]">{score ?? "?"}</span>
-        <span className="mt-0.5 text-[10px] text-muted-foreground">încredere</span>
+        <span className="font-display text-[32px]">{score ?? "?"}</span>
+        <span className="mt-1 text-xs text-muted-foreground">încredere</span>
       </span>
     </div>
   );
 }
 
-// Un fan page: cine e (contul, platforma, de unde a venit), cât de credibil e (inelul cu scorul), cifrele lui
-// în plăcuțe, motivele ca etichete, iar deciziile în dreapta. Artistul sau managerul decide pe baza lor.
+// Un fan page: cine e (contul, platforma, de unde a venit), cât de credibil e (inelul cu scorul și urmăritorii, mari,
+// ca să se vadă și pe proiector), restul cifrelor în plăcuțe, motivele ca etichete, iar deciziile în dreapta.
+// O pagină respinsă arată de ce (rândurile din `reasons` care încep cu „Respinsă:”).
 export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onReject, onInvite }: Props) {
   const warnings = page.flags.filter((f) => (BLOCKING_FLAGS as readonly string[]).includes(f));
   const otherFlags = page.flags.filter((f) => !warnings.includes(f));
   const recommended = isRecommended(page);
   const status = page.status;
+  const rejected = status === "rejected";
+  const rejection = rejected ? page.reasons.filter((r) => r.startsWith("Respinsă:")) : [];
+  const otherReasons = page.reasons.filter((r) => !rejection.includes(r));
 
   const stats: [string, string][] = [
-    ["urmăritori", fmt(page.followers)],
     ["postări în 30 de zile", String(page.posts_last_30d)],
     ["engagement", pct(page.engagement_rate, 1)],
     [`despre ${artistName}`, pct(page.posts_about_artist_pct)],
@@ -95,57 +101,75 @@ export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onR
         fresh ? "animate-in fade-in slide-in-from-top-4 border-brand ring-2 ring-brand" : "border-line",
       )}
     >
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-stretch">
         <div className="flex min-w-0 flex-col gap-4">
-          {/* Cine e */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          {/* Cine e și cifrele cheie */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <ScoreRing score={page.trust_score} />
-            <div className="flex min-w-0 flex-col gap-1">
-              <h3 className="truncate text-2xl font-semibold tracking-tight">@{page.handle}</h3>
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-1.5 py-0.5 text-[11px] font-bold text-background">
-                  {PLATFORM_SHORT[page.platform]}
-                </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <h3 className="text-3xl font-semibold tracking-tight break-all">@{page.handle}</h3>
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-muted-foreground">
+                <span className="rounded-md bg-foreground px-1.5 py-0.5 text-xs font-bold text-background">{PLATFORM_SHORT[page.platform]}</span>
                 {LABELS.platform[page.platform]}
                 <span aria-hidden>·</span>
                 {SOURCE_LABELS[page.source]}
-                {fresh && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-black">Nou</span>}
-                {recommended && status !== "approved" && status !== "rejected" && (
-                  <span className="rounded-full border border-brand px-2 py-0.5 text-xs font-medium text-brand">Recomandată</span>
+                {fresh && <span className="rounded-full bg-brand px-2.5 py-0.5 text-sm font-semibold text-black">Nou</span>}
+                {recommended && status !== "approved" && !rejected && (
+                  <span className="rounded-full border border-brand px-2.5 py-0.5 text-sm font-medium text-brand">Recomandată</span>
                 )}
               </p>
             </div>
+            <p className="flex items-baseline gap-2">
+              <span className="text-4xl font-bold tabular-nums">{fmt(page.followers)}</span>
+              <span className="text-base text-muted-foreground">urmăritori</span>
+            </p>
           </div>
 
-          {/* Cifrele */}
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+          {rejected && (
+            <div className="rounded-2xl border-2 border-destructive/60 bg-destructive/10 p-3">
+              <p className="text-lg font-semibold text-destructive">De ce a fost respinsă</p>
+              {rejection.length > 0 ? (
+                rejection.map((r) => (
+                  <p key={r} className="text-base first-letter:uppercase">
+                    {r.slice("Respinsă:".length).trim()}
+                  </p>
+                ))
+              ) : (
+                <p className="text-base">Respinsă manual, fără un motiv notat.</p>
+              )}
+            </div>
+          )}
+
+          {/* Restul cifrelor */}
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
             {stats.map(([label, value]) => (
               <div key={label} className="flex flex-col gap-0.5 rounded-2xl bg-muted/50 px-3 py-2.5">
-                <dt className="order-last text-xs leading-tight text-muted-foreground">{label}</dt>
-                <dd className="text-lg leading-tight font-semibold tabular-nums">{value}</dd>
+                <dt className="order-last text-sm leading-tight text-muted-foreground">{label}</dt>
+                <dd className="text-xl leading-tight font-semibold tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>
 
-          {/* Motivele și semnalele */}
-          {(page.reasons.length > 0 || page.flags.length > 0) && (
+          {/* Semnalele și motivele scorului */}
+          {(otherReasons.length > 0 || page.flags.length > 0) && (
             <ul className="flex flex-wrap gap-1.5" aria-label="De ce are scorul ăsta">
-              {warnings.map((w) => (
-                <li
-                  key={w}
-                  className="inline-flex items-center gap-1 rounded-full border border-destructive/50 bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive"
-                >
-                  <AlertTriangle className="size-3.5" aria-hidden />
-                  {FLAG_LABELS[w] ?? w}
-                </li>
-              ))}
+              {!rejected &&
+                warnings.map((w) => (
+                  <li
+                    key={w}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-destructive/50 bg-destructive/10 px-3 py-1 text-sm font-medium text-destructive"
+                  >
+                    <AlertTriangle className="size-4" aria-hidden />
+                    {FLAG_LABELS[w] ?? w}: verifică înainte să aprobi
+                  </li>
+                ))}
               {otherFlags.map((f) => (
-                <li key={f} className="rounded-full border border-line px-2.5 py-1 text-xs font-medium">
+                <li key={f} className="rounded-full border border-line px-3 py-1 text-sm font-medium">
                   {FLAG_LABELS[f] ?? f}
                 </li>
               ))}
-              {page.reasons.map((r) => (
-                <li key={r} className="rounded-full bg-muted/60 px-2.5 py-1 text-xs text-muted-foreground">
+              {otherReasons.map((r) => (
+                <li key={r} className="rounded-full bg-muted/60 px-3 py-1 text-sm text-muted-foreground">
                   {r.replace(/^⚠️\s*/, "")}
                 </li>
               ))}
@@ -155,25 +179,25 @@ export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onR
 
         {/* Decizia */}
         {!page.is_official ? (
-          <div className="flex gap-2 lg:w-44 lg:flex-col">
+          <div className="flex gap-2 lg:w-44 lg:flex-col lg:justify-center">
             {status === "discovered" && (
               <Button size="lg" disabled={busy} onClick={onInvite} className="h-12 flex-1 text-base font-semibold lg:flex-none">
                 <Send data-icon="inline-start" /> Invită
               </Button>
             )}
-            {(status === "pending" || status === "rejected") && (
+            {(status === "pending" || rejected) && (
               <Button size="lg" disabled={busy} onClick={onApprove} className="h-12 flex-1 text-base font-semibold lg:flex-none">
                 <Check data-icon="inline-start" /> Aprobă
               </Button>
             )}
-            {status !== "rejected" && (
+            {!rejected && (
               <Button size="lg" variant="outline" disabled={busy} onClick={onReject} className="h-12 flex-1 text-base lg:flex-none">
                 <X data-icon="inline-start" /> Respinge
               </Button>
             )}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground lg:w-44">Contul oficial al artistului: nu intră în program.</p>
+          <p className="text-base text-muted-foreground lg:w-44">Contul oficial al artistului: nu intră în program.</p>
         )}
       </div>
     </article>
