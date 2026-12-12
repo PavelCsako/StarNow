@@ -163,6 +163,7 @@ Pornim sâmbătă la 11:45. Deadline-ul e duminică la 10:00, deci avem aproxima
 ## Modul demo
 - **Aprobare dintr-un click:** pe ecranul managerului există butonul „Aprobă toți”, apăsat live după ce juriul aplică prin QR. Ca rezervă, `DEMO_MODE=true` aprobă automat paginile care vin din QR-ul de demo.
 - **Scriptul de resetare** (`supabase/reset_demo.sql`): șterge aplicările și drop-urile de test și păstrează campania NOVA procesată. Îl rulăm înainte de fiecare repetiție și înainte de demo.
+- **Realtime are nevoie de 1–3 secunde ca să pornească ascultarea.** Testat pe proiectul nostru: un drop ajunge în aproximativ 1,5 secunde, dar doar după ce serverul trimite mesajul `system` „Subscribed to PostgreSQL”. Pagina de drop se abonează imediat ce se deschide și arată „Conectat” abia după acest mesaj. Pe scenă, apăsăm „Trimite drop” doar după ce telefoanele arată „Conectat”. Ca rezervă, pagina verifică și la 5 secunde dacă a apărut un drop nou.
 - **Test de încărcare:** 10+ telefoane deodată pe linkul de demo, și pe date mobile, nu doar pe Wi-Fi-ul de la eveniment.
 - **Rezerva:** video-ul de backup stă pe laptop și merge fără internet.
 
@@ -274,7 +275,7 @@ Sursa: [hackstage.ai/rules](https://hackstage.ai/rules). Versiunea în română 
 - [x] **Watermark:** ID-ul paginii în metadatele fișierului, plus un watermark vizibil doar pe previzualizare. În producție: `audiowmark`.
 - [x] **Kitul:** fiecare pagină primește altă combinație de scene
 - [x] **Rolurile, planul și contractele** din acest fișier
-- [x] **Supabase Free:** filmările întregi stau local, la worker, iar în Storage urcă doar clipurile (vezi [contractele](#contractele-dintre-părți))
+- [x] **Supabase Free:** filmările întregi stau local, la worker, iar în Storage urcă doar clipurile (vezi [contractele](#contractele-dintre-părți)). Proiectul `StarNow` e creat (regiunea eu-west-1), cu schema și datele fictive încărcate. Citirile, Realtime-ul și Storage-ul sunt testate.
 - [ ] **LLM:** Claude sau GPT, și din ce cont se plătește (Art. 5.3: conturi proprii). Îl folosim pentru două lucruri: etichetarea scenelor după cadre și textele (caption, hashtag-uri, hook-uri). Restul (potrivirea, calendarul, verificările) merge pe reguli.
 - [ ] **Ipoteza pentru „ore economisite”:** aproximativ 40 de minute pe clip *(sursă secundară)*, de verificat cu formularul
 - [ ] **Rămâne repo-ul public?**

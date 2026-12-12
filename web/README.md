@@ -44,4 +44,19 @@ Componentele ajung în `components/ui/`.
 
 Rulați `npm run build` înainte de merge în `main`, fiindcă Vercel face build din `main`.
 
+## Realtime (drop-urile pe telefon)
+
+Ascultarea pornește abia după ce serverul trimite mesajul `system` „Subscribed to PostgreSQL” (1–3 secunde). Ce s-a inserat înainte de el nu mai ajunge. Pe proiectul nostru, un drop ajunge apoi în aproximativ 1,5 secunde.
+
+```ts
+const channel = supabase
+  .channel("drops")
+  .on("system", {}, (p) => { if (p.extension === "postgres_changes" && p.status === "ok") setConnected(true); })
+  .on("postgres_changes", { event: "INSERT", schema: "public", table: "drops" }, (p) => onDrop(p.new))
+  .subscribe();
+// la ieșire: supabase.removeChannel(channel)
+```
+
+Ca rezervă, verificați și la 5 secunde dacă a apărut un drop nou.
+
 Reguli: upload-urile merg direct din browser în Supabase Storage (o cerere prin API-ul Next.js pe Vercel are maximum 4,5 MB). Cheile stau doar în `.env.local`.
