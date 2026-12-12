@@ -53,31 +53,45 @@ const SECTIONS: {
   },
 ];
 
-export function HubSections() {
+/** `compact` = varianta de pe prima pagină: carduri mai mici, iar pe ecranele joase și pe telefon fără descriere. */
+export function HubSections({ compact = false }: { compact?: boolean }) {
   const { profile } = useAuth();
   const mine = AUTH_REQUIRED ? profile?.role : undefined;
   return (
-    <nav className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Zonele aplicației">
+    <nav
+      className={cn("grid w-full", compact ? "grid-cols-2 gap-2.5 text-left lg:grid-cols-4 lg:gap-3" : "gap-4 sm:grid-cols-2 lg:grid-cols-4")}
+      aria-label="Zonele aplicației"
+    >
       {SECTIONS.map(({ href, title, text, role, dot, hover, Icon }, index) => (
         <Link
           key={href}
           href={href}
           style={{ animationDelay: `${index * 70}ms` }}
           className={cn(
-            "sn-rise group flex flex-col gap-3 rounded-3xl border border-line bg-card p-5 backdrop-blur-sm transition-[translate,border-color] duration-200 hover:-translate-y-1",
+            "sn-rise group flex flex-col rounded-3xl border border-line bg-card backdrop-blur-sm transition-[translate,border-color] duration-200 hover:-translate-y-1",
+            compact ? "gap-[clamp(0.35rem,1vh,0.75rem)] p-[clamp(0.75rem,1.8vh,1.25rem)]" : "gap-3 p-5",
             hover,
             mine && role === mine && "border-foreground/50",
           )}
         >
           <span className="flex items-center justify-between gap-2">
             <span className="relative w-fit">
-              <Icon className="size-8" strokeWidth={1.6} aria-hidden />
+              <Icon className={compact ? "size-[clamp(1.3rem,3vh,1.9rem)]" : "size-8"} strokeWidth={1.6} aria-hidden />
               <span className={cn("absolute -top-1 -right-1.5 size-2.5 rounded-full", dot)} aria-hidden />
             </span>
             {mine && role === mine && <span className="text-xs text-muted-foreground">Zona ta</span>}
           </span>
-          <span className="font-display text-4xl leading-none uppercase">{title}</span>
-          <span className="text-sm text-muted-foreground">{text}</span>
+          <span className={cn("font-display leading-none uppercase", compact ? "text-[clamp(1.5rem,3.6vh,2.4rem)]" : "text-4xl")}>
+            {title}
+          </span>
+          <span
+            className={cn(
+              "text-sm text-muted-foreground",
+              compact && "line-clamp-2 max-sm:hidden [@media(max-height:760px)]:hidden",
+            )}
+          >
+            {text}
+          </span>
         </Link>
       ))}
     </nav>

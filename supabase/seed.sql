@@ -5,8 +5,8 @@
 -- ID-uri fixe (le folosește și web/lib/demo.ts):
 --   artist   00000000-0000-0000-0000-0000000000a1
 --   campanie 00000000-0000-0000-0000-0000000000c1  („Flashbacks”, singura campanie a INNA în demo)
--- Data lansării e mereu peste 5 zile de la rularea seed-ului. Piesa, filmările, snippeturile, scenele și clipurile
--- nu sunt în seed: piesa și clipul se încarcă din aplicație (Artist → 1 · Piesa și filmările), iar restul le face worker-ul.
+--   drop     00000000-0000-0000-0000-0000000000d1
+-- Data lansării e mereu peste 5 zile de la rularea seed-ului.
 
 select setseed(0.42);  -- aceleași „valori aleatorii” la fiecare rulare
 
@@ -23,8 +23,73 @@ insert into artists (id, name, manager_name, connected_accounts, slug, image_url
 
 insert into campaigns (id, artist_id, song_title, song_path, lyrics, release_date, days_before, days_after) values
   ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1',
-   'Flashbacks', null, null,
+   'Flashbacks', 'piesa.mp3',
+   null,  -- versurile le puneți din aplicație (Artist → 1 · Piesa și filmările)
    current_date + 5, 10, 10);
+
+insert into snippets (campaign_id, type, start_s, end_s, label) values
+  ('00000000-0000-0000-0000-0000000000c1', 'verse', 15.0, 30.0, 'Strofa 1'),
+  ('00000000-0000-0000-0000-0000000000c1', 'chorus', 45.0, 60.0, 'Refren'),
+  ('00000000-0000-0000-0000-0000000000c1', 'hook', 62.0, 70.0, 'Hook: gestul'),
+  ('00000000-0000-0000-0000-0000000000c1', 'drop', 120.0, 128.0, 'Drop');
+
+-- ───────────── Scene (până le înlocuiește worker-ul cu cele reale) ─────────────
+insert into scenes (campaign_id, source_file, start_s, end_s, type, energy, description, song_offset_s, destination)
+select '00000000-0000-0000-0000-0000000000c1', v.*
+from (values
+  ('inna_take_01.mp4', 4.0, 11.5, 'dance', 5, 'INNA dansează pe refren, cadru larg, lumini colorate', 45.0, 'artist'),
+  ('inna_take_01.mp4', 11.5, 19.0, 'closeup', 4, 'Close-up pe refren, privire în cameră', 52.5, 'artist'),
+  ('inna_take_02.mp4', 2.0, 9.0, 'closeup', 3, 'Strofa lentă, lumină caldă', 15.0, 'artist'),
+  ('inna_take_02.mp4', 9.0, 16.5, 'other', 3, 'Cadru mediu, INNA cântă pe hook', 62.0, 'kit'),
+  ('inna_take_03.mp4', 0.0, 6.0, 'dance', 5, 'Gestul de pe hook, ușor de copiat', 62.0, 'artist'),
+  ('inna_take_03.mp4', 6.0, 14.0, 'dance', 4, 'Drop-ul, mișcare rapidă', 120.0, 'kit'),
+  ('inna_take_04.mp4', 3.0, 10.0, 'closeup', 4, 'Refren, close-up din profil', 47.0, 'kit'),
+  ('inna_take_04.mp4', 10.0, 18.0, 'other', 3, 'Cadru larg, finalul piesei', 150.0, 'kit'),
+  ('inna_bts_01.mp4', 0.0, 22.0, 'bts', 2, 'Pregătiri: machiaj, lumini, glume între duble', null, 'kit'),
+  ('inna_bts_01.mp4', 22.0, 35.0, 'bts', 3, 'INNA povestește de unde a pornit piesa', null, 'kit'),
+  ('inna_bts_02.mp4', 0.0, 9.0, 'blooper', 3, 'Uită versul și izbucnește în râs', null, 'kit'),
+  ('inna_bts_02.mp4', 9.0, 15.0, 'blooper', 2, 'Lumina cade în mijlocul dublei', null, 'kit'),
+  ('inna_broll_01.mp4', 0.0, 5.0, 'other', 2, 'Detalii: microfon, mâini, lumini', null, 'kit'),
+  ('inna_broll_01.mp4', 5.0, 10.0, 'other', 2, 'Orașul noaptea, prin geam', null, 'kit')
+) as v(source_file, start_s, end_s, type, energy, description, song_offset_s, destination);
+
+-- ───────────── Clipuri (fără fișiere încă: file_song / file_nosong le pune worker-ul) ─────────────
+-- day_offset e față de azi; lansarea e la +5.
+insert into clips (campaign_id, kind, phase, duration_s, caption, hashtags, hooks, status, potential_score, scheduled_at)
+select '00000000-0000-0000-0000-0000000000c1', v.kind, v.phase, v.duration_s, v.caption, v.hashtags, v.hooks,
+       v.status, v.potential_score, (current_date + v.day_offset) + v.at_time
+from (values
+  ('teaser', 'before', 12.0, 'Ceva vine vineri. 🌃',
+   array['#INNA', '#Flashbacks', '#muzicanoua'],
+   array['Iese vineri…', 'N-ai mai auzit piesa asta', 'Ascultă până la refren'], 'scheduled', 86, 0, time '19:00'),
+  ('bts', 'before', 28.0, 'Cum s-a filmat „Flashbacks” 🎬',
+   array['#INNA', '#behindthescenes', '#Flashbacks'],
+   array['3 dimineața la filmare', 'Ce nu vezi în videoclip', 'Ziua de filmare, pe scurt'], 'scheduled', 78, 1, time '20:00'),
+  ('countdown', 'before', 9.0, '3 zile. 🌙',
+   array['#INNA', '#Flashbacks'],
+   array['3 zile până la lansare', 'Pregătește căștile', 'Vineri, la 20:00'], 'scheduled', 81, 2, time '19:00'),
+  ('pov', 'before', 18.0, 'POV: îți scrie la 3 noaptea',
+   array['#INNA', '#Flashbacks', '#pov'],
+   array['POV: îți scrie la 3 noaptea', 'Versul ăsta e despre tine', 'Cine mai e treaz?'], 'approved', 74, 3, time '21:00'),
+  ('lipsync', 'release', 16.0, '„Flashbacks” a ieșit. Link în bio. 💚',
+   array['#INNA', '#Flashbacks', '#muzicanoua'],
+   array['A ieșit!', 'Refrenul ăsta nu-ți mai iese din cap', 'Pune-l pe repeat'], 'scheduled', 92, 5, time '12:00'),
+  ('challenge', 'release', 14.0, 'Arată-ne gestul tău pe hook 👇',
+   array['#INNA', '#FlashbacksChallenge', '#Flashbacks'],
+   array['Învață gestul în 5 secunde', 'Fă-l cu prietenii', 'Îl faci mai bine ca INNA?'], 'scheduled', 88, 5, time '18:00'),
+  ('bts', 'release', 24.0, 'Noaptea lansării, din culise',
+   array['#INNA', '#behindthescenes'],
+   array['Cu o oră înainte de lansare', 'Așa arată emoțiile', 'Noi, la 19:59'], 'draft', 70, 5, time '22:00'),
+  ('blooper', 'after', 11.0, 'Când uiți versul la a 12-a dublă 😂',
+   array['#INNA', '#bloopers', '#Flashbacks'],
+   array['A 12-a dublă', 'Nimeni nu e perfect', 'Asta n-a intrat în videoclip'], 'draft', 79, 7, time '19:00'),
+  ('split', 'after', 20.0, 'Filmare vs. videoclip final',
+   array['#INNA', '#Flashbacks'],
+   array['Stânga: filmarea. Dreapta: videoclipul', 'Ce face lumina', 'Ghicește dubla'], 'draft', 72, 9, time '19:00'),
+  ('karaoke', 'after', 22.0, 'Versul pe care l-ați cerut cel mai des',
+   array['#INNA', '#Flashbacks', '#versuri'],
+   array['Cântă cu noi', 'Versul vostru preferat', 'Știi continuarea?'], 'draft', 68, null, null)
+) as v(kind, phase, duration_s, caption, hashtags, hooks, status, potential_score, day_offset, at_time);
 
 -- ───────────── Ferestrele de postare pentru fani ─────────────
 -- La miezul nopții în România, nu în UTC (altfel snippetul s-ar deschide abia la 02:00).
@@ -112,8 +177,21 @@ update fan_pages set reasons = reasons || array['⚠️ Rețea gestionată: desc
 update fan_pages set initial_status = status
   where artist_id = '00000000-0000-0000-0000-0000000000a1';
 
+-- ───────────── Un drop trimis deja (istoric) ─────────────
+insert into drops (id, campaign_id, title, description, files, embargo_until, expires_at) values
+  ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c1',
+   'Behind the scenes · partea 1', 'Pregătirile, glumele dintre duble și două scene nefolosite',
+   '["kits/demo/bts_01.mp4", "kits/demo/bts_02.mp4", "kits/demo/scena_neon.mp4"]'::jsonb,
+   now() - interval '1 day', now() + interval '2 days');
+
+insert into drop_deliveries (drop_id, fan_page_id, files, delivered_at)
+select '00000000-0000-0000-0000-0000000000d1', f.id,
+       jsonb_build_array('kits/00000000-0000-0000-0000-0000000000d1/' || f.id || '/bts_01.mp4'),
+       now() - interval '1 day'
+from fan_pages f
+where f.artist_id = '00000000-0000-0000-0000-0000000000a1' and f.status = 'approved';
+
 -- ───────────── Calendarul ─────────────
--- Postările oficiale apar după ce worker-ul face clipurile; aici rămân doar cele ale fan page-urilor.
 insert into scheduled_posts (campaign_id, account_type, clip_id, platform, scheduled_at, status)
 select c.campaign_id, 'official', c.id, p.platform, c.scheduled_at,
        case when c.scheduled_at < now() then 'published' else 'scheduled' end
@@ -152,7 +230,7 @@ from (
 ) as s;
 
 -- Legăm statisticile oficiale de clipurile campaniei, ca dashboard-ul să aibă „Top clipuri”.
--- Fără clipuri (seed proaspăt) nu leagă nimic; după randare rulează supabase/demo_link_stats.sql.
+-- Același bloc e și în supabase/demo_link_stats.sql (se rulează din nou după fiecare randare).
 with c as (
   select id, row_number() over (order by potential_score desc nulls last, created_at, id) - 1 as rn, count(*) over () as n
   from clips where campaign_id = '00000000-0000-0000-0000-0000000000c1'
@@ -165,7 +243,7 @@ update stats set clip_id = c.id
 from s join c on c.rn = s.rn % c.n
 where stats.id = s.id;
 
--- Verificare rapidă: ar trebui să vezi 47 de fan page-uri și 0 clipuri (clipurile le face worker-ul).
+-- Verificare rapidă: ar trebui să vezi 47 de fan page-uri și 10 clipuri.
 select
   (select count(*) from fan_pages where artist_id = '00000000-0000-0000-0000-0000000000a1') as fan_pages,
   (select count(*) from fan_pages where artist_id = '00000000-0000-0000-0000-0000000000a1' and status = 'approved') as aprobate,

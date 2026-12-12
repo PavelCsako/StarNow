@@ -1,62 +1,72 @@
--- StarNow · campania demo devine „Flashbacks” (INNA) și dispare „Neon pe asfalt”.
+-- StarNow · campania demo devine „Flashbacks” (INNA), cu tot ce avea, și „Neon pe asfalt” dispare de tot.
 -- Rulează O SINGURĂ DATĂ, în Supabase → SQL Editor, pe baza de date pe care o folosește aplicația de pe Vercel.
 --
 -- Ce face:
---   1. Șterge tot ce ținea de campania fictivă „Neon pe asfalt”: clipurile, scenele, snippeturile, joburile,
---      drop-urile (cu livrările lor), postările programate și linkurile trimise de fani.
---   2. Campania cu ID-ul fix al demo-ului (…c1), de care sunt legate aplicația fan page-urilor, drop-ul și dashboard-ul,
---      se numește de acum „Flashbacks”. Dacă există deja o campanie de test „Flashbacks…” a INNA, îi preia data lansării,
---      versurile, platformele și snippeturile marcate.
---   3. Șterge celelalte campanii ale INNA (de ex. „Flashbacks — test INNA”), ca să rămână una singură.
--- Rămân: INNA, fan page-urile, ferestrele de postare și statisticile fictive ale dashboard-ului.
--- Fișierele din Storage nu se șterg. După script, încarcă din nou piesa și clipul în Artist → 1 · Piesa și filmările.
+--   1. Campania cu ID-ul fix al demo-ului (…c1), de care țin aplicația fan page-urilor, drop-ul și dashboard-ul,
+--      se numește de acum „Flashbacks”. Își PĂSTREAZĂ clipurile, scenele, snippeturile, calendarul, drop-urile
+--      și statisticile; din texte (caption-uri, hashtag-uri, hook-uri, descrieri, versuri) dispare „Neon pe asfalt”.
+--   2. Ce era în campania de test „Flashbacks…” (clipuri, scene, joburi, drop-uri, linkuri, postări, statistici)
+--      trece tot în campania „Flashbacks”, la fel și versurile, dacă le-ați pus acolo.
+--   3. Șterge celelalte campanii ale INNA (dublura „Flashbacks — test INNA”) și orice campanie „Neon pe asfalt”.
+-- Fișierele din Storage nu se mută și nu se șterg.
 
 begin;
 
--- 1. Conținutul „Neon pe asfalt”
-delete from scheduled_posts where campaign_id = '00000000-0000-0000-0000-0000000000c1';
-delete from uploads where campaign_id = '00000000-0000-0000-0000-0000000000c1';
-delete from drops where campaign_id = '00000000-0000-0000-0000-0000000000c1';  -- livrările se șterg în cascadă
-delete from jobs where campaign_id = '00000000-0000-0000-0000-0000000000c1';
-delete from clips where campaign_id = '00000000-0000-0000-0000-0000000000c1';  -- statisticile rămân, fără legătura la clip
-delete from scenes where campaign_id = '00000000-0000-0000-0000-0000000000c1';
-delete from snippets where campaign_id = '00000000-0000-0000-0000-0000000000c1';
-
--- 2. Campania demo devine „Flashbacks”
+-- 1. Campania demo devine „Flashbacks”. Versurile fictive (cu „Neon pe asfalt”) dispar.
 update campaigns
-set song_title = 'Flashbacks', song_path = null, lyrics = null
+set song_title = 'Flashbacks', lyrics = null
 where id = '00000000-0000-0000-0000-0000000000c1';
 
--- Ce ați completat deja în campania de test „Flashbacks…” trece pe campania demo.
-with t as (
-  select * from campaigns
-  where artist_id in (select id from artists where slug = 'inna' or name ilike 'inna')
-    and id <> '00000000-0000-0000-0000-0000000000c1'
-    and song_title ilike '%flashbacks%'
-  order by created_at desc
-  limit 1
-)
+-- Textele clipurilor, fără „Neon pe asfalt”: în caption-uri și hook-uri devine „Flashbacks”,
+-- #NeonPeAsfalt devine #Flashbacks, #NeonChallenge devine #FlashbacksChallenge (ordinea hashtag-urilor rămâne).
+update clips
+set caption = regexp_replace(regexp_replace(caption, '#neon ?pe ?asfalt', '#Flashbacks', 'gi'), 'neon pe asfalt', 'Flashbacks', 'gi'),
+    hooks = array(
+      select regexp_replace(h, 'neon pe asfalt', 'Flashbacks', 'gi')
+      from unnest(hooks) with ordinality as x(h, n) order by n
+    ),
+    hashtags = array(
+      select regexp_replace(regexp_replace(h, '^#neonpeasfalt$', '#Flashbacks', 'i'), '^#neon', '#Flashbacks', 'i')
+      from unnest(hashtags) with ordinality as x(h, n) order by n
+    )
+where campaign_id = '00000000-0000-0000-0000-0000000000c1';
+
+update scenes
+set description = regexp_replace(
+      regexp_replace(regexp_replace(description, 'neon pe asfalt', 'Flashbacks', 'gi'), 'lumini neon', 'lumini colorate', 'gi'),
+      '\mneon\M', 'lumini', 'gi')
+where campaign_id = '00000000-0000-0000-0000-0000000000c1' and description ~* 'neon';
+
+update drops
+set title = regexp_replace(title, 'neon pe asfalt', 'Flashbacks', 'gi'),
+    description = regexp_replace(description, 'neon pe asfalt', 'Flashbacks', 'gi')
+where campaign_id = '00000000-0000-0000-0000-0000000000c1';
+
+update uploads
+set hashtag = regexp_replace(hashtag, '^#?neon ?pe ?asfalt$', '#Flashbacks', 'i')
+where campaign_id = '00000000-0000-0000-0000-0000000000c1' and hashtag ~* 'neon';
+
+-- 2. Tot ce are campania de test „Flashbacks…” trece în campania „Flashbacks”.
+create temporary table flashbacks_test on commit drop as
+select id, lyrics from campaigns
+where id <> '00000000-0000-0000-0000-0000000000c1'
+  and artist_id in (select id from artists where slug = 'inna' or name ilike 'inna')
+  and song_title ilike '%flashbacks%';
+
 update campaigns c
-set lyrics = t.lyrics,
-    release_date = t.release_date,
-    days_before = t.days_before,
-    days_after = t.days_after,
-    platforms = t.platforms
-from t
-where c.id = '00000000-0000-0000-0000-0000000000c1';
+set lyrics = (select t.lyrics from flashbacks_test t where t.lyrics is not null limit 1)
+where c.id = '00000000-0000-0000-0000-0000000000c1'
+  and exists (select 1 from flashbacks_test t where t.lyrics is not null);
 
-update snippets
-set campaign_id = '00000000-0000-0000-0000-0000000000c1'
-where campaign_id = (
-  select id from campaigns
-  where artist_id in (select id from artists where slug = 'inna' or name ilike 'inna')
-    and id <> '00000000-0000-0000-0000-0000000000c1'
-    and song_title ilike '%flashbacks%'
-  order by created_at desc
-  limit 1
-);
+update clips set campaign_id = '00000000-0000-0000-0000-0000000000c1' where campaign_id in (select id from flashbacks_test);
+update scenes set campaign_id = '00000000-0000-0000-0000-0000000000c1' where campaign_id in (select id from flashbacks_test);
+update jobs set campaign_id = '00000000-0000-0000-0000-0000000000c1' where campaign_id in (select id from flashbacks_test);
+update drops set campaign_id = '00000000-0000-0000-0000-0000000000c1' where campaign_id in (select id from flashbacks_test);
+update uploads set campaign_id = '00000000-0000-0000-0000-0000000000c1' where campaign_id in (select id from flashbacks_test);
+update scheduled_posts set campaign_id = '00000000-0000-0000-0000-0000000000c1' where campaign_id in (select id from flashbacks_test);
+update stats set campaign_id = '00000000-0000-0000-0000-0000000000c1' where campaign_id in (select id from flashbacks_test);
 
--- 3. Rămâne o singură campanie a INNA, iar „Neon pe asfalt” nu mai există nicăieri
+-- 3. Rămâne o singură campanie a INNA, iar „Neon pe asfalt” nu mai există nicăieri.
 delete from campaigns
 where id <> '00000000-0000-0000-0000-0000000000c1'
   and (artist_id in (select id from artists where slug = 'inna' or name ilike 'inna')
@@ -64,11 +74,13 @@ where id <> '00000000-0000-0000-0000-0000000000c1'
 
 commit;
 
--- Verificare: ar trebui să vezi o singură campanie, „Flashbacks”, și 0 clipuri și 0 drop-uri.
+-- Verificare: o singură campanie a INNA („Flashbacks”), neon_ramas = 0, și clipurile sunt tot acolo.
 select
   (select string_agg(song_title, ', ') from campaigns
      where artist_id in (select id from artists where slug = 'inna' or name ilike 'inna')) as campanii_inna,
-  (select count(*) from campaigns where song_title ilike '%neon pe asfalt%') as neon_ramas,
+  (select count(*) from campaigns where song_title ilike '%neon%') as neon_ramas,
   (select count(*) from clips where campaign_id = '00000000-0000-0000-0000-0000000000c1') as clipuri,
-  (select count(*) from drops where campaign_id = '00000000-0000-0000-0000-0000000000c1') as drop_uri,
-  (select count(*) from snippets where campaign_id = '00000000-0000-0000-0000-0000000000c1') as snippeturi;
+  (select count(*) from clips
+     where campaign_id = '00000000-0000-0000-0000-0000000000c1'
+       and (caption ilike '%neon%' or array_to_string(hashtags, ' ') ilike '%neon%' or array_to_string(hooks, ' ') ilike '%neon%')) as clipuri_cu_neon,
+  (select count(*) from scheduled_posts where campaign_id = '00000000-0000-0000-0000-0000000000c1') as postari_in_calendar;

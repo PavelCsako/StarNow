@@ -10,9 +10,10 @@ where artist_id = '00000000-0000-0000-0000-0000000000a1' and initial_status is n
 update fan_pages set status = initial_status
 where artist_id = '00000000-0000-0000-0000-0000000000a1' and initial_status is not null;
 
--- Drop-urile trimise în timpul repetițiilor (seed-ul nu mai are niciunul: primul drop îl trimite managerul, în demo).
+-- Drop-urile trimise în timpul demo-ului (rămâne doar cel din seed).
 delete from drops
-where campaign_id = '00000000-0000-0000-0000-0000000000c1';
+where campaign_id = '00000000-0000-0000-0000-0000000000c1'
+  and id <> '00000000-0000-0000-0000-0000000000d1';
 
 delete from uploads where campaign_id = '00000000-0000-0000-0000-0000000000c1';
 
