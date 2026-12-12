@@ -39,11 +39,31 @@ def remove(db, full_paths: list[str]) -> int:
     return removed
 
 
-def list_names(db, bucket: str, folder: str) -> list[str]:
-    """Numele fișierelor dintr-un folder din Storage (gol dacă nu se poate citi)."""
+def list_files(db, bucket: str, folder: str) -> dict[str, int]:
+    """Fișierele dintr-un folder din Storage, cu mărimea lor (fără subfoldere; gol dacă nu se poate citi)."""
     try:
         items = db.storage.from_(bucket).list(folder, {"limit": 1000})
     except Exception as exc:
         print(f"   (n-am putut citi {bucket}/{folder}: {exc})")
-        return []
-    return [item["name"] for item in items or [] if item.get("name") and not item["name"].startswith(".")]
+        return {}
+    files = {}
+    for item in items or []:
+        name, meta = item.get("name"), item.get("metadata")
+        if name and meta and not name.startswith("."):  # subfolderele vin fără metadata
+            files[name] = int(meta.get("size") or 0)
+    return files
+
+
+def list_names(db, bucket: str, folder: str) -> list[str]:
+    return list(list_files(db, bucket, folder))
+
+
+def download(db, full_path: str, local: Path) -> Path:
+    """Descarcă `bucket/cale` din Storage în `local` (printr-un fișier temporar, ca să nu rămână fișiere pe jumătate)."""
+    bucket, _, remote = full_path.partition("/")
+    local = Path(local)
+    local.parent.mkdir(parents=True, exist_ok=True)
+    tmp = local.with_name(local.name + ".part")
+    tmp.write_bytes(db.storage.from_(bucket).download(remote))
+    tmp.replace(local)
+    return local

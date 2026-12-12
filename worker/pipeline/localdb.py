@@ -115,7 +115,10 @@ class _Bucket:
 
     def list(self, path=None, options=None):
         folder = self.root / (path or "")
-        return [{"name": f.name} for f in sorted(folder.glob("*"))] if folder.exists() else []
+        if not folder.exists():
+            return []
+        return [{"name": f.name, "metadata": {"size": f.stat().st_size} if f.is_file() else None}
+                for f in sorted(folder.glob("*"))]
 
     def remove(self, paths):
         for path in paths:

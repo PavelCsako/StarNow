@@ -83,6 +83,12 @@ worker/input/00000000-0000-0000-0000-0000000000c1/   ← ID-ul campaniei demo
 └── piesa.mp3          (numele din campaigns.song_path)
 ```
 
+Ce urcă artistul din aplicație (ecranul 1) se descarcă singur aici, la începutul jobului:
+- piesa, din `raw/{campaign_id}/piesa.*`
+- filmările de maximum 50 MB, din `raw/{campaign_id}/filmari/`
+
+Filmările mai mari nu încap în Supabase Free, așa că le copiezi tu în folder.
+
 `worker/input/` și `worker/output/` sunt în `.gitignore`. Cu `LLM_PROVIDER=mock`, cuvintele `bts`, `blooper` și `broll` din numele fișierelor ajută etichetarea. Cu LLM-ul real nu contează numele.
 
 **Versurile pentru karaoke** (`campaigns.lyrics`) se pot scrie în două feluri:

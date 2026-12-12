@@ -55,6 +55,7 @@ def run(db, job) -> None:
         raise ValueError("Nu există scene. Rulează întâi jobul `analyze`.")
 
     folder = config.INPUT_DIR / campaign_id
+    analyze.fetch_inputs(db, campaign, folder)  # piesa, dacă a fost schimbată în aplicație între timp
     song = analyze.song_file(campaign, folder)
     song_len = media.duration(song) if song else 0.0
     beat_list = beats.beat_times(song)

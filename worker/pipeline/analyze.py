@@ -14,7 +14,7 @@ output/{campaign_id}/analysis.json, și le folosește jobul `render`.
 import json
 from pathlib import Path
 
-from . import audio_sync, config, llm, scenes
+from . import audio_sync, config, llm, scenes, storage
 
 
 def scene_key(source_file: str, start) -> str:
@@ -31,13 +31,40 @@ def song_file(campaign: dict, folder: Path) -> Path | None:
     return path
 
 
+def fetch_inputs(db, campaign: dict, folder: Path) -> int:
+    """Ce a urcat artistul din aplicație ajunge local, în input/{campaign_id}/:
+    piesa (raw/{campaign_id}/piesa.*) și filmările de maximum 50 MB (raw/{campaign_id}/filmari/*).
+    Fișierele care există deja local, cu aceeași mărime, nu se descarcă din nou.
+    Filmările mai mari de 50 MB nu încap în Supabase Free: le copiezi tu în folder.
+    """
+    campaign_id = campaign["id"]
+    folder.mkdir(parents=True, exist_ok=True)
+    wanted = []
+    song_name = campaign.get("song_path")
+    root = storage.list_files(db, "raw", campaign_id)
+    if song_name and song_name in root:
+        wanted.append((f"raw/{campaign_id}/{song_name}", folder / song_name, root[song_name]))
+    for name, size in storage.list_files(db, "raw", f"{campaign_id}/filmari").items():
+        if Path(name).suffix.lower() in config.VIDEO_EXT:
+            wanted.append((f"raw/{campaign_id}/filmari/{name}", folder / name, size))
+    fetched = 0
+    for remote, local, size in wanted:
+        if local.exists() and (not size or local.stat().st_size == size):
+            continue
+        print(f"   descarc din aplicație: {remote} ({size / 1e6:.1f} MB)")
+        storage.download(db, remote, local)
+        fetched += 1
+    return fetched
+
+
 def run(db, job) -> None:
     campaign_id = job["campaign_id"]
     folder = config.INPUT_DIR / campaign_id
+    campaign = db.table("campaigns").select("*").eq("id", campaign_id).single().execute().data
+    fetch_inputs(db, campaign, folder)
     files = sorted(p for p in folder.glob("*") if p.suffix.lower() in config.VIDEO_EXT)
     if not files:
-        raise FileNotFoundError(f"Nu găsesc filmări în {folder}")
-    campaign = db.table("campaigns").select("*").eq("id", campaign_id).single().execute().data
+        raise FileNotFoundError(f"Nu găsesc filmări în {folder} și nici în aplicație (raw/{campaign_id}/filmari/)")
     song = song_file(campaign, folder)
     payload = job.get("payload") or {}
     frames_dir = config.OUTPUT_DIR / campaign_id / "frames"
