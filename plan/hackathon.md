@@ -293,6 +293,7 @@ Completează secțiunea „Folosirea AI” din README. **Actualizăm coloana „
 | Claude (Claude Code) | Documentele din `plan/`: cercetarea, planul, detaliile tehnice | Da, asistat | folosit |
 | Claude (Claude Code) | Scheletul de cod: `web/` (pagini, stiluri, tipuri), `worker/` (bucla de joburi, pipeline minimal), `supabase/` (schema, datele fictive) | Da, generat | folosit |
 | create-next-app, shadcn CLI | Proiectul Next.js inițial și componentele de bază | Nu (generatoare de proiect) | folosit |
+| _tool de completat_ | Clipul video și snippetul audio din `docs/index2.html` (etichetate în pagină) | Da, generat | folosit |
 | Google Antigravity | Mediul de dezvoltare al echipei | Da, de completat ce anume a generat | de confirmat |
 | Antigravity `image-generator` | Imagini pentru NOVA (landing page, slide-uri), etichetate | Da, generat | de confirmat |
 | Model AI cu vizual (Claude sau GPT) | Etichetarea scenelor, potrivirea, caption-uri, hook-uri (în produs) | Da, generat în produs | planificat |
