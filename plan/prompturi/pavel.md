@@ -8,7 +8,7 @@ Sau copiezi direct tot textul de sub linie.
 
 ---
 
-Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. Deadline-ul e **duminică, 13 decembrie, la 10:00**. Sunt Pavel și construiesc **worker-ul video și partea de AI**, în Python, în `worker/`. Din filmările brute ale artistului fictiv NOVA ies:
+Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. Deadline-ul e **duminică, 13 decembrie, la 10:00**. Sunt Pavel și construiesc **worker-ul video și partea de AI**, în Python, în `worker/`. Din filmările brute ale artistei demo INNA (Global Records) ies:
 - scene etichetate
 - clipuri 9:16 pentru artist
 - fișierele kitului pentru fan page-uri
@@ -52,7 +52,7 @@ Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. D
 
 ## Ce am de făcut în afara codului (amintește-mi)
 - **Acum:** import repo-ul în Vercel (e al meu), cu Root Directory `web` și variabilele `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` și `NEXT_PUBLIC_DEMO_MODE=true` (le am de la Vlad). Activez GitHub Pages: Settings → Pages → `main`, `/docs`.
-- **13:00–13:45: filmarea NOVA**, cu Alex, după lista de cadre: 4K orizontal, iar piesa se aude din boxă.
+- **Materialul INNA**: vlogul sau filmările lungi (de pe canalele oficiale sau de la organizatori), piesa și versurile, în folderul de input al campaniei demo.
 - Pun piesa ca `piesa.mp3` și filmările în folderul de input.
 
 ## Ce construim, în ordinea asta
@@ -79,7 +79,7 @@ Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. D
   - hook-ul mare, în primele 2 secunde
 - **Textele de la LLM:** caption, 3–5 hashtag-uri specifice și 2–3 hook-uri, în română, după regulile din `plan/algoritmi.md`: primul rând conține artistul și titlul piesei, fără „dă like dacă…”.
 - **Fișierele kitului,** după contractul de mai sus.
-- **E gata la 20:00 când:** campania NOVA trece prin `analyze` și `render`, iar clipurile și kitul apar în aplicație.
+- **E gata la 20:00 când:** campania INNA trece prin `analyze` și `render`, iar clipurile și kitul apar în aplicație.
 
 ### 3. Între 20:30 și 02:00: calitate
 - Verificarea din `pipeline/checks.py` pe toate clipurile: scorul de potențial în `clips.potential_score`, problemele în `clips.checks`.

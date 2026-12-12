@@ -1,0 +1,37 @@
+/* Tema închisă StarNow peste tema „classic” FullCalendar v7 (variabilele --fc-classic-*). */
+div.sn-cal {
+  --fc-classic-background: var(--card);
+  --fc-classic-foreground: var(--foreground);
+  --fc-classic-muted-foreground: var(--muted-foreground);
+  --fc-classic-faint-foreground: var(--muted-foreground);
+  --fc-classic-border: #2f4f4f;
+  --fc-classic-strong-border: #3d6464;
+  --fc-classic-faint: #ffffff0a;
+  --fc-classic-muted: #ffffff14;
+  --fc-classic-strong: #ffffff24;
+  --fc-classic-button: #1f3a3a;
+  --fc-classic-button-border: #2f4f4f;
+  --fc-classic-button-strong: #3cb371;
+  --fc-classic-button-strong-border: #3cb371;
+  --fc-classic-primary: #3cb371;
+  --fc-classic-primary-foreground: #052e16;
+  --fc-classic-today: #3cb37114;
+  --fc-classic-background-event: #86efac;
+  --fc-classic-background-event-opacity: 24%;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+}
+
+/* ziua lansării */
+div.sn-cal .sn-release-bg {
+  --fc-classic-background-event: #facc15;
+  --fc-classic-background-event-opacity: 22%;
+  box-shadow: inset 0 0 0 2px #facc15;
+}
+
+.sn-legend-dot {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 0.2rem;
+}

@@ -4,7 +4,7 @@
 
 StarNow transformă filmările unui artist într-o campanie completă de lansare pentru TikTok, Instagram și Facebook. Materialul nefolosit ajunge, ca kit oficial, la fan page-urile reale ale artistului. Tot ce se postează, de artist și de fani, intră într-un singur calendar și într-un singur dashboard.
 
-> Proiect pentru **HACKSTAGE 2026**, provocarea *Fans & Audience*. Exemplele folosesc un artist fictiv, **NOVA**, și date fictive.
+> Proiect pentru **HACKSTAGE 2026**, provocarea *Fans & Audience*. Demo-ul folosește artista **INNA** (Global Records), cu o campanie, fan page-uri și statistici fictive.
 
 **Landing page:** [`docs/index.html`](docs/index.html). Cum îl publici online: [Cum vezi landing page-ul](#cum-vezi-landing-page-ul).
 
@@ -100,7 +100,7 @@ flowchart TD
 - Artistul poate aproba, schimba snippetul, alege altă scenă sau descărca orice clip.
 
 ### 5. Calendarul campaniei (stil Metricool)
-- Un singur calendar pentru postările oficiale și pentru cele ale fan page-urilor.
+- Un singur calendar pentru postările oficiale și pentru cele ale fan page-urilor, **văzut doar de artist și de manager**. Fan page-urile nu au acces la el: în aplicația lor văd doar postările proprii și ferestrele în care au voie să posteze.
 - Drag and drop pe zile, previzualizare pe fiecare platformă, filtre pe cont (oficial sau fan page) și pe status.
 - Programare pe TikTok, Instagram și Facebook: publicare automată unde API-ul permite, altfel notificare cu clipul și caption-ul gata de postat.
 - **Ferestre pentru fani:** artistul stabilește de când au voie fan page-urile să posteze (de exemplu, nimic cu snippetul înainte de ziua lansării). Calendarul fanilor nu permite programări în afara ferestrei.
@@ -132,8 +132,8 @@ Sursele, în ordinea siguranței:
 - Același kit pentru toate paginile aprobate; fiecare editează în stilul ei.
 - Link de descărcare semnat, care expiră (implicit după 48 de ore).
 
-### 8. Dashboard
-KPI-urile campaniei (lista e mai jos), din conturile conectate și din postările încărcate de fan page-uri.
+### 8. Rezultatele (în aplicația managerului)
+Nu e o pagină separată: e tab-ul „Rezultate” din manager (`/manager/rezultate`), deschis și pentru artist. KPI-urile campaniei (lista e mai jos), din conturile conectate și din postările încărcate de fan page-uri, plus topul clipurilor și activitatea fan page-urilor.
 
 ## Fan page-ul (telefon)
 
@@ -144,7 +144,7 @@ Web app gândit pentru telefon (PWA). După aprobare are patru taburi.
 | **Aplicare** (înainte de aprobare) | Intră din link, QR sau invitație; datele paginii, conectarea contului, verificarea criteriilor, acordul. |
 | **Drop-uri** | Descarcă kitul fiecărei campanii, până expiră link-ul, și vede de când are voie să posteze. |
 | **Încarcă** | Tab separat de cel de descărcare: urcă clipurile editate și link-ul fiecărei postări, cu hashtag-ul campaniei. |
-| **Calendar** | Își programează postările în ferestrele permise de artist; primește reminder sau publică automat, unde se poate. |
+| **Calendar** | Își programează postările în ferestrele permise de artist; primește reminder sau publică automat, unde se poate. Vede doar postările proprii, nu și calendarul artistului. |
 | **Statistici** | Vizualizări, like-uri și share-uri pentru postările lui din fiecare campanie. |
 
 Fără bani și fără clasament între pagini. Recompensa e accesul: material oficial și piesa înainte de lansare.
@@ -174,11 +174,11 @@ Numerele 1–10 sunt cele din [planul echipei](plan/hackathon.md). Ecranele noi 
 | 2 | Snippeturi | Artist | Marcarea bucăților din piesă, perioada campaniei, platformele |
 | 3 | Calendar | Artist | Postările oficiale și ale fanilor, programare, aprobarea clipurilor |
 | 4 | Fan page-urile mele | Artist | Descoperite, în așteptare, aprobate, respinse; criterii; link și QR |
-| 5 | Dashboard | Artist | KPI-urile campaniei |
+| 5 | Rezultate (tab în manager) | Artist, manager | KPI-urile campaniei, top clipuri, activitatea fan page-urilor |
 | 6 | Aplicare | Fan page | Formular, criterii, acord |
 | 7 | Drop-uri | Fan page | Descărcarea kitului |
 | 8 | Încarcă | Fan page | Încărcarea clipurilor și a link-urilor postărilor |
-| 9 | Calendar | Fan page | Programarea postărilor în ferestrele permise |
+| 9 | Calendar | Fan page | Programarea postărilor proprii în ferestrele permise, fără acces la calendarul artistului |
 | 10 | Statistici | Fan page | Rezultatele postărilor proprii |
 | 12 | Roster | Label | Toți artiștii, lansările active, reach, fan page-uri |
 | 13 | Campanii și aprobări | Label | Toate campaniile; aprobarea snippeturilor și a drop-urilor |
@@ -189,6 +189,7 @@ Numerele 1–10 sunt cele din [planul echipei](plan/hackathon.md). Ecranele noi 
 
 - **Fără scurgeri:** doar 15–30 de secunde din piesă, cu watermark, link care expiră și acord de neredistribuire. Labelul alege bucata.
 - **Fiecare își vede datele:** artistul vede doar lansările și fan page-urile lui, fan page-ul doar drop-urile și postările lui, labelul tot roster-ul. Drepturile se aplică în baza de date (Row Level Security în Supabase), nu doar în interfață.
+- **Calendarul artistului e privat:** fan page-urile văd doar ferestrele permise și postările lor, nu și planul de lansare. În producție, regula stă și în baza de date (RLS pe `fan_page_id`).
 - **Totul cu acord:** paginile descoperite intră doar dacă acceptă invitația. Până atunci păstrăm doar date publice minime (handle, platformă, urmăritori) și le ștergem la cerere (GDPR).
 - **Platformele:** publicarea și statisticile trec prin API-urile oficiale. Publicarea automată pe TikTok cere auditul aplicației; până atunci, postările făcute prin API rămân private.
 - **AI la vedere:** conținutul generat sau editat cu AI e etichetat (TikTok are câmpul `is_aigc` pentru asta). Fără clonarea vocii sau a chipului unui artist fără acordul lui scris.
@@ -336,12 +337,12 @@ Randarea clipurilor durează câteva minute, așa că în demo pornim de la o ca
 │   ├── cercetare.md   # cercetare de piață, biblioteca de clipuri, concurență
 │   ├── tehnic.md      # propuneri tehnice, Fan Radar, API-uri, legal
 │   └── algoritmi.md   # algoritmii platformelor și regulile pentru clipuri
-├── web/               # aplicația Next.js: artist, manager, fan page (PWA), dashboard
+├── web/               # aplicația Next.js: artist, manager (cu rezultatele), fan page (PWA)
 ├── worker/            # procesarea video în Python: scene, clipuri, LLM
 └── supabase/          # schema bazei de date, datele fictive, resetarea pentru demo
 ```
 
-Cum pornești fiecare parte: [`web/README.md`](web/README.md), [`worker/README.md`](worker/README.md), [`supabase/README.md`](supabase/README.md). Pașii pentru toată echipa sunt în [`plan/hackathon.md`](plan/hackathon.md#cum-pornește-fiecare). Propunere: interfața labelului stă în `web/app/label/`, lângă `artist/`, `fan/`, `manager/` și `dashboard/`.
+Cum pornești fiecare parte: [`web/README.md`](web/README.md), [`worker/README.md`](worker/README.md), [`supabase/README.md`](supabase/README.md). Pașii pentru toată echipa sunt în [`plan/hackathon.md`](plan/hackathon.md#cum-pornește-fiecare). Propunere: interfața labelului stă în `web/app/label/`, lângă `artist/`, `fan/` și `manager/`.
 
 ## Cum vezi landing page-ul
 
@@ -353,7 +354,7 @@ Cum pornești fiecare parte: [`web/README.md`](web/README.md), [`worker/README.m
 | Cine | Rol |
 |---|---|
 | **Pavel Csako-Anghelescu** | Worker-ul video și AI: scene, potrivire, clipuri 9:16, subtitrări, kitul |
-| **Alex Illes** | Fan page-ul (PWA), ecranul pentru fan page-uri și dashboard-ul |
+| **Alex Illes** | Fan page-ul (PWA), ecranul pentru fan page-uri și rezultatele din manager |
 | **Vlad Branoiu** | Aplicația artistului, Supabase, integrarea, pitch-ul |
 
 Detalii pe ecrane și sarcini: [`plan/hackathon.md`](plan/hackathon.md#echipa-și-rolurile).

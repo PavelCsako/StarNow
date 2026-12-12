@@ -13,6 +13,13 @@ create table if not exists artists (
   created_at timestamptz not null default now()
 );
 
+-- Roster-ul Global Records (sincronizat de pe globalrecords.com/our-artists): și în auth.sql, pentru bazele mai vechi.
+alter table artists add column if not exists slug text unique;
+alter table artists add column if not exists image_url text;
+alter table artists add column if not exists profile_url text;
+alter table artists add column if not exists label text;
+alter table artists add column if not exists synced_at timestamptz;
+
 create table if not exists campaigns (
   id uuid primary key default gen_random_uuid(),
   artist_id uuid not null references artists(id) on delete cascade,
@@ -129,7 +136,7 @@ create table if not exists drop_deliveries (
   id uuid primary key default gen_random_uuid(),
   drop_id uuid not null references drops(id) on delete cascade,
   fan_page_id uuid not null references fan_pages(id) on delete cascade,
-  files jsonb not null default '[]'::jsonb,       -- combinația de scene a paginii: kits/{drop_id}/{fan_page_id}/…
+  files jsonb not null default '[]'::jsonb,       -- combinația paginii: kits/{campaign_id}/snippet.mp3 + până la 4 kits/{campaign_id}/scenes/{scene_id}.mp4
   watermark_id text not null default substr(md5(random()::text), 1, 12),  -- ID-ul ascuns în fișiere
   delivered_at timestamptz not null default now(),
   downloaded_at timestamptz
@@ -174,7 +181,13 @@ create table if not exists stats (
   captured_at timestamptz not null default now()
 );
 
+-- Statisticile unei postări oficiale țin de un clip, iar ale unei postări de fan de un upload.
+-- Așa dashboard-ul poate arăta „Top clipuri” și pagina fiecărui clip. ALTER-urile merg și pe o bază existentă.
+alter table stats add column if not exists clip_id uuid references clips(id) on delete set null;
+alter table stats add column if not exists upload_id uuid references uploads(id) on delete set null;
+
 create index if not exists scenes_campaign_idx on scenes (campaign_id);
+create index if not exists stats_clip_idx on stats (clip_id);
 create index if not exists clips_campaign_idx on clips (campaign_id);
 create index if not exists jobs_queue_idx on jobs (status, created_at);
 create index if not exists fan_pages_artist_idx on fan_pages (artist_id, status);
