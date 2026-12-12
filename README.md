@@ -2,6 +2,18 @@
 
 **O zi de filmare. O lansare întreagă.**
 
+<p align="center">
+  <a href="https://star-now-kappa.vercel.app"><img src="https://img.shields.io/badge/Aplica%C8%9Bia_e_online-star--now--kappa.vercel.app-3cb371?style=for-the-badge&logo=vercel&logoColor=white" alt="Aplicația e online: star-now-kappa.vercel.app" height="44"></a>
+</p>
+
+<h3 align="center">🚀 Aplicația e publicată: <a href="https://star-now-kappa.vercel.app">star-now-kappa.vercel.app</a></h3>
+
+<p align="center">
+  <a href="https://star-now-kappa.vercel.app"><img src="docs/qr-aplicatie.png" width="200" alt="Cod QR către star-now-kappa.vercel.app"></a>
+  <br>
+  <sub>Dacă linkul nu se deschide, scanează codul cu camera telefonului.</sub>
+</p>
+
 StarNow transformă filmările unui artist într-o campanie completă de lansare pentru TikTok, Instagram și Facebook. Materialul nefolosit ajunge, ca kit oficial, la fan page-urile reale ale artistului. Tot ce se postează, de artist și de fani, intră într-un singur calendar și într-un singur dashboard.
 
 > Proiect pentru **HACKSTAGE 2026**, provocarea *Fans & Audience*. Demo-ul folosește artista **INNA** (Global Records), cu o campanie, fan page-uri și statistici fictive.
