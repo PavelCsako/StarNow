@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import type { FanPageStatus } from "@/lib/types";
 import { ApplyForm } from "./apply-form";
+import { DropsScreen } from "./drops-screen";
 
 const STORAGE_KEY = "starnow.fanPageId";
 
@@ -129,16 +130,7 @@ export function FanApp() {
   }
 
   if (page.status === "approved") {
-    return (
-      <Card className="mx-auto w-full max-w-md border border-line">
-        <CardHeader>
-          <CardTitle className="font-heading text-2xl">Bine ai venit, {page.handle}!</CardTitle>
-          <CardDescription>
-            Ești aprobat. Aici vor apărea drop-urile de la NOVA (urmează în pasul următor).
-          </CardDescription>
-        </CardHeader>
-      </Card>
-    );
+    return <DropsScreen fanPageId={page.id} handle={page.handle} />;
   }
 
   if (page.status === "rejected") {
