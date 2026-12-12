@@ -9,9 +9,9 @@ import { formatDate } from "./drop-card";
 export function MyUploads({ items }: { items: Upload[] }) {
   if (items.length === 0) return null;
   return (
-    <Card className="border border-line">
+    <Card>
       <CardHeader>
-        <CardTitle className="font-heading text-lg">Postările mele</CardTitle>
+        <CardTitle>Postările mele</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {items.map((u) => (
