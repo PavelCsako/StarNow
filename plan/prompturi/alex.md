@@ -8,7 +8,7 @@ Sau copiezi direct tot textul de sub linie.
 
 ---
 
-Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. Deadline-ul e **duminică, 13 decembrie, la 10:00**. Sunt Alex și construiesc partea de **fan page-uri**: aplicația de pe telefon (`/fan`), ecranul managerului (`/manager`) și dashboard-ul (`/dashboard`).
+Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. Deadline-ul e **duminică, 13 decembrie, la 10:00**. Sunt Alex și construiesc partea de **fan page-uri**: aplicația de pe telefon (`/fan`), ecranul managerului (`/manager`) și rezultatele campaniei, ca tab în manager (`/manager/rezultate`), care înlocuiește dashboard-ul. `/dashboard` trimite automat acolo.
 
 ## Înainte de cod, citește
 - `README.md`: specificația produsului, mai ales „Fan page-ul (telefon)”, „Fan page-uri: descoperire, lista de așteptare, aprobare”, „Drop-uri”, „KPI-uri” și „Toate ecranele”
@@ -19,7 +19,7 @@ Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. D
 - `web/lib/types.ts`, `web/lib/supabase.ts`, `web/lib/demo.ts`, `supabase/schema.sql`, `supabase/seed.sql`
 
 ## Reguli
-- Lucrez doar pe branch-ul `alex/fan` și doar în `web/app/fan`, `web/app/manager`, `web/app/dashboard`, plus componente noi în `web/components/fan`, `web/components/manager` și `web/components/dashboard`.
+- Lucrez doar pe branch-ul `alex/fan` și doar în `web/app/fan` și `web/app/manager` (inclusiv `manager/rezultate`), plus componente noi în `web/components/fan`, `web/components/manager` și `web/components/dashboard`. Antetul cu tab-uri al managerului (`web/app/manager/layout.tsx` și `web/app/manager/_components/`) e al lui Vlad. Paginile din manager sunt îmbrăcate în `<AuthGate>` (contul obligatoriu, `components/auth/`): îl păstrez când modific `page.tsx`. Tab-ul „Artiști” (`/manager/artisti`) e tot al lui Vlad. Numele și contul artistei demo vin din `DEMO_ARTIST_NAME` și `DEMO_ARTIST_HANDLE` (`lib/demo.ts`): nu le scriu de mână în texte.
 - **Nu modific fișierele comune:** `package.json`, `app/layout.tsx`, `app/globals.css`, `lib/`, `supabase/schema.sql`. Dacă am nevoie de o schimbare acolo (un pachet nou, o coloană nouă), îmi spui și o cer eu lui Vlad.
 - Componentele UI sunt deja instalate în `web/components/ui`: button, card, tabs, badge, input, label, checkbox, dialog, sheet, select, textarea, table, progress, separator, skeleton, tooltip, avatar, sonner. Notificări: `import { toast } from "sonner"`. Grafice: `recharts`. QR: `qrcode.react`. Toate sunt deja în `package.json`.
 - Datele le citesc și le scriu în **componente client** (`"use client"`), cu clientul din `lib/supabase.ts`. Nu citesc date în componente server, fiindcă Cache Components ar cere `<Suspense>`.
@@ -36,7 +36,7 @@ Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. D
 - Pe `/fan`, dacă telefonul nu are încă un fan page (ID-ul păstrat în `localStorage`), arăt formularul de aplicare:
   - handle și platformă (`PLATFORMS`), plus numărul aproximativ de urmăritori
   - confirmarea vârstei: minimum 16 ani sau acordul părinților
-  - acordul: nu redistribui snippetul, respect ferestrele de postare, îl menționez pe artist, folosesc sunetul oficial pe TikTok și pun eticheta „Material oficial de la @nova.oficial”
+  - acordul: nu redistribui snippetul, respect ferestrele de postare, îl menționez pe artist, folosesc sunetul oficial pe TikTok și pun eticheta „Material oficial de la @inna”
 - La trimitere fac insert în `fan_pages`:
   - `artist_id = DEMO_ARTIST_ID`, `source = "application"`
   - `status = DEMO_MODE ? "approved" : "pending"`
@@ -49,7 +49,7 @@ Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. D
 - **Ecranul 7, Drop-uri:**
   - lista drop-urilor campaniei `DEMO_CAMPAIGN_ID` și livrările mele (`drop_deliveries` cu `fan_page_id`-ul meu)
   - **Realtime** pe `drops` și `drop_deliveries` (cu filtrul `fan_page_id=eq.<id>`), pornit imediat ce se deschide pagina. Arăt „Conectat” doar după mesajul `system` „Subscribed to PostgreSQL” (exemplul din `web/README.md`). Ca rezervă, verific și la 5 secunde.
-  - când vine un drop nou: notificare și o animație vizibilă („Ai primit un drop de la NOVA”)
+  - când vine un drop nou: notificare și o animație vizibilă („Ai primit un drop de la INNA”)
   - descărcarea se face cu linkuri semnate din bucket-ul `kits` (`createSignedUrl`, valabile 48 de ore)
   - arăt ferestrele de postare (`posting_windows`): ce am voie să postez și de când
   - tot aici, ghidul de postare din `plan/algoritmi.md`, pe scurt
@@ -61,8 +61,8 @@ Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. D
   - Realtime pe `fan_pages`, ca aplicările din QR să apară live
   - QR-ul de la punctul 1
 
-### 3. Între 20:30 și 02:00: dashboard-ul (ecranul 5), ecranele 9–10 și modul demo
-- **`/dashboard`**, din `stats` pentru campania demo:
+### 3. Între 20:30 și 02:00: rezultatele (ecranul 5), ecranele 9–10 și modul demo
+- **`/manager/rezultate`** (tab-ul „Rezultate” din manager, fostul dashboard), din `stats` pentru campania demo:
   - reach total și cont oficial vs. fan page-uri, ca grafic în timp (`--chart-1` pentru oficial, `--chart-2` pentru fani)
   - vizualizări, like-uri, comentarii și share-uri
   - folosiri ale sunetului oficial (suma `sound_uses`)
@@ -71,6 +71,7 @@ Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. D
   - **ore economisite**: clipuri × 40 de minute, cu nota „ipoteză”
   - **valoarea echivalentă a promovării**: postările fanilor × 150 $, cu nota „estimare, NPR 2026”
   - top clipuri ale fanilor, după share-uri
+  - dacă rămâne timp: pagina unui clip, cu proveniența (scena, snippetul), unde a fost postat și evoluția în timp
   - **top clipuri oficiale**: `stats` are `clip_id` (postările oficiale), deci aduni `views`, `likes` și `shares` pe clip, cu `select("clip_id, views, likes, shares, clip:clips(kind, caption, file_song)")`. Pentru fan page-uri, `stats.upload_id` leagă statistica de postarea încărcată.
   - Realtime pe `stats`, ca cifrele să crească live
 - Un buton discret **„Simulează”** care inserează la câteva secunde rânduri noi în `stats`, cu `post_url = "live-demo"`. `reset_demo.sql` le șterge.

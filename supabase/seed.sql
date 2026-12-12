@@ -1,6 +1,6 @@
--- StarNow · date fictive pentru demo: artistul fictiv NOVA, campania „Neon pe asfalt”.
--- Rulează după schema.sql, în Supabase → SQL Editor. Se poate rula din nou: șterge întâi tot ce ține de NOVA.
--- Toate conturile, cifrele și textele de aici sunt inventate (regulament, Art. 9.5).
+-- StarNow · date pentru demo: artista INNA (Global Records), cu o campanie, fan page-uri și statistici fictive.
+-- Rulează după schema.sql, în Supabase → SQL Editor. Se poate rula din nou: șterge întâi tot ce ține de artista demo.
+-- Fan page-urile, cifrele și textele campaniei sunt inventate (regulament, Art. 9.5); numele și poza artistei vin de pe globalrecords.com.
 --
 -- ID-uri fixe (le folosește și web/lib/demo.ts):
 --   artist   00000000-0000-0000-0000-0000000000a1
@@ -10,12 +10,16 @@
 
 select setseed(0.42);  -- aceleași „valori aleatorii” la fiecare rulare
 
-delete from artists where id = '00000000-0000-0000-0000-0000000000a1';  -- șterge în cascadă tot ce ține de NOVA
+delete from artists where id = '00000000-0000-0000-0000-0000000000a1';  -- șterge în cascadă tot ce ține de INNA
 
 -- ───────────── Artist și campanie ─────────────
-insert into artists (id, name, manager_name, connected_accounts) values
-  ('00000000-0000-0000-0000-0000000000a1', 'NOVA', 'Manager NOVA (fictiv)',
-   '{"tiktok": "@nova.oficial", "instagram": "@nova.oficial"}');
+-- Rândul INNA din roster (sincronizarea de pe globalrecords.com) se unește cu ID-ul fix al demo-ului.
+delete from artists where slug = 'inna' and id <> '00000000-0000-0000-0000-0000000000a1';
+insert into artists (id, name, manager_name, connected_accounts, slug, image_url, profile_url, label, synced_at) values
+  ('00000000-0000-0000-0000-0000000000a1', 'INNA', 'Manager (fictiv)',
+   '{"tiktok": "@inna", "instagram": "@inna"}', 'inna',
+   'https://globalrecords.com/wp-content/uploads/2023/08/Via0006-scaled.jpg',
+   'https://globalrecords.com/our-artists/inna/', 'Global Records', now());
 
 insert into campaigns (id, artist_id, song_title, song_path, lyrics, release_date, days_before, days_after) values
   ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1',
@@ -33,20 +37,20 @@ insert into snippets (campaign_id, type, start_s, end_s, label) values
 insert into scenes (campaign_id, source_file, start_s, end_s, type, energy, description, song_offset_s, destination)
 select '00000000-0000-0000-0000-0000000000c1', v.*
 from (values
-  ('nova_take_01.mp4', 4.0, 11.5, 'dance', 5, 'NOVA dansează pe refren, cadru larg, lumini neon', 45.0, 'artist'),
-  ('nova_take_01.mp4', 11.5, 19.0, 'closeup', 4, 'Close-up pe refren, privire în cameră', 52.5, 'artist'),
-  ('nova_take_02.mp4', 2.0, 9.0, 'closeup', 3, 'Strofa lentă, lumină caldă', 15.0, 'artist'),
-  ('nova_take_02.mp4', 9.0, 16.5, 'other', 3, 'Cadru mediu, NOVA cântă pe hook', 62.0, 'kit'),
-  ('nova_take_03.mp4', 0.0, 6.0, 'dance', 5, 'Gestul de pe hook, ușor de copiat', 62.0, 'artist'),
-  ('nova_take_03.mp4', 6.0, 14.0, 'dance', 4, 'Drop-ul, mișcare rapidă', 120.0, 'kit'),
-  ('nova_take_04.mp4', 3.0, 10.0, 'closeup', 4, 'Refren, close-up din profil', 47.0, 'kit'),
-  ('nova_take_04.mp4', 10.0, 18.0, 'other', 3, 'Cadru larg, finalul piesei', 150.0, 'kit'),
-  ('nova_bts_01.mp4', 0.0, 22.0, 'bts', 2, 'Pregătiri: machiaj, lumini, glume între duble', null, 'kit'),
-  ('nova_bts_01.mp4', 22.0, 35.0, 'bts', 3, 'NOVA povestește de unde a pornit piesa', null, 'kit'),
-  ('nova_bts_02.mp4', 0.0, 9.0, 'blooper', 3, 'Uită versul și izbucnește în râs', null, 'kit'),
-  ('nova_bts_02.mp4', 9.0, 15.0, 'blooper', 2, 'Lumina cade în mijlocul dublei', null, 'kit'),
-  ('nova_broll_01.mp4', 0.0, 5.0, 'other', 2, 'Detalii: microfon, mâini, neon', null, 'kit'),
-  ('nova_broll_01.mp4', 5.0, 10.0, 'other', 2, 'Orașul noaptea, prin geam', null, 'kit')
+  ('inna_take_01.mp4', 4.0, 11.5, 'dance', 5, 'INNA dansează pe refren, cadru larg, lumini neon', 45.0, 'artist'),
+  ('inna_take_01.mp4', 11.5, 19.0, 'closeup', 4, 'Close-up pe refren, privire în cameră', 52.5, 'artist'),
+  ('inna_take_02.mp4', 2.0, 9.0, 'closeup', 3, 'Strofa lentă, lumină caldă', 15.0, 'artist'),
+  ('inna_take_02.mp4', 9.0, 16.5, 'other', 3, 'Cadru mediu, INNA cântă pe hook', 62.0, 'kit'),
+  ('inna_take_03.mp4', 0.0, 6.0, 'dance', 5, 'Gestul de pe hook, ușor de copiat', 62.0, 'artist'),
+  ('inna_take_03.mp4', 6.0, 14.0, 'dance', 4, 'Drop-ul, mișcare rapidă', 120.0, 'kit'),
+  ('inna_take_04.mp4', 3.0, 10.0, 'closeup', 4, 'Refren, close-up din profil', 47.0, 'kit'),
+  ('inna_take_04.mp4', 10.0, 18.0, 'other', 3, 'Cadru larg, finalul piesei', 150.0, 'kit'),
+  ('inna_bts_01.mp4', 0.0, 22.0, 'bts', 2, 'Pregătiri: machiaj, lumini, glume între duble', null, 'kit'),
+  ('inna_bts_01.mp4', 22.0, 35.0, 'bts', 3, 'INNA povestește de unde a pornit piesa', null, 'kit'),
+  ('inna_bts_02.mp4', 0.0, 9.0, 'blooper', 3, 'Uită versul și izbucnește în râs', null, 'kit'),
+  ('inna_bts_02.mp4', 9.0, 15.0, 'blooper', 2, 'Lumina cade în mijlocul dublei', null, 'kit'),
+  ('inna_broll_01.mp4', 0.0, 5.0, 'other', 2, 'Detalii: microfon, mâini, neon', null, 'kit'),
+  ('inna_broll_01.mp4', 5.0, 10.0, 'other', 2, 'Orașul noaptea, prin geam', null, 'kit')
 ) as v(source_file, start_s, end_s, type, energy, description, song_offset_s, destination);
 
 -- ───────────── Clipuri (fără fișiere încă: file_song / file_nosong le pune worker-ul) ─────────────
@@ -56,34 +60,34 @@ select '00000000-0000-0000-0000-0000000000c1', v.kind, v.phase, v.duration_s, v.
        v.status, v.potential_score, (current_date + v.day_offset) + v.at_time
 from (values
   ('teaser', 'before', 12.0, 'Ceva vine vineri. 🌃',
-   array['#NOVA', '#NeonPeAsfalt', '#muzicanoua'],
+   array['#INNA', '#NeonPeAsfalt', '#muzicanoua'],
    array['Iese vineri…', 'N-ai mai auzit piesa asta', 'Ascultă până la refren'], 'scheduled', 86, 0, time '19:00'),
   ('bts', 'before', 28.0, 'Cum s-a filmat „Neon pe asfalt” 🎬',
-   array['#NOVA', '#behindthescenes', '#NeonPeAsfalt'],
+   array['#INNA', '#behindthescenes', '#NeonPeAsfalt'],
    array['3 dimineața la filmare', 'Ce nu vezi în videoclip', 'Ziua de filmare, pe scurt'], 'scheduled', 78, 1, time '20:00'),
   ('countdown', 'before', 9.0, '3 zile. 🌙',
-   array['#NOVA', '#NeonPeAsfalt'],
+   array['#INNA', '#NeonPeAsfalt'],
    array['3 zile până la lansare', 'Pregătește căștile', 'Vineri, la 20:00'], 'scheduled', 81, 2, time '19:00'),
   ('pov', 'before', 18.0, 'POV: îți scrie la 3 noaptea',
-   array['#NOVA', '#NeonPeAsfalt', '#pov'],
+   array['#INNA', '#NeonPeAsfalt', '#pov'],
    array['POV: îți scrie la 3 noaptea', 'Versul ăsta e despre tine', 'Cine mai e treaz?'], 'approved', 74, 3, time '21:00'),
   ('lipsync', 'release', 16.0, '„Neon pe asfalt” a ieșit. Link în bio. 💚',
-   array['#NOVA', '#NeonPeAsfalt', '#muzicanoua'],
+   array['#INNA', '#NeonPeAsfalt', '#muzicanoua'],
    array['A ieșit!', 'Refrenul ăsta nu-ți mai iese din cap', 'Pune-l pe repeat'], 'scheduled', 92, 5, time '12:00'),
   ('challenge', 'release', 14.0, 'Arată-ne gestul tău pe hook 👇',
-   array['#NOVA', '#NeonChallenge', '#NeonPeAsfalt'],
-   array['Învață gestul în 5 secunde', 'Fă-l cu prietenii', 'Îl faci mai bine ca NOVA?'], 'scheduled', 88, 5, time '18:00'),
+   array['#INNA', '#NeonChallenge', '#NeonPeAsfalt'],
+   array['Învață gestul în 5 secunde', 'Fă-l cu prietenii', 'Îl faci mai bine ca INNA?'], 'scheduled', 88, 5, time '18:00'),
   ('bts', 'release', 24.0, 'Noaptea lansării, din culise',
-   array['#NOVA', '#behindthescenes'],
+   array['#INNA', '#behindthescenes'],
    array['Cu o oră înainte de lansare', 'Așa arată emoțiile', 'Noi, la 19:59'], 'draft', 70, 5, time '22:00'),
   ('blooper', 'after', 11.0, 'Când uiți versul la a 12-a dublă 😂',
-   array['#NOVA', '#bloopers', '#NeonPeAsfalt'],
+   array['#INNA', '#bloopers', '#NeonPeAsfalt'],
    array['A 12-a dublă', 'Nimeni nu e perfect', 'Asta n-a intrat în videoclip'], 'draft', 79, 7, time '19:00'),
   ('split', 'after', 20.0, 'Filmare vs. videoclip final',
-   array['#NOVA', '#NeonPeAsfalt'],
+   array['#INNA', '#NeonPeAsfalt'],
    array['Stânga: filmarea. Dreapta: videoclipul', 'Ce face lumina', 'Ghicește dubla'], 'draft', 72, 9, time '19:00'),
   ('karaoke', 'after', 22.0, 'Versul pe care l-ați cerut cel mai des',
-   array['#NOVA', '#NeonPeAsfalt', '#versuri'],
+   array['#INNA', '#NeonPeAsfalt', '#versuri'],
    array['Cântă cu noi', 'Versul vostru preferat', 'Știi continuarea?'], 'draft', 68, null, null)
 ) as v(kind, phase, duration_s, caption, hashtags, hooks, status, potential_score, day_offset, at_time);
 
@@ -98,23 +102,23 @@ insert into posting_windows (campaign_id, starts_at, ends_at, allowed, note) val
 -- Capcanele pentru demo (Fan Radar, plan/tehnic.md):
 insert into fan_pages (artist_id, handle, platform, followers, first_post_at, posts_last_30d, engagement_rate,
                        posts_about_artist_pct, official_sound_uses, flags, is_official, source, status) values
-  ('00000000-0000-0000-0000-0000000000a1', 'nova.oficial', 'tiktok', 182000, current_date - 1400, 24, 0.0610, 1.000, 30,
+  ('00000000-0000-0000-0000-0000000000a1', 'inna', 'tiktok', 182000, current_date - 1400, 24, 0.0610, 1.000, 30,
    array['official'], true, 'discovery', 'discovered'),
   ('00000000-0000-0000-0000-0000000000a1', 'muzica.zilei.ro', 'instagram', 96000, current_date - 2100, 60, 0.0180, 0.080, 1,
    array['news'], false, 'discovery', 'discovered'),
-  ('00000000-0000-0000-0000-0000000000a1', 'nova.fans.2021', 'tiktok', 8700, current_date - 1800, 0, 0.0120, 0.900, 3,
+  ('00000000-0000-0000-0000-0000000000a1', 'inna.fans.2021', 'tiktok', 8700, current_date - 1800, 0, 0.0120, 0.900, 3,
    array['inactive'], false, 'discovery', 'discovered'),
-  ('00000000-0000-0000-0000-0000000000a1', 'novaa.newpage', 'instagram', 1300, current_date - 20, 14, 0.0700, 1.000, 2,
+  ('00000000-0000-0000-0000-0000000000a1', 'innaa.newpage', 'instagram', 1300, current_date - 20, 14, 0.0700, 1.000, 2,
    array['new'], false, 'application', 'pending'),
-  ('00000000-0000-0000-0000-0000000000a1', 'nova.mica', 'tiktok', 640, current_date - 400, 9, 0.0900, 0.950, 4,
+  ('00000000-0000-0000-0000-0000000000a1', 'inna.mica', 'tiktok', 640, current_date - 400, 9, 0.0900, 0.950, 4,
    array['below_threshold'], false, 'application', 'pending'),
-  ('00000000-0000-0000-0000-0000000000a1', 'nova.mega.fan', 'instagram', 95000, current_date - 300, 30, 0.0020, 0.850, 1,
+  ('00000000-0000-0000-0000-0000000000a1', 'inna.mega.fan', 'instagram', 95000, current_date - 300, 30, 0.0020, 0.850, 1,
    array['low_engagement'], false, 'discovery', 'discovered');
 
 -- O „rețea gestionată”: 6 conturi de agenție, cu descrieri identice postate la câteva minute distanță.
 insert into fan_pages (artist_id, handle, platform, followers, first_post_at, posts_last_30d, engagement_rate,
                        posts_about_artist_pct, official_sound_uses, flags, source, status)
-select '00000000-0000-0000-0000-0000000000a1', 'nova.vibes.' || lpad(i::text, 2, '0'), 'tiktok', 24000 + i * 900,
+select '00000000-0000-0000-0000-0000000000a1', 'inna.vibes.' || lpad(i::text, 2, '0'), 'tiktok', 24000 + i * 900,
        current_date - 150, 40, 0.0040, 0.700, 0, array['managed_network'], 'discovery', 'discovered'
 from generate_series(1, 6) as i;
 
@@ -122,7 +126,7 @@ from generate_series(1, 6) as i;
 insert into fan_pages (artist_id, handle, platform, followers, first_post_at, posts_last_30d, engagement_rate,
                        posts_about_artist_pct, official_sound_uses, source, status)
 select '00000000-0000-0000-0000-0000000000a1',
-       (array['nova', 'novaa', 'nova.ro', 'team.nova', 'nova.fan', 'novafp', 'nova.edits', 'nova.daily', 'nova.updates', 'iubim.nova'])[1 + i % 10]
+       (array['inna', 'innaa', 'inna.ro', 'team.inna', 'inna.fan', 'innafp', 'inna.edits', 'inna.daily', 'inna.updates', 'iubim.inna'])[1 + i % 10]
          || (array['', '_', '.', '__'])[1 + i % 4] || i,
        (array['tiktok', 'instagram', 'tiktok', 'instagram', 'facebook', 'tiktok'])[1 + i % 6],
        (1000 + floor(random() * 60000))::int,
@@ -146,7 +150,7 @@ update fan_pages set
       + 0.10 * least(coalesce(current_date - first_post_at, 0) / 180.0, 1)
     ))::int end,
   reasons = array[
-    round(coalesce(posts_about_artist_pct, 0) * 100)::int || '% din postări despre NOVA',
+    round(coalesce(posts_about_artist_pct, 0) * 100)::int || '% din postări despre INNA',
     official_sound_uses || ' clipuri cu sunetul oficial',
     posts_last_30d || ' postări în ultimele 30 de zile'
   ]

@@ -4,7 +4,7 @@
 
 StarNow transformă filmările unui artist într-o campanie completă de lansare pentru TikTok, Instagram și Facebook. Materialul nefolosit ajunge, ca kit oficial, la fan page-urile reale ale artistului. Tot ce se postează, de artist și de fani, intră într-un singur calendar și într-un singur dashboard.
 
-> Proiect pentru **HACKSTAGE 2026**, provocarea *Fans & Audience*. Exemplele folosesc un artist fictiv, **NOVA**, și date fictive.
+> Proiect pentru **HACKSTAGE 2026**, provocarea *Fans & Audience*. Demo-ul folosește artista **INNA** (Global Records), cu o campanie, fan page-uri și statistici fictive.
 
 **Landing page:** [`docs/index.html`](docs/index.html). Cum îl publici online: [Cum vezi landing page-ul](#cum-vezi-landing-page-ul).
 
@@ -132,8 +132,8 @@ Sursele, în ordinea siguranței:
 - Același kit pentru toate paginile aprobate; fiecare editează în stilul ei.
 - Link de descărcare semnat, care expiră (implicit după 48 de ore).
 
-### 8. Dashboard
-KPI-urile campaniei (lista e mai jos), din conturile conectate și din postările încărcate de fan page-uri.
+### 8. Rezultatele (în aplicația managerului)
+Nu e o pagină separată: e tab-ul „Rezultate” din manager (`/manager/rezultate`), deschis și pentru artist. KPI-urile campaniei (lista e mai jos), din conturile conectate și din postările încărcate de fan page-uri, plus topul clipurilor și activitatea fan page-urilor.
 
 ## Fan page-ul (telefon)
 
@@ -174,7 +174,7 @@ Numerele 1–10 sunt cele din [planul echipei](plan/hackathon.md). Ecranele noi 
 | 2 | Snippeturi | Artist | Marcarea bucăților din piesă, perioada campaniei, platformele |
 | 3 | Calendar | Artist | Postările oficiale și ale fanilor, programare, aprobarea clipurilor |
 | 4 | Fan page-urile mele | Artist | Descoperite, în așteptare, aprobate, respinse; criterii; link și QR |
-| 5 | Dashboard | Artist | KPI-urile campaniei |
+| 5 | Rezultate (tab în manager) | Artist, manager | KPI-urile campaniei, top clipuri, activitatea fan page-urilor |
 | 6 | Aplicare | Fan page | Formular, criterii, acord |
 | 7 | Drop-uri | Fan page | Descărcarea kitului |
 | 8 | Încarcă | Fan page | Încărcarea clipurilor și a link-urilor postărilor |
@@ -337,12 +337,12 @@ Randarea clipurilor durează câteva minute, așa că în demo pornim de la o ca
 │   ├── cercetare.md   # cercetare de piață, biblioteca de clipuri, concurență
 │   ├── tehnic.md      # propuneri tehnice, Fan Radar, API-uri, legal
 │   └── algoritmi.md   # algoritmii platformelor și regulile pentru clipuri
-├── web/               # aplicația Next.js: artist, manager, fan page (PWA), dashboard
+├── web/               # aplicația Next.js: artist, manager (cu rezultatele), fan page (PWA)
 ├── worker/            # procesarea video în Python: scene, clipuri, LLM
 └── supabase/          # schema bazei de date, datele fictive, resetarea pentru demo
 ```
 
-Cum pornești fiecare parte: [`web/README.md`](web/README.md), [`worker/README.md`](worker/README.md), [`supabase/README.md`](supabase/README.md). Pașii pentru toată echipa sunt în [`plan/hackathon.md`](plan/hackathon.md#cum-pornește-fiecare). Propunere: interfața labelului stă în `web/app/label/`, lângă `artist/`, `fan/`, `manager/` și `dashboard/`.
+Cum pornești fiecare parte: [`web/README.md`](web/README.md), [`worker/README.md`](worker/README.md), [`supabase/README.md`](supabase/README.md). Pașii pentru toată echipa sunt în [`plan/hackathon.md`](plan/hackathon.md#cum-pornește-fiecare). Propunere: interfața labelului stă în `web/app/label/`, lângă `artist/`, `fan/` și `manager/`.
 
 ## Cum vezi landing page-ul
 
@@ -354,7 +354,7 @@ Cum pornești fiecare parte: [`web/README.md`](web/README.md), [`worker/README.m
 | Cine | Rol |
 |---|---|
 | **Pavel Csako-Anghelescu** | Worker-ul video și AI: scene, potrivire, clipuri 9:16, subtitrări, kitul |
-| **Alex Illes** | Fan page-ul (PWA), ecranul pentru fan page-uri și dashboard-ul |
+| **Alex Illes** | Fan page-ul (PWA), ecranul pentru fan page-uri și rezultatele din manager |
 | **Vlad Branoiu** | Aplicația artistului, Supabase, integrarea, pitch-ul |
 
 Detalii pe ecrane și sarcini: [`plan/hackathon.md`](plan/hackathon.md#echipa-și-rolurile).
