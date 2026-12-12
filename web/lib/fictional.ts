@@ -83,6 +83,47 @@ export type FictionalArtistStats = {
   totals: { views: number; fanViews: number; videos: number; rawFiles: number; hoursSaved: number };
 };
 
+// Piese reale ale artiștilor din roster, verificate pe Spotify (profilurile legate din globalrecords.com/our-artists).
+// Doar titlurile sunt reale: datele de lansare și toate cifrele campaniilor rămân fictive.
+const SONGS: Record<string, readonly string[]> = {
+  "adi": ["Rai", "Ultima oară", "Totul meu", "Beau Beau", "Tatuaj"],
+  "alina-eremia": ["Cerul Roşu", "Umeri de piatră", "Cum se face", "Când luminile se sting", "Poartă-mă"],
+  "ami": ["Te aștept diseară", "Trumpet Lights", "Somnu' nu mă ia", "Enigma", "Mă omoară"],
+  "andrei-banuta": ["Afară plouă", "Pe veci și ceva", "Ring Ding Ding", "De la cer la pământ", "Asta Este O Papusa"],
+  "andrei-ursu": ["Îndrăgostiți de atâtea ori", "Beau cu timpul", "O nouă viață", "Hai, inimă!", "A cui e vina"],
+  "antonia": ["Marabou", "Matame", "Amya", "Iubirea Mea", "Suna-Ma"],
+  "bastien": ["Paris to London", "Lady", "Toata vara", "Serenada", "Copiii Care Am Fost", "Strânge-mă în brațe"],
+  "bianca-dragomir": ["Așa-i femeia", "O inimă în plus", "Demnitate", "Strânge-mă în brațe, Mama", "Străin"],
+  "carlas-dreams": ["Te Rog", "Acele", "Imperfect", "Sub Pielea Mea", "Seara De Seara"],
+  "cezar-guna": ["Picasso", "Șefa", "LOIALITATE", "Cerculete", "Aici și Acum"],
+  "dayana": ["Before I Die", "Best For You", "Up for Love", "Into The Light", "Redeemer", "Silence"],
+  "dj-project": ["Cheia Inimii Mele", "4 Camere", "Miracle Love", "Hotel", "Slăbiciuni"],
+  "domino": ["Sacré Lips", "Ghost", "GODO", "Nu ajung acasă", "Bota", "De nu-mi dai iubirea ta"],
+  "em44": ["Zburătorul", "Ultima dată", "Fun", "The City", "Control"],
+  "erika-isac": ["4 străzi", "Regreți", "Blestem", "Boo Hoo", "Femei", "Lumea toată"],
+  "eva-timush": ["Falling", "Știu, scuze", "O Piesă RnB", "Colegi de apartament", "Te-am sunat"],
+  "florianrus": ["Pură ficțiune", "Partea mea de vină", "Dă-mi, Doamne", "N-am mai iubit așa pe nimeni", "Dacă m-ai iubit cândva"],
+  "gran-error": ["Slow Dance", "Buona sera", "Shukar", "Mezzanine", "Unde mi-am dorit"],
+  "holy-molly": ["Shot a friend", "Twinkle Twinkle", "Plouă", "Bang Bang", "5 minute", "C'est la vie"],
+  "inna": ["Hot", "Caliente", "Sun Is Up", "Amazing", "UP"],
+  "iraida": ["Lume, Lume", "Supernova", "Fool Me", "Ultimul Act De Iubire", "Opriți planeta"],
+  "irina-rimes": ["Visele", "Cosmos", "Picătura chinezească", "Să nu uiți cât te-am iubit", "Octombrie Rosu"],
+  "killa-fonic": ["Niciun Glonț Nu Doare Cât Dragostea", "Cum Am Știut", "ARD", "Magdalena", "Piesa Noastra"],
+  "majii": ["Vineri 13", "Aici", "Tare", "Plângeam când îi vedeam", "Să te întorci", "Amintirea ta"],
+  "minelli": ["Rampampam", "MMM", "Nothing Hurts", "Illusion", "Full Option"],
+  "nicole-cherry": ["Dansează amândoi", "Cine iubește", "Habar n-ai tu", "Florile Tale", "Scrie-mi pe suflet"],
+  "noua-unspe": ["ZODIAC", "PRINCESS", "SPUNE-MI", "Bonnie & Clyde", "REGINA"],
+  "randi": ["Ochii Aia Verzi", "Dansam", "Prietena ta", "Spune Tu", "Dincolo de Marte"],
+  "rares": ["Sâmbătă seară", "Cel mai fericit de pe pǎmânt", "Azi pot să mor fericit", "Ce te-ai face tu", "Apus de soare"],
+  "sickotoy": ["Addicted", "Said and Done", "Too Deep", "Touché", "Nobody"],
+  "spania-99": ["Sun la S.O.S", "Verișoara", "Aprinde-L, Tată", "Amantul", "Fara Griji"],
+  "stefania": ["Te sun eu", "Tot cu tine aș greși", "Dis-Moi", "Cool Girl", "Langa Tine"],
+  "the-motans": ["Înainte Să Ne Fi Născut", "Versus", "Jackpot", "La Nesfârșit", "Gata de zbor", "Poem"],
+  "vescan": ["Piesa Mea Preferată", "Absența Ta", "Am Uitat Sa Mai Fim Oameni", "Iartă-mă lume", "Campionul din Tine"],
+  "yuka": ["Clipe", "Waste Your Love", "Aripi De Nisip", "Ba e soare, ba e ploaie", "Strada iubirii"],
+  "zodier": ["O viață cu tine", "Albastru răsărit", "Fără uși", "Valuri", "Nu te las"],
+};
+// Pentru un artist adăugat în roster după lista de mai sus.
 const TITLES = [
   "Străzi de vară", "Lumini de mai", "Ritm de noapte", "Vară pe repeat", "Inimă de oraș", "Ecou în sticlă",
   "Până la ziuă", "Valuri de catifea", "Aur pe nisip", "Noapte de cristal", "Dans pe acoperiș", "Departe de radar",
@@ -162,7 +203,9 @@ export function fictionalStats(artist: { slug?: string | null; name: string }, a
 
   // Campaniile: 3–6 lansări în ultimii ~2 ani, cea mai recentă cu 3–7 săptămâni înainte de „azi”.
   const campaignCount = r.int(3, 6);
-  const titles = r.shuffle(TITLES).slice(0, campaignCount);
+  // Amestecarea se face mereu: consumă din generator, iar fără ea s-ar schimba toate cifrele.
+  const shuffled = r.shuffle(TITLES);
+  const titles = SONGS[slug] ?? shuffled;
   const campaigns: FictionalCampaign[] = [];
   let releaseMs = anchorMs - r.int(21, 50) * DAY_MS;
   for (let i = 0; i < campaignCount; i++) {

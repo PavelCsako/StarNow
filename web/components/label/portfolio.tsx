@@ -225,7 +225,7 @@ function Overview({
         <StatTile label="Din fan page-uri" value={fmtPct(views ? fanViews / views : 0)} note="din reach" />
         <StatTile label="Clipuri publicate" value={fmtInt(videos)} note="toate campaniile" />
         <StatTile label="Ore economisite" value={`${fmtInt(hoursSaved)} h`} note="de editare" />
-        <StatTile label="Artiști" value={fmtInt(artists.length)} note="în roster" />
+        <StatTile real label="Artiști" value={fmtInt(artists.length)} note="în roster" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
