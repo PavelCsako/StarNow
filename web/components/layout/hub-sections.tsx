@@ -64,7 +64,7 @@ export function HubSections() {
           href={href}
           style={{ animationDelay: `${index * 70}ms` }}
           className={cn(
-            "sn-rise group flex flex-col gap-3 rounded-3xl border border-line bg-card p-5 transition-[translate,border-color] duration-200 hover:-translate-y-1",
+            "sn-rise group flex flex-col gap-3 rounded-3xl border border-line bg-card p-5 backdrop-blur-sm transition-[translate,border-color] duration-200 hover:-translate-y-1",
             hover,
             mine && role === mine && "border-foreground/50",
           )}
