@@ -3,9 +3,8 @@ import { ConnectionCheck } from "@/components/connection-check";
 
 const SECTIONS = [
   { href: "/artist", title: "Artist", text: "Campanie nouă, snippeturi, clipuri, calendar, „Trimite drop”", owner: "Vlad" },
-  { href: "/manager", title: "Manager", text: "Fan page-uri: Descoperite · În așteptare · Aprobate · Respinse", owner: "Alex" },
+  { href: "/manager", title: "Manager", text: "Fan page-urile (Descoperite · În așteptare · Aprobate · Respinse) și rezultatele campaniei", owner: "Alex" },
   { href: "/fan", title: "Fan page", text: "Aplicare, drop-uri, încarcă, calendar, statistici (pe telefon)", owner: "Alex" },
-  { href: "/dashboard", title: "Dashboard", text: "Reach oficial vs. fan page-uri, sunetul, ore economisite", owner: "Alex" },
 ];
 
 export default function Home() {

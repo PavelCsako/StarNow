@@ -15,6 +15,7 @@ const NAV = [
   { href: "/artist/clipuri", label: "Clipuri" },
   { href: "/artist/calendar", label: "3 · Calendar" },
   { href: "/artist/drop", label: "Drop" },
+  { href: "/manager/rezultate", label: "Rezultate" }, // aceleași rezultate ca la manager
 ] as const;
 
 export function ArtistShell({ children }: { children: React.ReactNode }) {

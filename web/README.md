@@ -20,7 +20,7 @@ Pe pagina principală vezi dacă te-ai conectat la Supabase și dacă datele fic
 | `/artist` | `app/artist/` | Vlad |
 | `/manager` | `app/manager/` | Alex |
 | `/fan` | `app/fan/` | Alex |
-| `/dashboard` | `app/dashboard/` | Alex |
+| `/manager/rezultate` | `app/manager/rezultate/` (fostul `/dashboard`) | Alex |
 
 Comun, cu un singur proprietar (Vlad): `package.json`, `app/layout.tsx`, `app/globals.css`, `lib/`.
 

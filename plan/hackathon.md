@@ -30,7 +30,7 @@ Suntem 3. Fiecare are o bucată clară și una mică de rezervă. Numerele ecran
 - Ecranul 4, pentru manager: Descoperite · În așteptare · Aprobate · Respinse, cu date fictive (vezi [Fan Radar](tehnic.md#fan-radar-descoperirea-fan-page-urilor))
 - QR-ul de aplicare pentru demo, testat pe 5+ telefoane (iOS și Android)
 - Ghidul de postare din tabul Drop-uri: cum editează pagina ca postarea să fie originală, sunetul oficial, maximum 5 hashtag-uri ([algoritmi.md](algoritmi.md#ce-înseamnă-pentru-fan-page-uri))
-- Ecranul 5: dashboard-ul cu KPI-urile, plus scriptul care inserează date fictive live în timpul demo-ului
+- Ecranul 5: rezultatele (fostul dashboard), ca tab în manager: `/manager/rezultate`, cu KPI-urile, topul clipurilor și activitatea fan page-urilor, plus scriptul care inserează date fictive live în timpul demo-ului
 - **Rezervă:** animația de la primirea drop-ului, fiindcă acolo e efectul „wow”
 
 ### 🧩 Vlad Branoiu: aplicația artistului, backend, integrare, pitch
@@ -146,7 +146,7 @@ Pornim sâmbătă la 11:45. Deadline-ul e duminică la 10:00, deci avem aproxima
 |---|---|
 | **Pavel** | [Verificarea automată](algoritmi.md#regulile-pentru-clipurile-generate-de-starnow) și scorul de potențial, fișierele kitului (scenele din kit și snippetul), sincronizarea audio, tăieturi pe beat (dacă rămâne timp). **Pe la 23:00 pornește randarea campaniei finale.** |
 | **Vlad** | Ferestrele de postare din calendar. **Pitch-ul:** structura slide-urilor, scriptul de 4 minute, cifrele din formular. |
-| **Alex** | Ecranul 5 (dashboard cu KPI-uri și scriptul de date live), ecranele 9–10 (calendar și statistici pentru fan page), [modul demo](#modul-demo) |
+| **Alex** | Ecranul 5 (rezultatele din manager, `/manager/rezultate`: KPI-uri, top clipuri și scriptul de date live), ecranele 9–10 (calendar și statistici pentru fan page), [modul demo](#modul-demo) |
 
 **🧊 02:00 · Feature freeze.** După ora asta nu mai adăugăm nimic nou, doar reparăm.
 
@@ -184,7 +184,7 @@ Fiecare lucrează pe branch-ul lui, pornit din `main` **după ce scheletul e pe 
 | Cine | Branch | Folder |
 |---|---|---|
 | Pavel | `pavel/worker` | `worker/` |
-| Alex | `alex/fan` | `web/app/fan`, `web/app/manager`, `web/app/dashboard` |
+| Alex | `alex/fan` | `web/app/fan`, `web/app/manager` (inclusiv `manager/rezultate`) |
 | Vlad | `vlad/artist` | `web/app/artist`, `supabase/` |
 
 - **Merge în `main` des:** de fiecare dată când o bucată merge și obligatoriu înainte de checkpoint-urile de la 15:00 și 20:00. Niciun branch nu stă mai mult de 3 ore fără merge.
