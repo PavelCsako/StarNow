@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StarNow prototip</title>
+<meta name="claude:search" content="Prototip interactiv pentru StarNow, o platformă pentru lansări muzicale. Fiecare rol intră cu o legitimație de backstage: labelul importă artiștii din roster și le generează conturi, artistul trimite kitul către fan page-uri, iar ecranul live arată publicului un cod QR și peretele cu fanii care intră. Titluri mari condensate, verde pe negru noaptea și negru pe alb ziua. Seamănă cu site-urile de festival și de case de discuri.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&display=swap">
+<style>
+/* Plan: totul se învârte în jurul legitimației de backstage (contul fiecărui rol). Scena e liniștită: negru, lumini verzi lente; ziua e alb cu legitimații negre. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--muted:light-dark(#2f4f4f,#a9bdbd);--line:light-dark(rgba(47,79,79,.22),rgba(255,255,255,.14));--panel:light-dark(rgba(47,79,79,.06),rgba(47,79,79,.3));--glass:light-dark(rgba(255,255,255,.74),rgba(0,0,0,.58));--pass:light-dark(#000,#fff);--pass-ink:light-dark(#fff,#000);--glow:light-dark(.32,.6);--brand:#3cb371;--fan:#228b22;--slate:#2f4f4f;--display:"Anton","Impact","Arial Narrow",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.02;margin:0;text-transform:uppercase}
+p{margin:0}a{color:inherit}
+button,input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.go{background:var(--brand);border-color:var(--brand);color:#000}
+.btn:hover{border-color:var(--brand)}.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+input{min-height:44px;font-size:16px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.note{font-size:13px;color:var(--muted)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.lights{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.lights i{position:absolute;width:70vmax;height:70vmax;border-radius:50%;opacity:var(--glow);animation:drift 36s ease-in-out infinite alternate}
+.lights i:nth-child(1){background:radial-gradient(closest-side,var(--brand),transparent);left:-25vmax;top:-30vmax}
+.lights i:nth-child(2){background:radial-gradient(closest-side,var(--fan),transparent);right:-30vmax;top:10vh;animation-duration:44s;animation-delay:-12s}
+.lights i:nth-child(3){background:radial-gradient(closest-side,var(--slate),transparent);left:20vw;bottom:-45vmax;animation-duration:52s;animation-delay:-20s}
+@keyframes drift{to{transform:translate(8vw,6vh) scale(1.15)}}
+.top{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:64px}
+.mark{font-family:var(--display);font-size:26px;text-decoration:none;letter-spacing:.01em}
+.tabs{position:relative;display:flex;gap:4px;margin-left:auto}
+.tabs a{position:relative;z-index:1;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:500;color:var(--muted)}
+.tabs a[aria-current=page]{color:#000}
+.tabs .ind{position:absolute;top:0;height:100%;border-radius:999px;background:var(--brand);transition:left .35s cubic-bezier(.2,.8,.2,1),width .35s cubic-bezier(.2,.8,.2,1)}
+.tools{display:flex;gap:8px;align-items:center}
+.icon{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;cursor:pointer}
+.icon svg{width:20px;height:20px}
+.menu-btn{display:none}
+.menu{position:fixed;inset:0;z-index:30;background:var(--glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);display:flex;flex-direction:column;justify-content:center;gap:6px;padding:24px}
+.menu a{font-family:var(--display);font-size:clamp(48px,14vw,96px);line-height:1.05;text-decoration:none;text-transform:uppercase;opacity:0;translate:0 18px;transition:opacity .4s,translate .4s}
+.menu.open a{opacity:1;translate:0 0}
+.menu a:nth-child(2){transition-delay:.05s}.menu a:nth-child(3){transition-delay:.1s}.menu a:nth-child(4){transition-delay:.15s}.menu a:nth-child(5){transition-delay:.2s}
+.menu .icon{position:absolute;top:10px;right:20px}
+@media (max-width:760px){.tabs{display:none}.menu-btn{display:grid}.tools{margin-left:auto}}
+</style>
+<div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="#intrare">StarNow</a>
+    <nav class="tabs" aria-label="Interfețe">
+      <span class="ind" aria-hidden="true"></span>
+      <a href="#label">Label</a><a href="#artist">Artist</a><a href="#fan">Fan page</a><a href="#live">Live</a>
+    </nav>
+    <div class="tools">
+      <button class="icon" id="theme" type="button" aria-label="Schimbă tema: noapte sau zi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <button class="icon menu-btn" id="menu-open" type="button" aria-label="Deschide meniul" aria-expanded="false" aria-controls="menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="menu" id="menu" hidden>
+  <button class="icon" id="menu-close" type="button" aria-label="Închide meniul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <a href="#intrare">Intrare</a><a href="#label">Label</a><a href="#artist">Artist</a><a href="#fan">Fan page</a><a href="#live">Live</a>
+</div>
+
+<style>
+.pass{position:relative;perspective:1000px;aspect-ratio:5/7.4;width:100%}
+.pass-in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.pass.flip .pass-in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;background:var(--pass);color:var(--pass-ink);padding:18px 16px 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px -20px rgba(0,0,0,.6)}
+.face.back{transform:rotateY(180deg);padding-bottom:16px;gap:10px;visibility:hidden;transition:visibility 0s .7s}
+.pass.flip .face.back{visibility:visible;transition-delay:0s}
+.pass.flip .face.front{visibility:hidden;transition:visibility 0s .35s}
+.slot{width:34%;height:9px;border-radius:9px;background:var(--bg);margin:0 auto 14px;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.org{font-size:12px;font-weight:500;opacity:.7}
+.who{font-family:var(--display);font-size:clamp(26px,2.6vw,36px);line-height:1;text-transform:uppercase;margin-top:6px}
+.pass[data-role=fan] .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none}
+.meta{font-size:13px;margin-top:6px;opacity:.75}
+.code{margin-top:auto;font-size:12px;font-variant-numeric:tabular-nums;padding-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars{height:22px;margin:0 -2px 10px;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px,currentColor 4px 5px,transparent 5px 8px);opacity:.85}
+.band{margin:0 -16px;padding:10px 16px;background:var(--c,var(--brand));color:#000;font-family:var(--display);font-size:22px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.pass[data-role=label] .band{background:var(--slate);color:#fff}
+.pass[data-role=fan] .band{background:var(--fan);color:#fff}
+.pass.pending .face.front{background:transparent;color:var(--ink);border:2px dashed var(--line);box-shadow:none}
+.pass.pending .slot{background:var(--line)}
+.pass.pending .band{background:var(--panel);color:var(--muted)}
+.pass.printed{animation:print .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes print{from{clip-path:inset(0 0 100% 0);translate:0 -16px}to{clip-path:inset(0 0 0 0);translate:0 0}}
+.qr{background:#fff;border-radius:10px;padding:8px;display:grid;place-items:center;aspect-ratio:1;width:72%;margin:0 auto}
+.qr svg{width:100%;height:auto;display:block}
+.face.back .btn{min-height:44px;justify-content:center;border-color:currentColor;padding:0 12px;font-size:14px}
+.face.back .btn.go{color:#000}
+</style>
+
+<main>
+<!-- ───────── Intrare ───────── -->
+<style>
+#v-intrare .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center;min-height:calc(100svh - 64px);padding-block:40px}
+#v-intrare h1{font-size:clamp(64px,10vw,150px)}
+#v-intrare .lead{font-size:18px;max-width:34em;margin:22px 0 28px;color:var(--muted)}
+.invite{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.invite label{width:100%;font-size:14px;color:var(--muted)}
+.invite input{flex:1 1 200px;text-transform:uppercase}
+.deck{position:relative;height:min(560px,70vh)}
+.deck .pass{position:absolute;width:min(260px,44%);left:50%;top:50%;translate:-50% -50%;transition:rotate .45s,translate .45s,z-index 0s}
+.deck .pass:nth-child(1){rotate:-12deg;translate:-108% -46%}
+.deck .pass:nth-child(2){rotate:2deg;translate:-50% -54%;z-index:2}
+.deck .pass:nth-child(3){rotate:13deg;translate:6% -44%}
+.deck .pass:hover,.deck .pass:focus-within{z-index:5}
+.deck .pass:not(.flip):hover{translate:var(--t,-50% -62%)}
+.deck .pass.flip{rotate:0deg;translate:-50% -50%;scale:1.12;z-index:6}
+.deck .front{cursor:pointer;border:0;font:inherit;text-align:left;width:100%}
+.deck .back p{font-size:14px}
+.deck .back form{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+.deck .back input{background:rgba(127,127,127,.14);border-color:currentColor;color:inherit}
+.deck .back .row{display:grid;gap:8px}.deck .back .row .btn{justify-content:center}
+@media (max-width:860px){#v-intrare .wrap{grid-template-columns:minmax(0,1fr)}.deck{height:440px}.deck .pass{width:min(210px,50%)}.deck .pass:nth-child(1){translate:-92% -46%}.deck .pass:nth-child(3){translate:-8% -44%}}
+</style>
+<section class="view" id="v-intrare">
+  <div class="wrap">
+    <div>
+      <h1>Alege-ți accesul</h1>
+      <p class="lead">StarNow face din filmările unei zile clipurile unei lansări și duce materialul nefolosit la fan page-urile verificate. Labelul, artistul și fiecare fan page intră cu legitimația lui.</p>
+      <form class="invite" id="invite-form">
+        <label for="invite-code">Ai primit o invitație de la label? Scrie codul de pe ea.</label>
+        <input id="invite-code" name="code" placeholder="GR-NOVA-2026" autocomplete="off" spellcheck="false">
+        <button class="btn go" type="submit">Intră cu codul</button>
+      </form>
+    </div>
+    <div class="deck" id="deck" aria-label="Alege rolul"></div>
+  </div>
+</section>
+
+<!-- ───────── Label ───────── -->
+<style>
+.head{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;padding:48px 0 24px}
+.head h2{font-size:clamp(48px,7vw,96px)}
+.head p{color:var(--muted);font-size:18px;margin-top:8px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 0 24px;border-top:1px solid var(--line)}
+.bar input{flex:1 1 220px;max-width:320px;margin-left:auto}
+.label-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start;padding-bottom:64px}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.empty{grid-column:1/-1;border:2px dashed var(--line);border-radius:20px;padding:48px 24px;text-align:center;display:grid;gap:16px;justify-items:center}
+.empty strong{font-family:var(--display);font-size:32px;font-weight:400;text-transform:uppercase}
+.empty p{color:var(--muted);max-width:30em}
+.roster .front{cursor:pointer;border:0;font:inherit;text-align:left;width:100%}
+.roster .pending .front{cursor:default}
+.side{position:sticky;top:88px;display:grid;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px}
+.side h3{font-size:30px}
+.ask{display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
+.ask b{font-weight:700}.ask span{color:var(--muted);font-size:14px}
+.ask.done{color:var(--muted)}.ask.done .btn{display:none}
+.ask .ok{display:none;color:var(--brand);font-weight:500}.ask.done .ok{display:block}
+.stat{display:flex;gap:24px;flex-wrap:wrap}
+.stat div{display:grid}.stat b{font-family:var(--display);font-size:44px;font-weight:400;line-height:1}.stat span{font-size:13px;color:var(--muted)}
+@media (max-width:960px){.label-grid{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+</style>
+<section class="view" id="v-label" hidden>
+  <div class="wrap">
+    <div class="head">
+      <div><h2>Global Records</h2><p id="roster-line">Roster-ul nu e importat încă.</p></div>
+      <div class="stat" aria-live="polite"><div><b id="st-artists">0</b><span>artiști în roster</span></div><div><b id="st-accounts">0</b><span>conturi create</span></div><div><b id="st-fans">0</b><span>fan page-uri în rețea</span></div></div>
+    </div>
+    <div class="bar">
+      <button class="btn go" id="import" type="button">Importă roster-ul</button>
+      <button class="btn" id="generate" type="button" disabled>Generează conturile</button>
+      <input id="search" type="search" placeholder="Caută un artist" aria-label="Caută un artist în roster">
+    </div>
+    <div class="label-grid">
+      <div class="roster" id="roster">
+        <div class="empty"><strong>Roster gol</strong><p>Importă artiștii din catalogul labelului. Fiecare primește o legitimație de artist și o invitație pe email.</p></div>
+      </div>
+      <aside class="side" aria-labelledby="ask-title">
+        <h3 id="ask-title">De aprobat</h3>
+        <p class="note">Labelul alege bucata din piesă care pleacă la fani.</p>
+        <div id="asks"></div>
+      </aside>
+    </div>
+    <p class="note" style="padding-bottom:32px">Artiști, conturi și cifre fictive, pentru demo.</p>
+  </div>
+</section>
+
+<!-- ───────── Artist ───────── -->
+<style>
+.count{display:flex;gap:18px;flex-wrap:wrap}
+.count div{display:grid;justify-items:start}.count b{font-family:var(--display);font-size:clamp(40px,5vw,64px);font-weight:400;line-height:1;font-variant-numeric:tabular-nums}.count span{font-size:13px;color:var(--muted)}
+.song{position:relative;margin:8px 0 6px;height:120px;display:flex;align-items:center;gap:2px}
+.song i{flex:1;border-radius:2px;background:var(--line)}
+.song i.win{background:var(--muted);opacity:.55}
+.song i.in{background:var(--brand);opacity:1}
+.wins{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.wins button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--glass);cursor:pointer;font-size:14px}
+.wins button span{color:var(--muted);margin-left:6px}
+.wins button[aria-pressed=true] span{color:#000}
+.wins button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#000}
+.art-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start;padding-bottom:64px}
+.clips{display:grid;gap:10px}
+.clip{display:grid;grid-template-columns:120px minmax(0,1fr) 110px;gap:16px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.clip strong{font-family:var(--display);font-size:24px;font-weight:400;text-transform:uppercase;line-height:1}
+.clip p{font-size:14px;color:var(--muted)}
+.score{display:grid;gap:4px;font-size:13px}.score i{height:6px;border-radius:6px;background:var(--line);overflow:hidden}.score i b{display:block;height:100%;background:var(--brand);width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.clip.dim{opacity:.35}
+.drop{position:sticky;top:88px;display:grid;gap:14px;padding:22px;border-radius:20px;background:var(--pass);color:var(--pass-ink)}
+.drop h3{font-size:34px}
+.drop p{opacity:.75}
+.dots{display:grid;grid-template-columns:repeat(auto-fill,minmax(18px,1fr));gap:6px;margin:6px 0}
+.dots i{aspect-ratio:1;border-radius:50%;border:1.5px solid currentColor;opacity:.35;transition:background .3s,opacity .3s,transform .3s}
+.dots i.on{background:var(--brand);border-color:var(--brand);opacity:1;transform:scale(1.15)}
+.drop .btn{justify-content:center;border-color:currentColor}
+@media (max-width:960px){.art-grid{grid-template-columns:minmax(0,1fr)}.drop{position:static}}
+@media (max-width:560px){.clip{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-artist" hidden>
+  <div class="wrap">
+    <div class="head">
+      <div><h2>Neon pe asfalt</h2><p>NOVA, lansare pe 17 decembrie, ora 10:00</p></div>
+      <div class="count" id="countdown" aria-label="Timp până la lansare"></div>
+    </div>
+    <div class="song" id="song" aria-hidden="true"></div>
+    <div class="wins" id="wins" role="group" aria-label="Alege o bucată din piesă"></div>
+    <div class="art-grid">
+      <div>
+        <p class="note" id="clip-note" style="margin-bottom:10px">6 clipuri făcute de AI din filmarea de o zi. Alege o bucată din piesă ca să vezi ce clipuri o folosesc.</p>
+        <div class="clips" id="clips"></div>
+      </div>
+      <aside class="drop">
+        <h3>Kitul pentru fani</h3>
+        <p>6 scene nefolosite și refrenul, 15 secunde. Fiecare fan page primește altă combinație de scene.</p>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <p id="drop-line" aria-live="polite">41 de fan page-uri aprobate așteaptă kitul.</p>
+        <button class="btn go" id="send-drop" type="button">Trimite drop-ul</button>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── Fan page ───────── -->
+<style>
+.fan-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:48px;align-items:center;padding:48px 0 64px}
+.fan-wrap h2{font-size:clamp(48px,7vw,96px)}
+.fan-wrap .lead{color:var(--muted);font-size:18px;margin:16px 0 24px;max-width:30em}
+.phone{position:relative;border-radius:44px;border:10px solid var(--pass);background:var(--bg);height:720px;max-height:82vh;overflow:hidden;display:flex;flex-direction:column}
+.phone .scr{flex:1;overflow:auto;padding:18px 16px;display:grid;align-content:start;gap:14px}
+.phone .pass{width:62%;margin:0 auto}
+.phone .tabbar{display:flex;border-top:1px solid var(--line);background:var(--glass);backdrop-filter:blur(12px)}
+.phone .tabbar span{flex:1;text-align:center;padding:14px 0;font-size:13px;color:var(--muted)}
+.phone .tabbar span.on{color:var(--ink);font-weight:700}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--panel)}
+.card b{display:block}.card p{font-size:14px;color:var(--muted)}
+.file{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.file .btn{min-height:40px;padding:0 14px;font-size:13px}
+.arrive{position:absolute;inset:0;background:var(--fan);color:#fff;display:grid;align-content:center;justify-items:center;text-align:center;gap:16px;padding:28px;clip-path:circle(0% at 50% 100%);transition:clip-path .7s cubic-bezier(.2,.8,.2,1)}
+.arrive.show{clip-path:circle(150% at 50% 100%)}
+.arrive h3{font-size:72px}
+.arrive .btn{background:#fff;color:#000;border-color:#fff}
+@media (max-width:860px){.fan-wrap{grid-template-columns:minmax(0,1fr)}.phone{height:640px}}
+</style>
+<section class="view" id="v-fan" hidden>
+  <div class="wrap fan-wrap">
+    <div>
+      <h2>Kitul ajunge pe telefon</h2>
+      <p class="lead">Fan page-ul aprobat primește drop-ul pe loc, cu fereastra în care are voie să posteze. Descarcă scenele, își face editul și încarcă postarea înapoi.</p>
+      <button class="btn go" id="sim-drop" type="button">Simulează drop-ul</button>
+    </div>
+    <div class="phone" aria-label="Aplicația fan page-ului, pe telefon">
+      <div class="scr" id="fan-screen"></div>
+      <div class="tabbar" aria-hidden="true"><span class="on">Drop-uri</span><span>Încarcă</span><span>Calendar</span><span>Statistici</span></div>
+      <div class="arrive" id="arrive" aria-live="assertive">
+        <h3>Drop nou</h3>
+        <p>NOVA ți-a trimis kitul pentru Neon pe asfalt.</p>
+        <button class="btn" id="open-kit" type="button">Deschide kitul</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── Live ───────── -->
+<style>
+.live{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:48px;padding:48px 0 32px;align-items:start}
+.live h2{font-size:clamp(44px,5.6vw,80px)}
+.live .qr{width:100%;max-width:340px;margin:24px 0 12px;padding:16px;border-radius:20px}
+.live .qr p{color:#000;font-size:14px}
+.big{display:flex;gap:32px;flex-wrap:wrap;margin-bottom:18px}
+.big b{display:block;font-family:var(--display);font-size:clamp(56px,7vw,104px);font-weight:400;line-height:1;font-variant-numeric:tabular-nums}
+.big span{color:var(--muted)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.wall .pass .who{font-size:20px}
+.wall .pass .band{font-size:16px;padding:8px 16px}
+.wall .pass.printed{animation-duration:.8s}
+.ticker{overflow:hidden;border-block:1px solid var(--line);padding:14px 0;margin-bottom:48px;white-space:nowrap}
+.ticker div{display:inline-flex;gap:48px;padding-right:48px;animation:tick 40s linear infinite}
+.ticker span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-right:12px;vertical-align:middle}
+@keyframes tick{to{transform:translateX(-100%)}}
+@media (max-width:900px){.live{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-live" hidden>
+  <div class="wrap">
+    <div class="live">
+      <div>
+        <h2>Intră în echipa lui NOVA</h2>
+        <div class="qr" id="live-qr"><p>Se încarcă codul QR…</p></div>
+        <p class="note">Sau intră pe <a href="https://star-now-kappa.vercel.app/fan">star-now-kappa.vercel.app/fan</a></p>
+      </div>
+      <div>
+        <div class="big" aria-live="polite"><div><b id="live-fans">0</b><span>fan page-uri în rețea</span></div><div><b id="live-views">0</b><span>vizualizări aduse de fani</span></div></div>
+        <div class="wall" id="wall"></div>
+        <p class="note" style="margin-top:12px">Peretele arată fani fictivi în prototip. <button class="btn" id="add-fan" type="button" style="min-height:36px;padding:0 14px;font-size:13px;margin-left:6px">Adaugă un fan de test</button></p>
+      </div>
+    </div>
+    <div class="ticker" aria-hidden="true"><div id="tick-a"></div><div id="tick-b"></div></div>
+  </div>
+</section>
+</main>
+
+<style>
+.foot{border-top:1px solid var(--line);padding:20px 0 28px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;font-size:13px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;z-index:40;translate:-50% calc(100% + 40px);opacity:0;pointer-events:none;background:var(--pass);color:var(--pass-ink);padding:14px 20px;border-radius:14px;box-shadow:0 20px 40px -16px rgba(0,0,0,.5);transition:translate .4s cubic-bezier(.2,.8,.2,1),opacity .3s;max-width:calc(100vw - 32px)}
+.toast.show{translate:-50% 0;opacity:1}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+</style>
+<footer class="foot"><div class="wrap"><span>Prototip StarNow pentru HACKSTAGE 2026</span><span>Artiști, conturi și cifre fictive. Interfață făcută cu ajutorul AI.</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const FAN_URL = "https://star-now-kappa.vercel.app/fan";
+
+// ── Notificări ──
+let toastTimer;
+function toast(text) {
+  const t = $("#toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+function qrSvg(text) {
+  if (typeof qrcode !== "function") return `<p style="color:#000;font-size:13px;overflow-wrap:anywhere">${esc(text)}</p>`;
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+}
+
+// ── Legitimația (folosită peste tot) ──
+function pass({ role, org, who, meta, code, band, back = "", pending = false, tag = "div" }) {
+  const front = tag === "button"
+    ? `<button class="face front" type="button" aria-label="${esc(band)}: ${esc(who)}">`
+    : `<div class="face front">`;
+  return `<div class="pass${pending ? " pending" : ""}" data-role="${role}">
+    <div class="pass-in">
+      ${front}
+        <span class="slot"></span>
+        <span class="org">${esc(org)}</span>
+        <span class="who">${esc(who)}</span>
+        <span class="meta">${esc(meta)}</span>
+        <span class="code">${esc(code)}</span>
+        <span class="bars"></span>
+        <span class="band"><span>${esc(band)}</span></span>
+      ${tag === "button" ? "</button>" : "</div>"}
+      ${back ? `<div class="face back">${back}</div>` : ""}
+    </div>
+  </div>`;
+}
+
+// ── Temă: noapte / zi ──
+const root = document.documentElement;
+const saved = store.get("starnow-theme");
+if (saved) root.dataset.theme = saved;
+function isDark() { return root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
+function paintIcon() { $("#theme .sun").style.display = isDark() ? "" : "none"; $("#theme .moon").style.display = isDark() ? "none" : ""; }
+paintIcon();
+$("#theme").addEventListener("click", e => {
+  const next = isDark() ? "light" : "dark";
+  const apply = () => { root.dataset.theme = next; store.set("starnow-theme", next); paintIcon(); };
+  if (!document.startViewTransition || calm) return apply();
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(apply).ready.then(() => {
+    root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+      { duration: 650, easing: "cubic-bezier(.2,.8,.2,1)", pseudoElement: "::view-transition-new(root)" });
+  });
+});
+
+// ── Meniul de pe telefon ──
+const menu = $("#menu");
+function openMenu(open) {
+  if (open) { menu.hidden = false; requestAnimationFrame(() => menu.classList.add("open")); $("#menu a").focus(); }
+  else { menu.classList.remove("open"); menu.hidden = true; $("#menu-open").focus(); }
+  $("#menu-open").setAttribute("aria-expanded", String(open));
+}
+$("#menu-open").addEventListener("click", () => openMenu(true));
+$("#menu-close").addEventListener("click", () => openMenu(false));
+$$("#menu a").forEach(a => a.addEventListener("click", () => openMenu(false)));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) openMenu(false); });
+
+// ── Navigare pe secțiuni (#intrare, #label, #artist, #fan, #live) ──
+const VIEWS = ["intrare", "label", "artist", "fan", "live"];
+function moveInd() {
+  const cur = $(".tabs a[aria-current=page]"), ind = $(".tabs .ind");
+  if (!cur) { ind.style.width = "0"; return; }
+  ind.style.left = cur.offsetLeft + "px"; ind.style.width = cur.offsetWidth + "px";
+}
+function route() {
+  const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "intrare";
+  VIEWS.forEach(v => $("#v-" + v).hidden = v !== name);
+  $("#toast").classList.remove("show");
+  $$(".tabs a").forEach(a => a.getAttribute("href") === "#" + name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  moveInd();
+  if (name === "artist") fillScores();
+  if (name === "live") startLive(); else stopLive();
+  scrollTo({ top: 0 });
+}
+addEventListener("hashchange", route);
+const navObserver = new ResizeObserver(moveInd); navObserver.observe($(".tabs"));
+
+// ── Intrare: trei legitimații ──
+const ROLES = [
+  { role: "label", who: "Global Records", band: "Label", meta: "Tot roster-ul, aprobări, rapoarte", code: "GR-LABEL", go: "label", text: "Vezi toți artiștii, le faci conturi și aprobi ce pleacă la fani." },
+  { role: "artist", who: "NOVA", band: "Artist", meta: "Lansarea „Neon pe asfalt”", code: "GR-NOVA-2026", go: "artist", text: "Clipurile, calendarul și drop-ul către fan page-urile tale." },
+  { role: "fan", who: "@nova.daily", band: "Fan page", meta: "TikTok, 18.400 urmăritori", code: "FAN-ND-041", go: "fan", text: "Primești kitul oficial și postezi în fereastra permisă." },
+];
+$("#deck").innerHTML = ROLES.map((r, i) => pass({
+  role: r.role, org: "StarNow", who: r.who, meta: r.meta, code: r.code, band: r.band, tag: "button",
+  back: `<span class="slot"></span><span class="org">Intri ca ${esc(r.band.toLowerCase())}</span><p>${esc(r.text)}</p>
+    <form data-go="${r.go}"><input type="email" required placeholder="email@exemplu.ro" aria-label="Emailul tău">
+    <div class="row"><button class="btn" type="submit">Trimite linkul</button><button class="btn go" type="button" data-demo="${r.go}">Intră în demo</button></div></form>`
+})).join("");
+$$("#deck .pass").forEach((p, i) => {
+  p.style.setProperty("--t", ["-108% -54%", "-50% -64%", "6% -52%"][i]);
+  $(".front", p).addEventListener("click", () => {
+    $$("#deck .pass").forEach(o => o !== p && o.classList.remove("flip"));
+    p.classList.add("flip");
+    setTimeout(() => $("input", p).focus({ preventScroll: true }), calm ? 0 : 500);
+  });
+});
+$("#deck").addEventListener("submit", e => {
+  e.preventDefault();
+  const mail = $("input", e.target).value;
+  toast(`Am trimis linkul de intrare la ${mail}. Verifică emailul.`);
+});
+$("#deck").addEventListener("click", e => { const b = e.target.closest("[data-demo]"); if (b) location.hash = b.dataset.demo; });
+document.addEventListener("click", e => { if (!e.target.closest("#deck")) $$("#deck .pass").forEach(p => p.classList.remove("flip")); });
+
+// ── Label: roster, conturi, aprobări ──
+const ROSTER = [
+  ["NOVA", "pop, dance"], ["Sara Vânt", "pop"], ["Kodo Kai", "trap"], ["Ilinca Mar", "R&B"], ["Arcadia Sound", "house"],
+  ["Teo Riva", "pop rock"], ["Ava Solari", "dance"], ["Rux Moro", "hip-hop"], ["Echo Vest", "indie"], ["Matei Doru", "folk pop"],
+  ["Luna Nordic", "electronic"], ["Vera Lux", "pop"],
+].map(([name, genre], i) => ({ name, genre, code: "GR-" + name.split(" ")[0].toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) + "-" + (2026 + i * 7 % 13), state: i === 0 ? "activ" : "nou" }));
+ROSTER[0].code = "GR-NOVA-2026";
+let imported = false;
+
+function rosterPass(a) {
+  const pending = a.state === "nou";
+  const invite = `https://star-now-kappa.vercel.app/?invitatie=${a.code}`;
+  return pass({
+    role: "artist", org: "Global Records", who: a.name, meta: a.genre, code: pending ? "cod la generare" : a.code,
+    band: a.state === "activ" ? "Artist activ" : pending ? "Fără cont" : "Invitat", pending, tag: pending ? "div" : "button",
+    back: pending ? "" : `<span class="org">Invitația lui ${esc(a.name)}</span><div class="qr">${qrSvg(invite)}</div>
+      <button class="btn go" type="button" data-copy="${esc(invite)}">Copiază invitația</button>
+      <button class="btn" type="button" data-resend="${esc(a.name)}">Retrimite emailul</button>`
+  });
+}
+function visible(filter = $("#search").value) {
+  const f = filter.trim().toLowerCase();
+  return ROSTER.filter(a => a.name.toLowerCase().includes(f) || a.genre.toLowerCase().includes(f));
+}
+function renderRoster(filter = $("#search").value) {
+  if (!imported) return;
+  const list = visible(filter);
+  $("#roster").innerHTML = list.length ? list.map(rosterPass).join("")
+    : `<div class="empty"><strong>Niciun artist</strong><p>Nu am găsit „${esc(filter)}” în roster. Caută după nume sau gen.</p></div>`;
+  const made = ROSTER.filter(a => a.state !== "nou").length;
+  $("#st-accounts").textContent = made;
+  $("#generate").disabled = made === ROSTER.length;
+  $("#generate").textContent = made === ROSTER.length ? "Toate conturile sunt create" : `Generează conturile (${ROSTER.length - made})`;
+  $("#roster-line").textContent = `${ROSTER.length} artiști în roster, ${made} cu cont.`;
+}
+function countTo(el, to, ms = 900) {
+  const from = Number(el.dataset.v || 0); el.dataset.v = to;
+  if (calm) { el.textContent = to.toLocaleString("ro-RO"); return; }
+  const t0 = performance.now();
+  const step = now => { const k = Math.min(1, (now - t0) / ms); el.textContent = Math.round(from + (to - from) * (1 - (1 - k) ** 3)).toLocaleString("ro-RO"); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+$("#import").addEventListener("click", e => {
+  imported = true; e.currentTarget.disabled = true; e.currentTarget.textContent = "Roster importat";
+  renderRoster();
+  $$("#roster .pass").forEach((p, i) => { p.classList.add("printed"); p.style.animationDelay = (calm ? 0 : i * 70) + "ms"; });
+  countTo($("#st-artists"), ROSTER.length); countTo($("#st-fans"), 412);
+  toast(`Am importat ${ROSTER.length} artiști din catalogul Global Records.`);
+});
+$("#generate").addEventListener("click", () => {
+  const todo = ROSTER.filter(a => a.state === "nou");
+  todo.forEach((a, i) => setTimeout(() => {
+    a.state = "invitat";
+    renderRoster();
+    const card = $$("#roster .pass")[visible().indexOf(a)];
+    if (card) card.classList.add("printed");
+    if (i === todo.length - 1) toast(`Am generat ${todo.length} conturi. Invitațiile au plecat pe email.`);
+  }, calm ? 0 : i * 260));
+});
+$("#search").addEventListener("input", e => renderRoster(e.target.value));
+$("#roster").addEventListener("click", async e => {
+  const copy = e.target.closest("[data-copy]"), resend = e.target.closest("[data-resend]"), front = e.target.closest(".front");
+  if (copy) { try { await navigator.clipboard.writeText(copy.dataset.copy); toast("Am copiat invitația."); } catch { toast("Nu am putut copia. Linkul e în codul QR."); } return; }
+  if (resend) { toast(`Am retrimis invitația lui ${resend.dataset.resend}.`); return; }
+  if (front && front.tagName === "BUTTON") {
+    const p = front.closest(".pass"); p.classList.add("flip");
+    setTimeout(() => $(".back .btn", p).focus({ preventScroll: true }), calm ? 0 : 400);
+  } else { const p = e.target.closest(".pass"); if (p && p.classList.contains("flip") && !e.target.closest("button")) p.classList.remove("flip"); }
+});
+$("#roster").addEventListener("keydown", e => {
+  const p = e.target.closest(".pass.flip");
+  if (e.key === "Escape" && p) { p.classList.remove("flip"); $(".front", p).focus(); }
+});
+const ASKS = [
+  { who: "NOVA", what: "Refrenul, 0:45–1:00", why: "pleacă la 41 de fan page-uri pe 14 decembrie" },
+  { who: "Sara Vânt", what: "Hook-ul, 1:02–1:10", why: "pleacă la 18 fan page-uri pe 20 decembrie" },
+  { who: "Kodo Kai", what: "Drop-ul, 2:00–2:08", why: "pleacă la 26 de fan page-uri pe 9 ianuarie" },
+];
+$("#asks").innerHTML = ASKS.map((a, i) => `<div class="ask" id="ask-${i}"><b>${esc(a.who)}: ${esc(a.what)}</b><span>${esc(a.why)}</span>
+  <button class="btn go" type="button" data-ask="${i}">Aprobă snippetul</button><span class="ok">Snippet aprobat</span></div>`).join("");
+$("#asks").addEventListener("click", e => {
+  const b = e.target.closest("[data-ask]"); if (!b) return;
+  const a = ASKS[b.dataset.ask]; $("#ask-" + b.dataset.ask).classList.add("done");
+  toast(`Snippet aprobat pentru ${a.who}.`);
+});
+
+// ── Artist: countdown, piesa, clipuri, drop ──
+const RELEASE = new Date("2026-12-17T10:00:00+02:00");
+function tickCountdown() {
+  let s = Math.max(0, Math.floor((RELEASE - Date.now()) / 1000));
+  if (!s) { $("#countdown").innerHTML = `<div><b>A ieșit</b><span>piesa e live</span></div>`; return; }
+  const parts = [[Math.floor(s / 86400), "zile"], [Math.floor(s / 3600) % 24, "ore"], [Math.floor(s / 60) % 60, "minute"], [s % 60, "secunde"]];
+  $("#countdown").innerHTML = parts.map(([n, l]) => `<div><b>${String(n).padStart(2, "0")}</b><span>${l}</span></div>`).join("");
+}
+tickCountdown(); setInterval(tickCountdown, 1000);
+
+const SONG = 136;
+const SNIPS = [
+  { id: "verse", name: "Strofa", from: 15, to: 30 }, { id: "chorus", name: "Refrenul", from: 45, to: 60 },
+  { id: "hook", name: "Hook-ul", from: 62, to: 70 }, { id: "drop", name: "Drop-ul", from: 120, to: 128 },
+];
+const CLIPS = [
+  { kind: "Teaser", when: "Înainte, 16 decembrie", hook: "Iese pe 17 decembrie", score: 88, snip: "hook", len: 8 },
+  { kind: "Lip-sync", when: "Lansare, 17 decembrie", hook: "Refrenul ăsta nu mai iese din cap", score: 92, snip: "chorus", len: 15 },
+  { kind: "Culise", when: "Înainte, 10 decembrie", hook: "Cum am filmat Neon pe asfalt", score: 71, snip: null, len: 21 },
+  { kind: "Challenge", when: "Lansare, 17 decembrie", hook: "Fă gestul de pe hook", score: 88, snip: "hook", len: 8 },
+  { kind: "POV", when: "După, 18 decembrie", hook: "POV: piesa asta e despre tine", score: 88, snip: "verse", len: 15 },
+  { kind: "Blooper", when: "După, 24 decembrie", hook: "Dubla asta n-a intrat", score: 84, snip: null, len: 9 },
+];
+let pick = null;
+function drawSong() {
+  const bars = [];
+  for (let i = 0; i < SONG; i++) {
+    const env = 0.35 + 0.45 * Math.sin(i / SONG * Math.PI) + (i >= 45 && i < 70 ? 0.2 : 0) + (i >= 120 && i < 128 ? 0.25 : 0);
+    const h = Math.min(1, env * (0.55 + 0.45 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1)));
+    const inPick = pick && i >= pick.from && i < pick.to;
+    const inWin = SNIPS.some(s => i >= s.from && i < s.to);
+    bars.push(`<i class="${inPick ? "in" : inWin ? "win" : ""}" style="height:${Math.round(h * 100)}%"></i>`);
+  }
+  $("#song").innerHTML = bars.join("");
+  const t = x => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
+  $("#wins").innerHTML = SNIPS.map(s => `<button type="button" data-snip="${s.id}" aria-pressed="${pick === s}">${s.name}<span>${t(s.from)}–${t(s.to)}</span></button>`).join("");
+}
+function drawClips() {
+  $("#clips").innerHTML = CLIPS.map(c => `<div class="clip${pick && c.snip !== pick.id ? " dim" : ""}">
+    <div><strong>${c.kind}</strong><p>${c.len} secunde</p></div>
+    <div><b>„${esc(c.hook)}”</b><p>${c.when}${c.snip ? ", pe " + SNIPS.find(s => s.id === c.snip).name.toLowerCase() : ", sunet original"}</p></div>
+    <div class="score"><span>Scor ${c.score}</span><i><b data-w="${c.score}"></b></i></div></div>`).join("");
+  fillScores();
+}
+function fillScores() { requestAnimationFrame(() => $$("#clips .score b").forEach(b => b.style.width = b.dataset.w + "%")); }
+$("#wins").addEventListener("click", e => {
+  const b = e.target.closest("[data-snip]"); if (!b) return;
+  const s = SNIPS.find(x => x.id === b.dataset.snip);
+  pick = pick === s ? null : s;
+  drawSong(); drawClips();
+  const used = pick ? CLIPS.filter(c => c.snip === pick.id).length : 0;
+  $("#clip-note").textContent = pick ? `${pick.name} apare în ${used} ${used === 1 ? "clip" : "clipuri"}.` : "6 clipuri făcute de AI din filmarea de o zi. Alege o bucată din piesă ca să vezi ce clipuri o folosesc.";
+});
+drawSong(); drawClips();
+
+$("#dots").innerHTML = Array.from({ length: 41 }, () => "<i></i>").join("");
+let dropSent = false;
+$("#send-drop").addEventListener("click", e => {
+  if (dropSent) return;
+  dropSent = true; e.currentTarget.disabled = true; e.currentTarget.textContent = "Se trimite…";
+  const dots = $$("#dots i");
+  dots.forEach((d, i) => setTimeout(() => {
+    d.classList.add("on");
+    $("#drop-line").textContent = `Livrat la ${i + 1} din ${dots.length} fan page-uri.`;
+    if (i === dots.length - 1) { $("#send-drop").textContent = "Drop trimis"; toast("Drop trimis. Fan page-urile au primit kitul."); }
+  }, calm ? 0 : i * 45));
+});
+
+// ── Fan page: telefonul ──
+function fanHome(opened) {
+  const files = ["Dans pe acoperiș, 9 s", "Close-up pe strofă, 10 s", "Culise: machiaj, 7 s", "Refrenul, audio, 15 s"];
+  $("#fan-screen").innerHTML = pass({ role: "fan", org: "StarNow", who: "@nova.daily", meta: "TikTok, 18.400 urmăritori", code: "FAN-ND-041", band: "Fan page" }) + (opened
+    ? `<div class="card"><b>Kitul pentru Neon pe asfalt</b><p>Poți posta de pe 15 decembrie, ora 18:00. Folosește sunetul oficial pe TikTok.</p>
+       ${files.map(f => `<div class="file"><span>${f}</span><button class="btn" type="button" data-dl>Descarcă</button></div>`).join("")}</div>`
+    : `<div class="card"><b>Niciun drop nou</b><p>Te anunțăm aici când NOVA trimite kitul.</p></div>`);
+}
+fanHome(false);
+$("#sim-drop").addEventListener("click", () => {
+  fanHome(false);
+  $("#arrive").classList.add("show");
+  try { navigator.vibrate && navigator.vibrate([80, 40, 120]); } catch {}
+});
+$("#open-kit").addEventListener("click", () => { $("#arrive").classList.remove("show"); fanHome(true); });
+$("#fan-screen").addEventListener("click", e => { if (e.target.closest("[data-dl]")) toast("În prototip nu se descarcă fișiere. În aplicație, linkul expiră după 48 de ore."); });
+
+// ── Live: QR, peretele cu fani, cifre ──
+const HANDLES = ["@nova.daily", "@novafanclub.ro", "@neon.edits", "@popdaily.ro", "@dansuri.trend", "@versuri.zilnic", "@fan.nova", "@muzica.noua", "@edituri.ro", "@nova.updates", "@refrene.ro", "@trend.audio"];
+const EVENTS = ["@neon.edits a postat un edit cu refrenul", "@popdaily.ro a intrat în rețea", "Teaserul a trecut de 120.000 de vizualizări", "@dansuri.trend a folosit sunetul oficial", "3 fan page-uri au descărcat kitul", "@versuri.zilnic a programat o postare pentru vineri"];
+$("#tick-a").innerHTML = $("#tick-b").innerHTML = EVENTS.map(e => `<span>${esc(e)}</span>`).join("");
+let liveTimer, fans = 0, views = 0;
+function addFan() {
+  const h = HANDLES[fans % HANDLES.length];
+  fans++; views += 9000 + Math.floor(Math.random() * 24000);
+  $("#wall").insertAdjacentHTML("afterbegin", pass({ role: "fan", org: "StarNow", who: h, meta: "a intrat acum", code: "FAN-" + String(fans).padStart(3, "0"), band: "Fan" }));
+  $("#wall .pass").classList.add("printed");
+  while ($$("#wall .pass").length > 8) $("#wall .pass:last-child").remove();
+  countTo($("#live-fans"), 41 + fans, 600); countTo($("#live-views"), 1180000 + views, 900);
+}
+function startLive() {
+  if (!$("#live-qr svg")) $("#live-qr").innerHTML = qrSvg(FAN_URL) + `<p>Scanează cu telefonul</p>`;
+  if (!fans) for (let i = 0; i < 4; i++) addFan();
+  clearInterval(liveTimer);
+  if (!calm) liveTimer = setInterval(addFan, 3500);
+}
+function stopLive() { clearInterval(liveTimer); }
+$("#add-fan").addEventListener("click", addFan);
+
+// ── Codul din invitație ──
+$("#invite-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const code = $("#invite-code").value.trim().toUpperCase();
+  const a = ROSTER.find(x => x.code === code && x.state !== "nou");
+  if (a || code === "GR-NOVA-2026") { toast(`Bine ai venit, ${a ? a.name : "NOVA"}. Contul tău de artist e activ.`); location.hash = "artist"; }
+  else toast("Codul nu e valid. Verifică invitația primită pe email sau cere-i labelului una nouă.");
+});
+
+route();
+}
+</script>
+</body>
+</html>
