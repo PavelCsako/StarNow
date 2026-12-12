@@ -133,6 +133,13 @@
   .tabs div.on { color: var(--sea); font-weight: 600; }
   .fan-note { margin-top: 28px; padding: 16px 20px; background: var(--black); border-radius: 14px; color: var(--muted); }
 
+  /* Label */
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
+  .kpis div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .kpis b { display: block; font-family: var(--display); font-size: 20px; }
+  .kpis span { font-size: 12px; color: var(--faint); }
+  #label .fan-list p { color: rgba(255, 255, 255, 0.86); }
+
   /* Calendar */
   .cal-wrap { overflow-x: auto; margin-top: 32px; }
   .cal { min-width: 820px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
@@ -183,6 +190,7 @@
         <li><a href="#artisti">Artiști</a></li>
         <li><a href="#fani">Fan page-uri</a></li>
         <li><a href="#calendar">Calendar</a></li>
+        <li><a href="#label">Label</a></li>
       </ul>
     </nav>
   </div>
@@ -192,7 +200,7 @@
 
   <section class="hero">
     <div class="wrap">
-      <p class="pill">Pentru artiști, manageri și fan page-uri</p>
+      <p class="pill">Pentru artiști, fan page-uri și labeluri</p>
       <h1>O zi de filmare.<br><span class="accent">O lansare întreagă.</span></h1>
       <p class="lead">StarNow transformă filmările unui artist în clipuri pentru TikTok, Instagram și Facebook, potrivite cu cele mai bune bucăți din piesă și puse într-un calendar de lansare. Materialul nefolosit ajunge, ca kit oficial, la fan page-urile lui reale.</p>
       <div class="cta-row">
@@ -246,7 +254,7 @@
         <li><span class="n">02</span><h3>Marchezi snippeturile</h3><p>Refrenul, hook-ul, un vers și drop-ul. Versurile se sincronizează automat pe cuvânt.</p></li>
         <li><span class="n">03</span><h3>AI-ul potrivește</h3><p>Scenele cu energie pe refren, close-up-urile pe vers, behind the scenes cu sunetul original.</p></li>
         <li><span class="n">04</span><h3>Calendarul se umple</h3><p>Clipurile artistului și postările fan page-urilor, în același calendar.</p></li>
-        <li><span class="n">05</span><h3>Fanii primesc kitul</h3><p>Ce nu postează artistul ajunge la fan page-urile verificate, cu un snippet înainte de lansare.</p></li>
+        <li><span class="n">05</span><h3>Labelul aprobă, fanii primesc</h3><p>Labelul alege bucata din piesă care pleacă la fani, iar kitul ajunge la fan page-urile verificate.</p></li>
         <li><span class="n">06</span><h3>Vezi tot reach-ul</h3><p>Fan page-urile încarcă postările în aplicație, iar statisticile intră automat în dashboard.</p></li>
       </ol>
     </div>
@@ -256,7 +264,7 @@
     <div class="wrap">
       <p class="eyebrow">Pentru artiști și manageri · web</p>
       <h2>Tot ce ține de lansare, într-un singur loc</h2>
-      <p class="lead">De la upload la statistici: artistul aprobă, managerul organizează, StarNow face munca repetitivă.</p>
+      <p class="lead">Pe ecranul de start, artistul își vede toate lansările și toate fan page-urile și pornește o campanie nouă. Managerul organizează, StarNow face munca repetitivă.</p>
       <div class="grid features">
         <article class="card feature">
           <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></div>
@@ -375,22 +383,52 @@
     </div>
   </section>
 
-  <section class="band" id="protectii">
+  <section class="band" id="label">
+    <div class="wrap">
+      <p class="eyebrow">Pentru label · web</p>
+      <h2>Tot roster-ul, într-un singur loc</h2>
+      <p class="lead">Labelul vede lansările tuturor artiștilor lui, toată rețeaua de fan page-uri și reach-ul adus de fani. Tot el decide ce bucată din piesă pleacă la fani.</p>
+      <div class="fans">
+        <ul class="fan-list">
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/></svg></span><div><h3>Roster</h3><p>Toți artiștii, cu lansările active, reach-ul și fan page-urile fiecăruia.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><div><h3>Campanii și aprobări</h3><p>Labelul alege cele 15–30 de secunde care pleacă la fani și aprobă momentul fiecărui drop.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M11 7.3L6.3 16.8M13 7.3l4.7 9.5M7.5 19h9"/></svg></span><div><h3>Rețeaua de fan page-uri</h3><p>Toate paginile, pe artiști: cele care susțin mai mulți artiști din roster, cele inactive și eventualele scurgeri.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21h18M6 17v-6M11 17V5M16 17v-8M21 17v-4"/></svg></span><div><h3>Rapoarte</h3><p>Reach-ul pe tot roster-ul, topul fan page-urilor și snippeturile care merg cel mai bine.</p></div></li>
+        </ul>
+        <figure class="mock" style="margin:0;background:#000">
+          <figcaption class="sr-only">Exemplu de roster în interfața labelului: trei lansări, cu fan page-uri, reach și status. Date demo.</figcaption>
+          <div aria-hidden="true">
+            <div class="mock-title"><span>Global Records · roster</span><span>date demo</span></div>
+            <div class="kpis">
+              <div><b>3</b><span>lansări active</span></div>
+              <div><b>41</b><span>fan page-uri</span></div>
+              <div><b>58%</b><span>reach din fani</span></div>
+            </div>
+            <div class="row"><span class="av">N</span><span class="who"><b>NOVA</b><span>Neon pe asfalt · 14 fan page-uri · 1,6 mil. vizualizări</span></span><span class="pseudo-btn wait">Drop aprobat</span></div>
+            <div class="row"><span class="av">B</span><span class="who"><b>Artist B</b><span>în pregătire · 9 fan page-uri</span></span><span class="pseudo-btn">Aprobă snippetul</span></div>
+            <div class="row"><span class="av">C</span><span class="who"><b>Artist C</b><span>încheiată · 18 fan page-uri · 2,3 mil. vizualizări</span></span><span class="pseudo-btn wait">Raport</span></div>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="protectii">
     <div class="wrap">
       <p class="eyebrow">Încredere</p>
       <h2>Construit pentru artiști și pentru fani</h2>
       <div class="grid safety">
-        <div class="card" style="background:#000;border-color:transparent">
+        <div class="card">
           <h3>Fără scurgeri</h3>
           <p>Fan page-urile primesc doar 15–30 de secunde din piesă, cu watermark, printr-un link care expiră, după ce acceptă acordul.</p>
         </div>
-        <div class="card" style="background:#000;border-color:transparent">
-          <h3>Totul cu acord</h3>
-          <p>Paginile descoperite intră în echipă doar dacă acceptă invitația. Fiecare pagină își controlează datele.</p>
+        <div class="card">
+          <h3>Fiecare își vede datele</h3>
+          <p>Artistul, fan page-ul și labelul au interfețe separate. Paginile descoperite intră în echipă doar dacă acceptă invitația.</p>
         </div>
-        <div class="card" style="background:#000;border-color:transparent">
+        <div class="card">
           <h3>AI la vedere</h3>
-          <p>Conținutul generat sau editat cu AI e etichetat. Fără imitarea vocii sau a chipului unui artist fără acordul lui scris.</p>
+          <p>Conținutul generat sau editat cu AI e etichetat. Nu generăm vocea sau chipul unui artist.</p>
         </div>
       </div>
     </div>
