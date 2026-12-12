@@ -30,7 +30,7 @@ function ageMonths(firstPostAt: string | null, now: number) {
 type Props = {
   page: FanPage;
   now: number;
-  artistName: string | null; // numele artistului, din baza de date
+  artistName: string; // numele artistului, din baza de date
   fresh: boolean; // aplicare nouă: evidențiată câteva secunde
   busy: boolean;
   onApprove: () => void;
@@ -48,7 +48,7 @@ export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onR
     ["Urmăritori", fmt(page.followers)],
     ["Postări / 30 de zile", String(page.posts_last_30d)],
     ["Engagement", pct(page.engagement_rate, 1)],
-    [`Despre ${artistName ?? "artist"}`, pct(page.posts_about_artist_pct)],
+    [`Despre ${artistName}`, pct(page.posts_about_artist_pct)],
     ["Sunet oficial", `${page.official_sound_uses}×`],
     ["Vechime", ageMonths(page.first_post_at, now)],
   ];

@@ -31,7 +31,7 @@ function sortFor(status: FanPageStatus, list: FanPage[]) {
 // Ecranul 4, vederea artistului: „Fan page-urile mele”. Artistul (sau managerul lui) decide ce pagini intră, pe baza statisticilor.
 export function ManagerScreen() {
   const { applyUrl } = useApplyUrl();
-  const artistName = useArtistInfo().artistName ?? "Artistul";
+  const artistName = useArtistInfo().artistName;
   const [tab, setTab] = useState<FanPageStatus>("pending");
   const [notice, setNotice] = useState<{ tab: FanPageStatus; count: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null); // ID-ul paginii în lucru, sau „bulk”

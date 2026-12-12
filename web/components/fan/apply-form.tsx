@@ -20,7 +20,7 @@ function buildAgreement(info: ArtistInfo) {
   return [
     "Nu redistribui snippetul din piesă.",
     "Respect ferestrele de postare stabilite de artist.",
-    `Îl menționez pe artist${info.artistHandle ? ` (${info.artistHandle})` : ""} în postări.`,
+    `Îl menționez pe artist (${info.artistHandle}) în postări.`,
     "Folosesc sunetul oficial pe TikTok.",
     `Pun eticheta „${officialLabel(info)}”.`,
   ];
@@ -84,7 +84,7 @@ export function ApplyForm({ onSubmitted }: { onSubmitted: (id: string) => void }
       <CardHeader>
         <CardTitle className="font-heading text-2xl">Aplică ca fan page</CardTitle>
         <CardDescription>
-          Primești materiale oficiale de la {info.artistName ?? "artist"} înainte de lansare. Durează un minut.
+          Primești materiale oficiale de la {info.artistName} înainte de lansare. Durează un minut.
         </CardDescription>
       </CardHeader>
       <CardContent>

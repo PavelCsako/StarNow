@@ -40,7 +40,7 @@ export function DropsScreen({
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dev = useDevFlag(); // butonul de test apare doar cu ?dev=1
   const info = useArtistInfo();
-  const artist = info.artistName ?? "artist";
+  const artist = info.artistName;
   const guide = buildGuide(info);
   const [sending, setSending] = useState(false);
 
