@@ -174,6 +174,27 @@ update fan_pages set reasons = reasons || array['⚠️ Rețea gestionată: desc
                      trust_score = least(trust_score, 20)
   where 'managed_network' = any(flags);
 
+-- Paginile din „Respinse”: statistici slabe și motivul respingerii (linia „Respinsă: …” apare pe card).
+update fan_pages f set
+  trust_score = v.trust_score, flags = v.flags, engagement_rate = v.engagement_rate,
+  posts_about_artist_pct = v.about_pct, posts_last_30d = v.posts, official_sound_uses = v.sounds,
+  reasons = array[v.reason]
+from (values
+  ('inna.daily_17', 18, array['managed_network'], 0.0041, 0.12, 6, 0,
+   'Respinsă: pare parte dintr-o rețea gestionată, cu aceleași descrieri ca alte conturi. Doar 12% din postări sunt despre INNA.'),
+  ('innaa__11', 14, array['inactive', 'low_engagement'], 0.0032, 0.08, 0, 0,
+   'Respinsă: pagină inactivă, nicio postare în ultimele 30 de zile, iar puținele reacții nu se potrivesc cu numărul de urmăritori.'),
+  ('innafp__35', 23, array['low_engagement'], 0.0024, 0.15, 3, 0,
+   'Respinsă: engagement foarte mic pentru câți urmăritori are (0,2%) și doar 15% din postări despre INNA.'),
+  ('innafp_5', 31, array['managed_network', 'low_engagement'], 0.0058, 0.19, 5, 1,
+   'Respinsă: urmăritori mulți, dar aproape fără reacții, și postări copiate în același timp pe mai multe conturi.'),
+  ('iubim.inna_29', 27, array['low_engagement'], 0.0047, 0.11, 4, 0,
+   'Respinsă: reacții puține (0,5%) și doar 11% din postări despre INNA, deși numele paginii spune că e de fani.'),
+  ('team.inna__23', 12, array['managed_network', 'inactive'], 0.0036, 0.05, 1, 0,
+   'Respinsă: cont dintr-o rețea gestionată, aproape inactiv (o singură postare în 30 de zile).')
+) as v(handle, trust_score, flags, engagement_rate, about_pct, posts, sounds, reason)
+where f.artist_id = '00000000-0000-0000-0000-0000000000a1' and f.status = 'rejected' and f.handle = v.handle;
+
 update fan_pages set initial_status = status
   where artist_id = '00000000-0000-0000-0000-0000000000a1';
 

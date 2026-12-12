@@ -23,7 +23,7 @@ const ALLOWED_LABELS: Record<string, string> = { kit: "Kit", snippet: "Snippet" 
 function buildGuide(info: ArtistInfo) {
   return [
     "Adaugă text propriu și montează în stilul paginii tale. Nu repostezi clipul gata făcut.",
-    "Fiecare pagină primește altă combinație de scene, deci nu posta scena identică cu alte pagini.",
+    "Paginile primesc combinații diferite de scene, deci nu posta scena identică cu alte pagini.",
     "Pe TikTok și Instagram folosește sunetul oficial din bibliotecă, nu piesa urcată ca audio propriu.",
     "Maximum 3–5 hashtag-uri specifice: artistul, piesa, campania.",
     `Pune eticheta „${officialLabel(info)}” și postează și conținut propriu, nu doar din kit.`,
