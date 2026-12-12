@@ -43,6 +43,10 @@ export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onR
   const warnings = page.flags.filter((f) => (BLOCKING_FLAGS as readonly string[]).includes(f));
   const recommended = isRecommended(page);
   const status = page.status;
+  const rejected = status === "rejected";
+  // Motivul respingerii e linia din `reasons` care începe cu „Respinsă:”; celelalte linii rămân în lista de jos.
+  const rejection = rejected ? page.reasons.filter((r) => r.startsWith("Respinsă:")) : [];
+  const otherReasons = page.reasons.filter((r) => !rejection.includes(r));
 
   // Cifrele cheie (urmăritori, încredere) sunt afișate mare, separat.
   const stats: [string, string][] = [
@@ -84,7 +88,22 @@ export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onR
         )}
       </div>
 
-      {warnings.length > 0 && (
+      {rejected && (
+        <div className="mt-3 rounded-xl border-2 border-destructive/60 bg-destructive/10 p-3">
+          <p className="text-lg font-semibold text-destructive">De ce a fost respinsă</p>
+          {rejection.length > 0 ? (
+            rejection.map((r) => (
+              <p key={r} className="text-base first-letter:uppercase">
+                {r.slice("Respinsă:".length).trim()}
+              </p>
+            ))
+          ) : (
+            <p className="text-base">Respinsă manual, fără un motiv notat.</p>
+          )}
+        </div>
+      )}
+
+      {!rejected && warnings.length > 0 && (
         <p role="alert" className="mt-3 rounded-xl border border-destructive/60 bg-destructive/10 p-3 text-base text-destructive">
           ⚠️ Atenție: {warnings.map((w) => FLAG_LABELS[w]).join(" · ")}. Verifică înainte să aprobi.
         </p>
@@ -122,9 +141,9 @@ export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onR
             ))}
           </dl>
 
-          {page.reasons.length > 0 && (
+          {otherReasons.length > 0 && (
             <ul className="list-disc space-y-0.5 pl-5 text-base">
-              {page.reasons.map((r) => (
+              {otherReasons.map((r) => (
                 <li key={r}>{r}</li>
               ))}
             </ul>
@@ -134,17 +153,17 @@ export function FanPageCard({ page, now, artistName, fresh, busy, onApprove, onR
         {!page.is_official && (
           <div className="flex gap-2 md:w-44 md:flex-col">
             {status === "discovered" && (
-              <Button size="lg" disabled={busy} onClick={onInvite} className="h-12 flex-1 bg-brand text-base font-semibold text-black hover:bg-brand/90">
+              <Button size="lg" disabled={busy} onClick={onInvite} className="h-12 flex-1 md:flex-none bg-brand text-base font-semibold text-black hover:bg-brand/90">
                 Invită
               </Button>
             )}
             {(status === "pending" || status === "rejected") && (
-              <Button size="lg" disabled={busy} onClick={onApprove} className="h-12 flex-1 bg-brand text-base font-semibold text-black hover:bg-brand/90">
+              <Button size="lg" disabled={busy} onClick={onApprove} className="h-12 flex-1 md:flex-none bg-brand text-base font-semibold text-black hover:bg-brand/90">
                 Aprobă
               </Button>
             )}
             {status !== "rejected" && (
-              <Button size="lg" variant="outline" disabled={busy} onClick={onReject} className="h-12 flex-1 text-base">
+              <Button size="lg" variant="outline" disabled={busy} onClick={onReject} className="h-12 flex-1 md:flex-none text-base">
                 Respinge
               </Button>
             )}
