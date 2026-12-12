@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import type { Drop } from "@/lib/types";
 import { DropCard, formatDate } from "./drop-card";
+import { DropCelebration } from "./drop-celebration";
 import { officialLabel, useArtistInfo, type ArtistInfo } from "./use-artist-info";
 import { useDevFlag } from "./use-dev-flag";
 import { useDrops } from "./use-drops";
@@ -36,28 +37,32 @@ export function DropsScreen({
   handle: string;
   onNewDrop?: () => void;
 }) {
-  const [banner, setBanner] = useState<string | null>(null);
-  const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [celebrating, setCelebrating] = useState<Drop | null>(null); // drop-ul de pe ecranul de sărbătoare
+  const [arrivedId, setArrivedId] = useState<string | null>(null); // cardul care „aterizează” după el
+  const arrivedCard = useRef<HTMLDivElement>(null);
   const dev = useDevFlag(); // butonul de test apare doar cu ?dev=1
   const info = useArtistInfo();
   const artist = info.artistName;
   const guide = buildGuide(info);
   const [sending, setSending] = useState(false);
 
-  // Chemat de hook când vine un drop nou: notificare + banner animat care dispare după 8 secunde.
+  // Chemat de hook când vine un drop nou. Dacă vin mai multe deodată, îl arătăm pe cel mai recent.
   const handleNewDrop = useCallback((drop: Drop) => {
-    toast.success(`Ai primit un drop de la ${artist}`, { description: drop.title });
-    setBanner(drop.title);
-    if (bannerTimer.current) clearTimeout(bannerTimer.current);
-    bannerTimer.current = setTimeout(() => setBanner(null), 8000);
+    setCelebrating((prev) => (prev && prev.created_at > drop.created_at ? prev : drop));
     onNewDrop?.(); // anunță taburile, ca să arate punctul pe „Drop-uri” dacă ești pe alt tab
-  }, [onNewDrop, artist]);
-  useEffect(
-    () => () => {
-      if (bannerTimer.current) clearTimeout(bannerTimer.current);
-    },
-    [],
-  );
+  }, [onNewDrop]);
+
+  // Ecranul se închide: cardul drop-ului intră animat și pagina derulează până la el.
+  const celebratingId = celebrating?.id ?? null;
+  const finishCelebration = useCallback(() => {
+    setArrivedId(celebratingId);
+    setCelebrating(null);
+  }, [celebratingId]);
+  useEffect(() => {
+    if (!arrivedId) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    arrivedCard.current?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+  }, [arrivedId]);
 
   const { items, windows, connected, loaded, error, now } = useDrops(fanPageId, handleNewDrop);
 
@@ -100,14 +105,8 @@ export function DropsScreen({
         </Badge>
       </div>
 
-      {banner && (
-        <div
-          role="status"
-          className="animate-pulse rounded-xl border-2 border-brand bg-brand/15 p-4 text-center"
-        >
-          <p className="font-heading text-lg font-semibold text-brand">Ai primit un drop de la {artist}</p>
-          <p className="text-sm">{banner}</p>
-        </div>
+      {celebrating && (
+        <DropCelebration key={celebrating.id} artist={artist} title={celebrating.title} onDone={finishCelebration} />
       )}
 
       {error && (
@@ -163,7 +162,17 @@ export function DropsScreen({
         </Card>
       )}
       {items.map((item) => (
-        <DropCard key={item.delivery.id} item={item} now={now} />
+        <div
+          key={item.delivery.id}
+          ref={item.drop.id === arrivedId ? arrivedCard : undefined}
+          className={
+            item.drop.id === arrivedId
+              ? "motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-90 motion-safe:duration-700"
+              : undefined
+          }
+        >
+          <DropCard item={item} now={now} />
+        </div>
       ))}
 
       {dev && (
