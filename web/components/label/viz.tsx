@@ -22,12 +22,22 @@ export function FictionalBadge({ className }: { className?: string }) {
   );
 }
 
+/** Eticheta scurtă de lângă fiecare grup de cifre inventate. */
+function FictionalTag() {
+  return (
+    <span className="w-fit shrink-0 rounded-full border border-foreground/30 px-2 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap text-foreground">
+      Cifre fictive
+    </span>
+  );
+}
+
 /** O cifră mare cu eticheta ei. `hero` = cifra cu care se deschide ecranul (una singură pe ecran). */
 export function StatTile({
   label,
   value,
   note,
   hero,
+  real,
   className,
   children,
 }: {
@@ -35,12 +45,17 @@ export function StatTile({
   value: string;
   note?: React.ReactNode;
   hero?: boolean;
+  /** true = cifră reală, fără eticheta „Cifre fictive”. */
+  real?: boolean;
   className?: string;
   children?: React.ReactNode;
 }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-2 rounded-[20px] border border-line bg-card p-4 sm:p-5", className)}>
-      <p className="text-sm text-muted-foreground">{label}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <p className="text-sm text-muted-foreground">{label}</p>
+        {!real && <FictionalTag />}
+      </div>
       <p
         className={cn(
           "font-display leading-none tabular-nums break-words",
@@ -91,7 +106,10 @@ export function ChartCard({
     <section className={cn("flex min-w-0 flex-col gap-4 rounded-[20px] border border-line bg-card p-4 sm:p-5", className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <h3 className="font-heading text-lg leading-tight font-semibold">{title}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-heading text-lg leading-tight font-semibold">{title}</h3>
+            <FictionalTag />
+          </div>
           {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
         </div>
         {legend}
