@@ -18,7 +18,7 @@ Suntem 3, iar aplicația are trei interfețe: **artist**, **fan page** și **lab
 - Worker-ul Python: PySceneDetect, etichetarea scenelor cu modelul AI cu vizual (3 cadre pe scenă → energie, tip, descriere) și potrivirea scenelor cu snippeturile
 - FFmpeg: tăiere, 9:16 (pe centru sau cu fundal blurat), snippetul ca sunet, randare la 1080p
 - Subtitrări pe cuvânt din versurile oficiale, caption, hashtag-uri și 2–3 hook-uri pe clip
-- Împărțirea scenelor pe artist sau kit (`scenes.destination`) și watermark pe snippet
+- Împărțirea scenelor pe artist sau kit (`scenes.destination`) și fișierele kitului: scenele din kit și snippetul piesei, randate o singură dată
 - Verificarea automată a clipurilor după [regulile platformelor](algoritmi.md#regulile-pentru-clipurile-generate-de-starnow): format, hook în primele 2 s, durată, zona sigură pentru text
 - Ia joburile din tabela `jobs` și urcă rezultatele în Storage
 - **Generează campania demo Zodier până duminică la 04:00**
@@ -67,7 +67,8 @@ Le respectăm toți, ca fiecare să poată lucra fără să-i aștepte pe ceilal
 - **Unde stau fișierele în Supabase Storage:**
   - `raw/{campaign_id}/…`: filmări (privat)
   - `clips/{campaign_id}/{clip_id}_song.mp4` și `{clip_id}_nosong.mp4`: clipurile, cu și fără piesă
-  - `kits/{drop_id}/{fan_page_id}/…`: kiturile (privat, linkuri semnate care expiră după 48 de ore)
+  - `kits/{campaign_id}/scenes/{scene_id}.mp4` și `kits/{campaign_id}/snippet.mp3`: fișierele kitului, randate o singură dată de worker (privat, linkuri semnate care expiră după 48 de ore). La „Trimite drop”, aplicația pune în `drop_deliveries.files` altă combinație din ele pentru fiecare pagină.
+  - URL-ul unui clip (bucket public): `{SUPABASE_URL}/storage/v1/object/public/{file_song}`. `file_song` și `file_nosong` conțin deja prefixul `clips/`.
 - **Joburile:** aplicația web adaugă un rând în `jobs` (`type`, `campaign_id`, `payload`). Worker-ul verifică la 5 secunde, trece statusul pe `running`, apoi pe `done` sau `failed`, și scrie rezultatele în `scenes` și `clips`.
 - **Clipul:** MP4 H.264, 1080×1920, audio AAC. Caption-ul și hashtag-urile stau în tabela `clips`.
 - **Upload-urile** merg direct din browser în Supabase Storage, fiindcă o cerere prin API-ul Next.js pe Vercel are maximum 4,5 MB.
@@ -142,7 +143,7 @@ Pornim sâmbătă la 11:45. Deadline-ul e duminică la 10:00, deci avem aproxima
 
 | Cine | Ce face |
 |---|---|
-| **Pavel** | [Verificarea automată](algoritmi.md#regulile-pentru-clipurile-generate-de-starnow) și scorul de potențial, ID-ul paginii în metadate, combinații diferite de scene pe pagină, tăieturi pe beat (dacă rămâne timp). **Pe la 23:00 pornește randarea campaniei finale.** Cât rulează randarea: **interfața labelului** (ecranele 12–15), din componentele lui Alex. |
+| **Pavel** | [Verificarea automată](algoritmi.md#regulile-pentru-clipurile-generate-de-starnow) și scorul de potențial, fișierele kitului (scenele din kit și snippetul), sincronizarea audio, tăieturi pe beat (dacă rămâne timp). **Pe la 23:00 pornește randarea campaniei finale.** Cât rulează randarea: **interfața labelului** (ecranele 12–15), din componentele lui Alex. |
 | **Vlad** | Ferestrele de postare din calendar. **Pitch-ul:** structura slide-urilor, scriptul de 4 minute, cifrele din formular. |
 | **Alex** | Ecranul 5 (dashboard cu KPI-uri și scriptul de date live), ecranele 9–10 (calendar și statistici pentru fan page), [modul demo](#modul-demo) |
 
@@ -169,6 +170,7 @@ Pornim sâmbătă la 11:45. Deadline-ul e duminică la 10:00, deci avem aproxima
 ## Modul demo
 - **Aprobare dintr-un click:** pe ecranul managerului există butonul „Aprobă toți”, apăsat live după ce juriul aplică prin QR. Ca rezervă, `DEMO_MODE=true` aprobă automat paginile care vin din QR-ul de demo.
 - **Scriptul de resetare** (`supabase/reset_demo.sql`): șterge aplicările și drop-urile de test și păstrează campania Zodier procesată. Îl rulăm înainte de fiecare repetiție și înainte de demo.
+- **Realtime are nevoie de 1–3 secunde ca să pornească ascultarea.** Testat pe proiectul nostru: un drop ajunge în aproximativ 1,5 secunde, dar doar după ce serverul trimite mesajul `system` „Subscribed to PostgreSQL”. Pagina de drop se abonează imediat ce se deschide și arată „Conectat” abia după acest mesaj. Pe scenă, apăsăm „Trimite drop” doar după ce telefoanele arată „Conectat”. Ca rezervă, pagina verifică și la 5 secunde dacă a apărut un drop nou.
 - **Test de încărcare:** 10+ telefoane deodată pe linkul de demo, și pe date mobile, nu doar pe Wi-Fi-ul de la eveniment.
 - **Rezerva:** video-ul de backup stă pe laptop și merge fără internet.
 
@@ -191,6 +193,8 @@ Fiecare lucrează pe branch-ul lui, pornit din `main` **după ce scheletul e pe 
 - Cheile stau doar în `.env` sau `.env.local`, care sunt în `.gitignore`. Repo-ul e public.
 
 ### Cum pornește fiecare
+Prima dată, Vlad face proiectul Supabase după [`supabase/README.md`](../supabase/README.md) și trimite cheile pe chat. Apoi:
+
 ```bash
 git clone https://github.com/PavelCsako/StarNow.git
 cd StarNow
@@ -260,7 +264,7 @@ Sursa: [hackstage.ai/rules](https://hackstage.ai/rules). Versiunea în română 
 
 | Întrebare | Răspuns |
 |---|---|
-| *„Ce faceți dacă scapă snippetul?”* | Doar 15–30 de secunde, alese de label, link care expiră după 48 de ore și acord de neredistribuire. Fiecare pagină primește fișiere cu un ID unic ascuns, deci știm exact de la cine a scăpat. |
+| *„Ce faceți dacă scapă snippetul?”* | Doar 15–30 de secunde, alese de label, link care expiră după 48 de ore și acord de neredistribuire. Fiecare pagină are un ID unic și primește altă combinație de scene. În versiunea finală, ID-ul e ascuns și în fișiere (watermark audio), deci știm exact de la cine a scăpat. |
 | *„De ce ar participa fan page-urile fără bani?”* | Primesc acces exclusiv și timpuriu la material oficial, iar artistul le poate reposta. Practica există deja, dar se face manual, prin DM-uri. |
 | *„Nu e la fel ca RHEI sau OpusClip?”* | Partea de clipuri seamănă. **Rețeaua de fani reali, cu calendar comun și kit oficial, nu o face nimeni.** |
 | *„Nu e la fel ca Clouted?”* | Clouted își creează propriile pagini. Noi lucrăm cu fani reali, transparent. În 2026, presa a criticat tocmai paginile false și promovările plătite nedeclarate (vezi [cercetare.md](cercetare.md#piața-de-fan-page-uri)). |
@@ -279,10 +283,10 @@ Sursa: [hackstage.ai/rules](https://hackstage.ai/rules). Versiunea în română 
 - [x] **Trei interfețe:** artist, fan page și label (Global Records), cu rolul în `profiles`
 - [ ] **Acordul lui Zodier** ca citatul lui să apară cu numele (repo-ul e public)
 - [x] **Cine publică:** în demo, artistul primește notificare cu clipul gata de postat. Publicarea automată rămâne în roadmap. Pas intermediar pe TikTok: clipul ajunge ca draft în inboxul artistului (vezi [tehnic.md](tehnic.md#api-uri)).
-- [x] **Watermark:** ID-ul paginii în metadatele fișierului, plus un watermark vizibil doar pe previzualizare. În producție: `audiowmark`.
+- [x] **Watermark:** în MVP, ID-ul unic al fiecărei pagini stă în `drop_deliveries.watermark_id`, iar fiecare pagină primește altă combinație de scene. ID-ul ascuns în fișiere (metadate, apoi `audiowmark`) vine după hackathon, fiindcă ar cere o copie a fișierelor pentru fiecare pagină chiar în momentul drop-ului.
 - [x] **Kitul:** fiecare pagină primește altă combinație de scene
 - [x] **Rolurile, planul și contractele** din acest fișier
-- [x] **Supabase Free:** filmările întregi stau local, la worker, iar în Storage urcă doar clipurile (vezi [contractele](#contractele-dintre-părți))
+- [x] **Supabase Free:** filmările întregi stau local, la worker, iar în Storage urcă doar clipurile (vezi [contractele](#contractele-dintre-părți)). Proiectul `StarNow` e creat (regiunea eu-west-1), cu schema și datele fictive încărcate. Citirile, Realtime-ul și Storage-ul sunt testate.
 - [ ] **LLM:** Claude sau GPT, și din ce cont se plătește (Art. 5.3: conturi proprii). Îl folosim pentru două lucruri: etichetarea scenelor după cadre și textele (caption, hashtag-uri, hook-uri). Restul (potrivirea, calendarul, verificările) merge pe reguli.
 - [ ] **Ipoteza pentru „ore economisite”:** aproximativ 40 de minute pe clip *(sursă secundară)*, de verificat cu formularul
 - [ ] **Rămâne repo-ul public?**
@@ -298,6 +302,9 @@ Completează secțiunea „Folosirea AI” din README. **Actualizăm coloana „
 |----|-----------|--------------------------|--------|
 | Claude (Anthropic) | README-ul și landing page-ul | Da, asistat | folosit |
 | Claude (Claude Code) | Documentele din `plan/`: cercetarea, planul, detaliile tehnice | Da, asistat | folosit |
+| Claude (Claude Code) | Scheletul de cod: `web/` (pagini, stiluri, tipuri), `worker/` (bucla de joburi, pipeline minimal), `supabase/` (schema, datele fictive) | Da, generat | folosit |
+| create-next-app, shadcn CLI | Proiectul Next.js inițial și componentele de bază | Nu (generatoare de proiect) | folosit |
+| _tool de completat_ | Clipul video și snippetul audio din `docs/index2.html` și `docs/index3.html` (etichetate în pagini) | Da, generat | folosit |
 | Google Antigravity | Mediul de dezvoltare al echipei | Da, de completat ce anume a generat | de confirmat |
 | Antigravity `image-generator` | Ilustrații generice pentru landing page și slide-uri, etichetate (fără imaginea lui Zodier) | Da, generat | de confirmat |
 | Model AI cu vizual (Claude sau GPT) | Etichetarea scenelor, potrivirea, caption-uri, hook-uri (în produs) | Da, generat în produs | planificat |

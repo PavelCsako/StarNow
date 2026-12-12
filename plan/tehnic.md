@@ -15,7 +15,7 @@ Nu schimbă ce e decis în README. Sunt propuneri pe care echipa le acceptă sau
 | Subtitrări | Pillow + numpy | Fișiere **ASS** cu efect karaoke (`\kf`), arse cu FFmpeg. Pillow rămâne pentru carduri și hook-uri. | Evidențierea cuvânt cu cuvânt vine direct din libass, fără cod de randare |
 | Snippeturi | Marcate manual pe forma de undă | Marcarea manuală rămâne baza. După hackathon, `allin1` propune automat refrenul și strofele. | allin1 etichetează segmentele piesei și beat-urile |
 | Sincronizarea dublelor | Nu există | Dacă filmăm pe playback, aflăm în ce secundă a piesei e fiecare dublă ([mai jos](#sincronizarea-audio-a-dublelor)) | Lip-sync corect automat, behind the scenes detectat automat, procent exact de material folosit |
-| Watermark | Același kit pentru toate paginile, cu snippetul marcat | **Watermark unic și invizibil pe fiecare pagină.** În MVP: ID-ul paginii în metadatele fișierului, plus un watermark vizibil doar pe previzualizare. În producție: în audio, cu `audiowmark`. | Dacă snippetul scapă, știm de la cine. Un watermark vizibil pe fișierul de postat poate fi tratat de TikTok drept „logo-ul altcuiva”, iar clipul iese din For You ([algoritmi.md](algoritmi.md#ce-înseamnă-pentru-fan-page-uri)). |
+| Watermark | Același kit pentru toate paginile, cu snippetul marcat | **ID unic și invizibil pentru fiecare pagină.** În MVP: ID-ul stă în `drop_deliveries.watermark_id`, iar fiecare pagină primește altă combinație de scene. După hackathon: ID-ul ascuns și în fișiere (metadate, apoi în audio cu `audiowmark`). Asta ar cere o copie a fișierelor pentru fiecare pagină chiar în momentul drop-ului, deci nu intră în demo. | Dacă snippetul scapă, știm de la cine. Un watermark vizibil pe fișierul de postat poate fi tratat de TikTok drept „logo-ul altcuiva”, iar clipul iese din For You ([algoritmi.md](algoritmi.md#ce-înseamnă-pentru-fan-page-uri)). |
 | Sunetul în fișierele exportate | Snippetul e pus ca sunet în clip | Două variante: **cu piesa** (YouTube Shorts, Facebook, previzualizare) și **fără piesă** (TikTok, Instagram, unde se adaugă sunetul oficial din aplicație) | Audio-ul urcat de utilizator poate fi pus pe mute și nu se adună pe sunetul oficial ([algoritmi.md](algoritmi.md#tiktok)) |
 | Kitul | Același kit pentru toate paginile | **Combinații diferite de scene** pe fiecare pagină, plus un ghid de editare în tabul Drop-uri | Multe pagini cu același clip arată ca duplicate, iar TikTok, Instagram și Facebook taie distribuția conținutului neoriginal |
 | Verificarea clipurilor | Nu există | Worker-ul verifică [regulile platformelor](algoritmi.md#regulile-pentru-clipurile-generate-de-starnow) (format, hook, durată, zona sigură) și calculează un scor de potențial | Clipurile respectă regulile înainte să ajungă în calendar |
@@ -41,7 +41,7 @@ piesa + versuri + filmări + snippeturi marcate
   ├─► 6. ÎMPĂRȚIRE     cele mai bune → artist | restul → kit
   ├─► 7. CROP 9:16     pe centru sau blurat (MVP) → urmărirea feței (upgrade)
   ├─► 8. TEXT          hook (primele 2 s) + subtitrări ASS karaoke + eticheta „Editat cu AI”
-  ├─► 9. WATERMARK     pe kit: ID-ul fan page-ului, invizibil
+  ├─► 9. KIT           scenele din kit + snippetul, randate o dată (combinația pe pagină o alege aplicația la drop)
   ├─► 10. VERIFICARE   regulile platformelor (algoritmi.md) + scorul de potențial
   └─► 11. CALENDAR     plasare în cele 3 faze + caption și hashtag-uri
 ```

@@ -290,7 +290,8 @@ flowchart LR
 | Calendar comun (drag and drop, programare) | real în aplicație; publicarea, simulată |
 | Aplicare, criterii, aprobare fan page-uri | real |
 | Descoperire fan page-uri | simulată, cu date fictive |
-| Drop cu link care expiră + watermark | real |
+| Drop cu link care expiră, ID unic pe pagină și altă combinație de scene pentru fiecare | real |
+| Watermark ascuns în fișiere (metadate, apoi audio) | după hackathon |
 | Tabul Încarcă pentru fan page-uri | real |
 | Interfața labelului (roster, aprobări, rețea, rapoarte) | real în aplicație; roster din date Global Records, campanii și statistici fictive |
 | Statistici TikTok / Instagram / Facebook | simulate, în formatul API-urilor oficiale |
@@ -325,15 +326,20 @@ Randarea clipurilor durează câteva minute, așa că în demo pornim de la o ca
 .
 ├── README.md          # acest document
 ├── docs/
-│   └── index.html     # landing page-ul (HTML + CSS, fără build)
-└── plan/
-    ├── hackathon.md   # roluri, plan pe ore, regulament, juriu
-    ├── cercetare.md   # cercetare de piață, biblioteca de clipuri, concurență
-    ├── tehnic.md      # propuneri tehnice, Fan Radar, API-uri, legal
-    └── algoritmi.md   # algoritmii platformelor și regulile pentru clipuri
+│   ├── index.html     # landing page-ul (HTML + CSS, fără build)
+│   ├── index2.html    # a doua variantă de interfață, cu demo (merge fără internet)
+│   └── index3.html    # variante de design puse una lângă alta (merge fără internet)
+├── plan/
+│   ├── hackathon.md   # roluri, plan pe ore, regulament, juriu
+│   ├── cercetare.md   # cercetare de piață, biblioteca de clipuri, concurență
+│   ├── tehnic.md      # propuneri tehnice, Fan Radar, API-uri, legal
+│   └── algoritmi.md   # algoritmii platformelor și regulile pentru clipuri
+├── web/               # aplicația Next.js: artist, manager, fan page (PWA), dashboard
+├── worker/            # procesarea video în Python: scene, clipuri, LLM
+└── supabase/          # schema bazei de date, datele fictive, resetarea pentru demo
 ```
 
-Propunere pentru restul codului: `web/` pentru aplicația Next.js și `worker/` pentru procesarea video în Python. În `web/app/`, fiecare interfață are folderul ei: `artist/`, `fan/` și `label/`.
+Cum pornești fiecare parte: [`web/README.md`](web/README.md), [`worker/README.md`](worker/README.md), [`supabase/README.md`](supabase/README.md). Pașii pentru toată echipa sunt în [`plan/hackathon.md`](plan/hackathon.md#cum-pornește-fiecare). Propunere: interfața labelului stă în `web/app/label/`, lângă `artist/`, `fan/`, `manager/` și `dashboard/`.
 
 ## Cum vezi landing page-ul
 

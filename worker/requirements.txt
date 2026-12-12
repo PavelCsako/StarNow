@@ -1,0 +1,14 @@
+# Worker StarNow · Python 3.11 sau 3.12 (pachetele ML pot lipsi pe versiunile mai noi)
+# Mai trebuie FFmpeg instalat separat: winget install Gyan.FFmpeg
+supabase>=2.0
+python-dotenv>=1.0
+scenedetect[opencv]>=0.6
+faster-whisper>=1.0
+librosa>=0.10
+scipy>=1.11
+numpy>=1.26
+pillow>=10.0
+
+# LLM: decomentezi pachetul ales când conectăm LLM-ul real (până atunci LLM_PROVIDER=mock)
+# anthropic
+# openai
