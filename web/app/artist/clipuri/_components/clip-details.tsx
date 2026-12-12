@@ -87,6 +87,12 @@ export function ClipDetails({
         </SheetHeader>
 
         <div className="flex flex-col gap-5 px-4 pb-4">
+          {clip.potential_score !== null && (
+            <p className="text-xs text-muted-foreground">
+              Scorul e orientativ: arată cât respectă clipul regulile platformelor (format, hook, durată, zona sigură), nu câte
+              vizualizări va avea. Rezultatele reale apar în dashboard.
+            </p>
+          )}
           <div className="flex flex-col items-center gap-2">
             <div className="aspect-[9/16] w-56 overflow-hidden rounded-xl bg-black">
               <ClipVideo key={path ?? "none"} path={path} />

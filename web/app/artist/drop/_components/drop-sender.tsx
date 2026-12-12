@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Film, Loader2, Music, Send } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Film, Loader2, Music, Plus, Send, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { listFiles } from "@/lib/storage";
 import { formatDate, formatTime } from "@/lib/format";
@@ -11,15 +11,17 @@ import { LABELS, type Campaign, type Drop, type FanPage, type Scene } from "@/li
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCampaign } from "../../_components/campaign-context";
 
-type KitScene = Pick<Scene, "id" | "type" | "energy" | "description"> & { rendered: boolean };
+type KitScene = Pick<Scene, "id" | "type" | "energy" | "description" | "destination"> & { rendered: boolean };
 type DropRow = Drop & { drop_deliveries: { downloaded_at: string | null }[] };
 type Data = {
-  scenes: KitScene[];
+  scenes: KitScene[]; // în kit (destination = 'kit')
+  others: KitScene[]; // rămân la artist; artistul le poate adăuga în kit
   snippetRendered: boolean;
   pages: FanPage[];
   drops: DropRow[];
@@ -32,9 +34,8 @@ async function fetchData(campaign: Campaign): Promise<Data | null> {
   const [sceneRows, sceneFiles, kitFiles, pages, drops] = await Promise.all([
     supabase
       .from("scenes")
-      .select("id, type, energy, description")
+      .select("id, type, energy, description, destination")
       .eq("campaign_id", id)
-      .eq("destination", "kit")
       .order("created_at")
       .order("id"),
     listFiles("kits", `${id}/scenes`),
@@ -53,8 +54,10 @@ async function fetchData(campaign: Campaign): Promise<Data | null> {
       .order("created_at", { ascending: false }),
   ]);
   const names = new Set(sceneFiles.map((f) => f.name));
+  const all = ((sceneRows.data ?? []) as Omit<KitScene, "rendered">[]).map((s) => ({ ...s, rendered: names.has(`${s.id}.mp4`) }));
   return {
-    scenes: ((sceneRows.data ?? []) as Omit<KitScene, "rendered">[]).map((s) => ({ ...s, rendered: names.has(`${s.id}.mp4`) })),
+    scenes: all.filter((s) => s.destination === "kit"),
+    others: all.filter((s) => s.destination !== "kit"),
     snippetRendered: kitFiles.some((f) => f.name === "snippet.mp3"),
     pages: (pages.data ?? []) as FanPage[],
     drops: (drops.data ?? []) as DropRow[],
@@ -99,6 +102,8 @@ export function DropSender() {
   const [hours, setHours] = useState(48);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  // Fără fișiere randate, drop-ul pleacă doar dacă e bifat explicit (test pentru telefoane, Realtime).
+  const [allowEmpty, setAllowEmpty] = useState(false);
 
   const load = useCallback(async () => {
     if (!campaign) return;
@@ -122,10 +127,24 @@ export function DropSender() {
   const scenes = data?.scenes ?? [];
   const pages = data?.pages ?? [];
   const drops = data?.drops ?? [];
-  const nothingRendered = data !== null && !data.snippetRendered && !scenes.some((s) => s.rendered);
+  const renderedCount = scenes.filter((s) => s.rendered).length + (data?.snippetRendered ? 1 : 0);
+  const plannedCount = scenes.length + 1;
+  const nothingRendered = data !== null && renderedCount === 0;
   const titleValue = title ?? `Behind the scenes · partea ${drops.length + 1}`;
   const customInvalid = mode === "custom" && !custom;
-  const canSend = data !== null && pages.length > 0 && !busy && !customInvalid && titleValue.trim().length > 0;
+  const canSend =
+    data !== null && pages.length > 0 && !busy && !customInvalid && titleValue.trim().length > 0 && (renderedCount > 0 || allowEmpty);
+
+  async function moveScene(sceneId: string, destination: "kit" | "artist") {
+    if (!supabase) return;
+    const { error } = await supabase.from("scenes").update({ destination }).eq("id", sceneId);
+    if (error) {
+      toast.error("Nu am putut muta scena", { description: error.message });
+      return;
+    }
+    toast.success(destination === "kit" ? "Scena intră în kit. Pleacă la fani după ce o randează worker-ul." : "Scena nu mai pleacă la fani.");
+    await load();
+  }
 
   async function send() {
     if (!supabase || !campaign || !data) return;
@@ -141,8 +160,11 @@ export function DropSender() {
   }
 
   async function sendDrop(db: NonNullable<typeof supabase>, campaign: Campaign, data: Data) {
-    const kitPaths = data.scenes.map((s) => `kits/${campaign.id}/scenes/${s.id}.mp4`);
-    const snippetPath = `kits/${campaign.id}/snippet.mp3`;
+    // Pleacă doar fișierele care există în Storage. Fără niciunul, doar căile planificate (testul bifat).
+    const onlyRendered = data.snippetRendered || data.scenes.some((s) => s.rendered);
+    const kitScenes = onlyRendered ? data.scenes.filter((s) => s.rendered) : data.scenes;
+    const kitPaths = kitScenes.map((s) => `kits/${campaign.id}/scenes/${s.id}.mp4`);
+    const head = !onlyRendered || data.snippetRendered ? [`kits/${campaign.id}/snippet.mp3`] : [];
     const now = Date.now();
     const embargo =
       mode === "now" ? new Date(now).toISOString() : mode === "release" ? bucharestMidnight(campaign.release_date) : new Date(custom).toISOString();
@@ -155,7 +177,7 @@ export function DropSender() {
         campaign_id: campaign.id,
         title: titleValue.trim(),
         description: description.trim() || null,
-        files: [snippetPath, ...kitPaths],
+        files: [...head, ...kitPaths],
         embargo_until: embargo,
         expires_at: expires,
       })
@@ -168,7 +190,7 @@ export function DropSender() {
     const rows = data.pages.map((page, i) => ({
       drop_id: drop.id as string,
       fan_page_id: page.id,
-      files: [snippetPath, ...pickScenes(kitPaths, i)],
+      files: [...head, ...pickScenes(kitPaths, i)],
     }));
     const { error: deliveryError } = await db.from("drop_deliveries").insert(rows);
     if (deliveryError) {
@@ -204,11 +226,20 @@ export function DropSender() {
               <p className="text-sm text-muted-foreground">Se încarcă…</p>
             ) : (
               <>
-                {nothingRendered && (
+                {nothingRendered ? (
                   <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                    <span>Kitul nu e randat încă (îl face worker-ul). Poți trimite oricum, cu căile planificate.</span>
+                    <span>
+                      Kitul nu e randat încă. Îl face worker-ul la „Generează clipurile”, din pagina campaniei. Până atunci
+                      drop-ul nu are ce fișiere să trimită.
+                    </span>
                   </div>
+                ) : (
+                  renderedCount < plannedCount && (
+                    <p className="text-xs text-muted-foreground">
+                      Pleacă doar fișierele randate: {renderedCount} din {plannedCount}.
+                    </p>
+                  )
                 )}
                 <ul className="flex flex-col gap-2 text-sm">
                   <li className="flex items-center gap-2">
@@ -226,9 +257,41 @@ export function DropSender() {
                         {s.description && <span className="block text-muted-foreground">{s.description}</span>}
                       </span>
                       <RenderBadge ok={s.rendered} />
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="ghost"
+                        onClick={() => void moveScene(s.id, "artist")}
+                        aria-label="Nu distribui scena asta"
+                        title="Nu distribui scena asta"
+                      >
+                        <X />
+                      </Button>
                     </li>
                   ))}
                 </ul>
+                {data.others.length > 0 && (
+                  <details className="rounded-lg border border-line p-3 text-sm">
+                    <summary className="cursor-pointer text-muted-foreground">
+                      Alte scene ({data.others.length}): rămân doar la artist
+                    </summary>
+                    <ul className="mt-2 flex flex-col gap-2">
+                      {data.others.map((s) => (
+                        <li key={s.id} className="flex items-start gap-2">
+                          <Film className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                          <span className="min-w-0 flex-1">
+                            {s.type ? LABELS.scene[s.type] : "Scenă"}
+                            {s.energy !== null && <span className="text-muted-foreground"> · energie {s.energy}/5</span>}
+                            {s.description && <span className="block text-muted-foreground">{s.description}</span>}
+                          </span>
+                          <Button type="button" size="xs" variant="outline" onClick={() => void moveScene(s.id, "kit")}>
+                            <Plus data-icon="inline-start" /> În kit
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
               </>
             )}
           </CardContent>
@@ -322,6 +385,12 @@ export function DropSender() {
               </Button>
               <p className="text-xs text-muted-foreground">Pe scenă: apasă doar după ce telefoanele arată „Conectat”.</p>
             </div>
+            {nothingRendered && (
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Checkbox checked={allowEmpty} onCheckedChange={(value) => setAllowEmpty(value === true)} />
+                Trimite fără fișiere, doar ca test pentru telefoane (descărcarea nu va merge)
+              </label>
+            )}
             {data !== null && pages.length === 0 && (
               <p className="text-sm text-muted-foreground">
                 Nu ai pagini aprobate, deci nu e cui trimite. Aprobă pagini în{" "}

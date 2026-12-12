@@ -57,7 +57,7 @@ export function ScoreBadge({ score, className }: { score: number | null; classNa
   return (
     <span
       className={cn("rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums", tone, className)}
-      title="Scorul de potențial: cât de bine respectă clipul regulile platformelor"
+      title="Scor orientativ (0–100): cât respectă clipul regulile platformelor (format, hook, durată, zona sigură). Nu e o predicție de vizualizări."
     >
       {score}
     </span>

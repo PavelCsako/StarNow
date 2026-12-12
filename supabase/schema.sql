@@ -174,7 +174,13 @@ create table if not exists stats (
   captured_at timestamptz not null default now()
 );
 
+-- Statisticile unei postări oficiale țin de un clip, iar ale unei postări de fan de un upload.
+-- Așa dashboard-ul poate arăta „Top clipuri” și pagina fiecărui clip. ALTER-urile merg și pe o bază existentă.
+alter table stats add column if not exists clip_id uuid references clips(id) on delete set null;
+alter table stats add column if not exists upload_id uuid references uploads(id) on delete set null;
+
 create index if not exists scenes_campaign_idx on scenes (campaign_id);
+create index if not exists stats_clip_idx on stats (clip_id);
 create index if not exists clips_campaign_idx on clips (campaign_id);
 create index if not exists jobs_queue_idx on jobs (status, created_at);
 create index if not exists fan_pages_artist_idx on fan_pages (artist_id, status);

@@ -71,6 +71,7 @@ Lucrez la **StarNow**, proiectul echipei noastre pentru hackathonul HACKSTAGE. D
   - **ore economisite**: clipuri × 40 de minute, cu nota „ipoteză”
   - **valoarea echivalentă a promovării**: postările fanilor × 150 $, cu nota „estimare, NPR 2026”
   - top clipuri ale fanilor, după share-uri
+  - **top clipuri oficiale**: `stats` are `clip_id` (postările oficiale), deci aduni `views`, `likes` și `shares` pe clip, cu `select("clip_id, views, likes, shares, clip:clips(kind, caption, file_song)")`. Pentru fan page-uri, `stats.upload_id` leagă statistica de postarea încărcată.
   - Realtime pe `stats`, ca cifrele să crească live
 - Un buton discret **„Simulează”** care inserează la câteva secunde rânduri noi în `stats`, cu `post_url = "live-demo"`. `reset_demo.sql` le șterge.
 - **Ecranul 9, Calendar:** postările fanului (`scheduled_posts` cu `fan_page_id`-ul lui), cu programare doar în ferestrele permise. **Calendarul artistului e privat:** nu arăt postările oficiale (`account_type = 'official'`) și nici pe ale altor pagini. Citesc doar `scheduled_posts` cu `fan_page_id`-ul meu și `posting_windows`.
