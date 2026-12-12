@@ -38,10 +38,12 @@ export function AccountMenu() {
   return (
     <div className="flex items-center gap-1">
       <span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:inline" title={session.user.email}>
-        {codeAccount ? "Cont de artist (cod de acces)" : session.user.email}
-        {profile?.role === "admin" && " · admin"}
+        {codeAccount
+          ? `Cont de ${profile?.role === "manager" ? "manager" : "artist"} (cod de acces)`
+          : session.user.email}
+        {profile?.role === "admin" && " · label"}
       </span>
-      {/* Artiștii intră cu codul primit de la manager: un cod nou îl generează managerul. */}
+      {/* Artiștii și managerii intră cu codul primit de la label: un cod nou îl generează label-ul. */}
       {!codeAccount && (
         <Button size="icon-sm" variant="ghost" onClick={() => setOpen(true)} aria-label="Schimbă parola" title="Schimbă parola">
           <KeyRound />

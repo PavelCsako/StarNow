@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CampaignForm } from "../../_components/campaign-form";
-import { CampaignGate } from "../../_components/campaign-gate";
+import { CampaignGate } from "@/components/campaign/campaign-gate";
 
 export const metadata: Metadata = { title: "Campanie nouă" };
 

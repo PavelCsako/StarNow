@@ -9,7 +9,11 @@ import { supabase, supabaseConfigured } from "@/lib/supabase";
 
 export const AUTH_REQUIRED = process.env.NEXT_PUBLIC_AUTH_REQUIRED === "true";
 
-export type Role = "admin" | "artist";
+// admin = label-ul (șefii): vede toți artiștii și dă acces. manager = se ocupă de fan page-urile unui artist.
+// artist = face videoclipurile. Ultimii doi sunt legați de un artist (profiles.artist_id) și intră cu cod.
+export type Role = "admin" | "manager" | "artist";
+
+export const ROLE_LABEL: Record<Role, string> = { admin: "Label", manager: "Manager", artist: "Artist" };
 export type Profile = { id: string; email: string; role: Role; artist_id: string | null };
 
 type AuthValue = {
@@ -80,5 +84,7 @@ export function useAuth(): AuthValue {
 
 /** Pagina de start a unui rol, după login. */
 export function homeFor(role: Role | undefined): string {
-  return role === "admin" ? "/manager" : "/artist";
+  if (role === "admin") return "/label";
+  if (role === "manager") return "/manager";
+  return "/artist";
 }

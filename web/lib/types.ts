@@ -43,6 +43,11 @@ export type Artist = {
   manager_name: string | null;
   connected_accounts: Record<string, string>;
   created_at: string;
+  // Roster-ul Global Records (supabase/auth.sql): goale la artiștii adăugați de mână.
+  slug?: string | null;
+  image_url?: string | null;
+  profile_url?: string | null;
+  label?: string | null;
 };
 
 export type Campaign = {

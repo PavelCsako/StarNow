@@ -4,9 +4,14 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // Dashboard-ul a devenit tab-ul „Rezultate” din manager; linkurile vechi merg în continuare.
+  // Linkurile vechi merg în continuare: dashboard-urile sunt acum la label, accesul (roster-ul) tot la label,
+  // iar drop-ul către fan page-uri la manager.
   async redirects() {
-    return [{ source: "/dashboard", destination: "/manager/rezultate", permanent: false }];
+    return [
+      { source: "/dashboard", destination: "/label", permanent: false },
+      { source: "/manager/artisti", destination: "/label/acces", permanent: false },
+      { source: "/artist/drop", destination: "/manager/drop", permanent: false },
+    ];
   },
   turbopack: {
     rules: {

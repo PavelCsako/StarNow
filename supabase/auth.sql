@@ -1,9 +1,12 @@
--- StarNow · conturile (admin și artiști) și roster-ul Global Records
--- Rulează în Supabase → SQL Editor, după schema.sql. Se poate rula din nou fără erori.
+-- StarNow · conturile (label, manageri, artiști) și roster-ul Global Records
+-- Rulează în Supabase → SQL Editor, după schema.sql. Se poate rula din nou fără erori
+-- (rulează-l din nou și după ce iei versiunea cu rolul de manager).
 --
 -- Cum funcționează:
---   - adminii sunt predefiniți: adresele lor stau în admin_emails, iar contul primește rolul admin la creare
---   - adminul alege un artist din roster, îi pune email și parolă, iar contul se leagă de artist (profiles.artist_id)
+--   - label-ul (rolul admin, „șefii”) e predefinit: adresele stau în admin_emails și intră cu email și parolă;
+--     vede toți artiștii și dă acces din /label/acces
+--   - label-ul trage un artist din roster și primește un cod de acces pentru artist (face videoclipurile)
+--     sau pentru managerul lui (se ocupă de fan page-uri); contul se leagă de artist (profiles.artist_id)
 --   - lista de artiști se sincronizează de pe globalrecords.com/our-artists (web/app/api/roster/sync)
 --
 -- Paginile web verifică contul doar când NEXT_PUBLIC_AUTH_REQUIRED=true.
@@ -20,18 +23,23 @@ alter table artists add column if not exists synced_at timestamptz;
 create table if not exists profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
-  role text not null default 'artist' check (role in ('admin', 'artist')),
+  role text not null default 'artist' check (role in ('admin', 'manager', 'artist')),
   artist_id uuid references artists(id) on delete set null,
   created_at timestamptz not null default now()
 );
 create index if not exists profiles_artist_idx on profiles (artist_id);
 
+-- Bazele create înainte de rolul de manager: lărgim regula rolului.
+alter table profiles drop constraint if exists profiles_role_check;
+alter table profiles add constraint profiles_role_check check (role in ('admin', 'manager', 'artist'));
+
 create table if not exists admin_emails (
   email text primary key
 );
 
--- Fiecare cont nou primește un profil: admin dacă adresa e în admin_emails, altfel artist,
--- legat de artistul ales de admin (user_metadata.artist_id).
+-- Fiecare cont nou primește un profil: admin (label) dacă adresa e în admin_emails, altfel manager sau artist,
+-- legat de artistul ales de label. Rolul și artistul vin din app_metadata, pe care îl scrie doar serverul
+-- (cheia de serviciu, web/app/api/admin/accounts), nu din user_metadata, pe care îl poate schimba oricine.
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -39,8 +47,12 @@ begin
   values (
     new.id,
     lower(new.email),
-    case when exists (select 1 from public.admin_emails a where lower(trim(a.email)) = lower(new.email)) then 'admin' else 'artist' end,
-    nullif(new.raw_user_meta_data ->> 'artist_id', '')::uuid
+    case
+      when exists (select 1 from public.admin_emails a where lower(trim(a.email)) = lower(new.email)) then 'admin'
+      when new.raw_app_meta_data ->> 'role' = 'manager' then 'manager'
+      else 'artist'
+    end,
+    nullif(new.raw_app_meta_data ->> 'artist_id', '')::uuid
   )
   on conflict (id) do nothing;
   return new;
@@ -55,7 +67,7 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
 $$;
 
--- Fiecare își citește profilul, adminii le citesc pe toate. Scrierile trec doar prin trigger și prin API (cheia de serviciu).
+-- Fiecare își citește profilul, label-ul le citește pe toate. Scrierile trec doar prin trigger și prin API (cheia de serviciu).
 alter table profiles enable row level security;
 alter table admin_emails enable row level security;
 drop policy if exists "profiles_read" on profiles;
