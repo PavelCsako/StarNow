@@ -289,7 +289,8 @@ Randarea clipurilor durează câteva minute, așa că în demo pornim de la o ca
 ├── README.md          # acest document
 ├── docs/
 │   ├── index.html     # landing page-ul (HTML + CSS, fără build)
-│   └── index2.html    # a doua variantă de interfață, cu demo (merge fără internet)
+│   ├── index2.html    # a doua variantă de interfață, cu demo (merge fără internet)
+│   └── index3.html    # variante de design puse una lângă alta (merge fără internet)
 ├── plan/
 │   ├── hackathon.md   # roluri, plan pe ore, regulament, juriu
 │   ├── cercetare.md   # cercetare de piață, biblioteca de clipuri, concurență
