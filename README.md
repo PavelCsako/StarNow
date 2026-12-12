@@ -289,14 +289,17 @@ Randarea clipurilor durează câteva minute, așa că în demo pornim de la o ca
 ├── README.md          # acest document
 ├── docs/
 │   └── index.html     # landing page-ul (HTML + CSS, fără build)
-└── plan/
-    ├── hackathon.md   # roluri, plan pe ore, regulament, juriu
-    ├── cercetare.md   # cercetare de piață, biblioteca de clipuri, concurență
-    ├── tehnic.md      # propuneri tehnice, Fan Radar, API-uri, legal
-    └── algoritmi.md   # algoritmii platformelor și regulile pentru clipuri
+├── plan/
+│   ├── hackathon.md   # roluri, plan pe ore, regulament, juriu
+│   ├── cercetare.md   # cercetare de piață, biblioteca de clipuri, concurență
+│   ├── tehnic.md      # propuneri tehnice, Fan Radar, API-uri, legal
+│   └── algoritmi.md   # algoritmii platformelor și regulile pentru clipuri
+├── web/               # aplicația Next.js: artist, manager, fan page (PWA), dashboard
+├── worker/            # procesarea video în Python: scene, clipuri, LLM
+└── supabase/          # schema bazei de date, datele fictive, resetarea pentru demo
 ```
 
-Propunere pentru restul codului: `web/` pentru aplicația Next.js și `worker/` pentru procesarea video în Python.
+Cum pornești fiecare parte: [`web/README.md`](web/README.md), [`worker/README.md`](worker/README.md), [`supabase/README.md`](supabase/README.md). Pașii pentru toată echipa sunt în [`plan/hackathon.md`](plan/hackathon.md#cum-pornește-fiecare).
 
 ## Cum vezi landing page-ul
 

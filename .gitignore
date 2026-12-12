@@ -1,0 +1,26 @@
+# Chei: doar local, niciodată în repo (repo-ul e public)
+.env
+.env.*
+!.env.example
+
+# Worker
+worker/.venv/
+worker/input/
+worker/output/
+__pycache__/
+*.pyc
+
+# Fișiere media: filmările, piesele și clipurile nu intră în repo
+*.mp4
+*.mov
+*.mkv
+*.m4v
+*.wav
+*.mp3
+*.m4a
+
+# Diverse
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

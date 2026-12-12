@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { Geist_Mono, Inter, Space_Grotesk } from "next/font/google";
+import "./globals.css";
+
+// Fonturile din README: Space Grotesk pentru titluri, Inter pentru text.
+const inter = Inter({
+  variable: "--font-sans",
+  subsets: ["latin", "latin-ext"],
+});
+
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-heading",
+  subsets: ["latin", "latin-ext"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: "StarNow",
+  description:
+    "O zi de filmare. O lansare întreagă. Clipuri pentru artist și kituri oficiale pentru fan page-uri.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html
+      lang="ro"
+      className={`dark ${inter.variable} ${spaceGrotesk.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col">{children}</body>
+    </html>
+  );
+}

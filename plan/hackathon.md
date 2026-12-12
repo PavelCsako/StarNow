@@ -185,6 +185,8 @@ Fiecare lucrează pe branch-ul lui, pornit din `main` **după ce scheletul e pe 
 - Cheile stau doar în `.env` sau `.env.local`, care sunt în `.gitignore`. Repo-ul e public.
 
 ### Cum pornește fiecare
+Prima dată, Vlad face proiectul Supabase după [`supabase/README.md`](../supabase/README.md) și trimite cheile pe chat. Apoi:
+
 ```bash
 git clone https://github.com/PavelCsako/StarNow.git
 cd StarNow
@@ -288,6 +290,8 @@ Completează secțiunea „Folosirea AI” din README. **Actualizăm coloana „
 |----|-----------|--------------------------|--------|
 | Claude (Anthropic) | README-ul și landing page-ul | Da, asistat | folosit |
 | Claude (Claude Code) | Documentele din `plan/`: cercetarea, planul, detaliile tehnice | Da, asistat | folosit |
+| Claude (Claude Code) | Scheletul de cod: `web/` (pagini, stiluri, tipuri), `worker/` (bucla de joburi, pipeline minimal), `supabase/` (schema, datele fictive) | Da, generat | folosit |
+| create-next-app, shadcn CLI | Proiectul Next.js inițial și componentele de bază | Nu (generatoare de proiect) | folosit |
 | Google Antigravity | Mediul de dezvoltare al echipei | Da, de completat ce anume a generat | de confirmat |
 | Antigravity `image-generator` | Imagini pentru NOVA (landing page, slide-uri), etichetate | Da, generat | de confirmat |
 | Model AI cu vizual (Claude sau GPT) | Etichetarea scenelor, potrivirea, caption-uri, hook-uri (în produs) | Da, generat în produs | planificat |
