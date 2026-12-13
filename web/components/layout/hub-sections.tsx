@@ -18,7 +18,7 @@ const SECTIONS: {
   {
     href: "/label",
     title: "Label",
-    text: "Toți artiștii Global Records, un dashboard pe fiecare artist și codurile de acces pentru artiști și manageri.",
+    text: "Toți artiștii, dashboard-uri și coduri de acces.",
     role: "admin",
     dot: "bg-role-label",
     hover: "hover:border-role-label",
@@ -27,7 +27,7 @@ const SECTIONS: {
   {
     href: "/manager",
     title: "Manager",
-    text: "Fan page-urile artistului: aplicări, aprobări, kitul trimis și rezultatele.",
+    text: "Fan page-uri: aplicări, aprobări și rezultate.",
     role: "manager",
     dot: "bg-role-manager",
     hover: "hover:border-role-manager",
@@ -36,7 +36,7 @@ const SECTIONS: {
   {
     href: "/artist",
     title: "Artist",
-    text: "Piesa și filmările: AI-ul face clipurile, calendarul de lansare și kitul pentru fani.",
+    text: "Piesa și filmările devin clipuri și calendar.",
     role: "artist",
     dot: "bg-role-artist",
     hover: "hover:border-role-artist",
@@ -45,7 +45,7 @@ const SECTIONS: {
   {
     href: "/fan",
     title: "Fan page",
-    text: "Pe telefon, fără cont: aplici, primești kitul și trimiți linkurile postărilor.",
+    text: "Pe telefon, fără cont: aplici și postezi.",
     role: null,
     dot: "bg-role-fan",
     hover: "hover:border-role-fan",
