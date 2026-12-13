@@ -169,7 +169,7 @@ export function CampaignOverview() {
           <Line ok={data?.songInStorage}>{data?.songInStorage ? `Piesa e încărcată (${campaign.song_path})` : "Piesa nu e încărcată încă"}</Line>
           <Line ok={lyricsLines > 0}>{lyricsLines > 0 ? `Versuri: ${lyricsLines} rânduri` : "Lipsesc versurile"}</Line>
           <Line ok={(data?.footageInStorage ?? 0) > 0 || (data?.scenes.length ?? 0) > 0}>
-            {data?.footageInStorage ? `${data.footageInStorage} filmări în Storage` : "Filmările mari stau local, la worker"}
+            {data?.footageInStorage ? `${data.footageInStorage} filmări încărcate` : "Filmările sunt pe calculatorul de montaj"}
           </Line>
         </StepCard>
 
@@ -233,8 +233,7 @@ export function CampaignOverview() {
         <CardHeader>
           <CardTitle>Joburile AI</CardTitle>
           <CardDescription>
-            Le ia worker-ul (<code>python main.py</code>) la fiecare 5 secunde. În demo, filmările se citesc de pe laptopul cu
-            worker-ul, din <code>worker/input/{campaign.id}/</code>.
+            Ce face AI-ul acum: analiza filmărilor, montajul clipurilor și snippetul. Lista se actualizează singură.
           </CardDescription>
           {activeJobs && (
             <CardAction>
@@ -251,7 +250,7 @@ export function CampaignOverview() {
                   <span>{JOB_LABEL[job.type]}</span>
                   <span className="text-muted-foreground">{formatTime(job.created_at)}</span>
                   {job.status === "queued" && (
-                    <span className="text-xs text-muted-foreground">așteaptă worker-ul</span>
+                    <span className="text-xs text-muted-foreground">urmează la rând</span>
                   )}
                   {/* worker-ul scrie unde a ajuns în jobs.payload.progress, de exemplu „clip 3/6 · lipsync” */}
                   {job.status !== "queued" && typeof job.payload?.progress === "string" && (

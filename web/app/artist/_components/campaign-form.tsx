@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Copy, FileAudio, FileVideo, HardDrive, Loader2, Trash2, Upload } from "lucide-react";
+import { CheckCircle2, FileAudio, FileVideo, HardDrive, Loader2, Trash2, Upload } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { DEMO_ARTIST_ID } from "@/lib/demo";
 import { newId } from "@/lib/id";
@@ -93,7 +93,7 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
     if (!file) return;
     if (file.size > MAX_UPLOAD_BYTES) {
       toast.error(`Piesa are ${formatBytes(file.size)}`, {
-        description: `Maximum ${MAX_UPLOAD_MB} MB pe Supabase Free. Un MP3 la 320 kbps are cam 8 MB.`,
+        description: `Maximum ${MAX_UPLOAD_MB} MB. Un MP3 la 320 kbps are cam 8 MB.`,
       });
       return;
     }
@@ -210,7 +210,6 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
         <p className="text-sm text-muted-foreground">
           Încarci o singură dată piesa, versurile și filmările din ziua de filmare. AI-ul face restul.
         </p>
-        {(editing?.id ?? createdId) && <CampaignId id={(editing?.id ?? createdId) as string} />}
       </header>
 
       <Card>
@@ -252,7 +251,7 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
                 </span>
               ) : stored?.song && editing?.song_path ? (
                 <span className="flex items-center gap-1.5 text-sm text-brand">
-                  <CheckCircle2 className="size-4" /> {editing.song_path} e în Storage
+                  <CheckCircle2 className="size-4" /> {editing.song_path} e încărcată
                 </span>
               ) : (
                 <span className="text-sm text-muted-foreground">Nicio piesă încărcată</span>
@@ -287,8 +286,8 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
         <CardHeader>
           <CardTitle>Filmările</CardTitle>
           <CardDescription>
-            MP4 sau MOV, orizontal (ideal 4K), din toată ziua de filmare: duble, behind the scenes, greșeli. Pe Supabase Free
-            un fișier are maximum {MAX_UPLOAD_MB} MB, așa că filmările mai mari rămân pe laptopul cu worker-ul.
+            MP4 sau MOV, orizontal (ideal 4K), din toată ziua de filmare: duble, behind the scenes, greșeli. Un fișier
+            urcă până la {MAX_UPLOAD_MB} MB; filmările mai mari se procesează direct pe calculatorul de montaj.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -337,15 +336,14 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
               <HardDrive className="mt-0.5 size-4 shrink-0" />
               <span>
                 {localItems.length === 1 ? "O filmare are" : `${localItems.length} filmări au`} peste {MAX_UPLOAD_MB} MB și{" "}
-                {localItems.length === 1 ? "rămâne" : "rămân"} local. Copiază-le pe laptopul cu worker-ul, în{" "}
-                <code>worker/input/{editing?.id ?? createdId ?? "{id-ul campaniei}"}/</code>. Cu Supabase Pro urcă și ele.
+                se procesează direct pe calculatorul de montaj, fără să urce pe site.
               </span>
             </p>
           )}
 
           {stored && stored.footage.length > 0 && (
             <div className="flex flex-col gap-1.5">
-              <p className="text-xs font-medium text-muted-foreground">Deja în Storage ({stored.footage.length})</p>
+              <p className="text-xs font-medium text-muted-foreground">Deja încărcate ({stored.footage.length})</p>
               <div className="flex flex-wrap gap-1.5">
                 {stored.footage.map((f) => (
                   <Badge key={f.name} variant="secondary">
@@ -407,28 +405,14 @@ function StatusBadge({ item }: { item: FootageItem }) {
     case "uploading":
       return <Badge variant="secondary">{item.progress}%</Badge>;
     case "uploaded":
-      return <Badge>În Storage</Badge>;
+      return <Badge>Încărcat</Badge>;
     case "local":
-      return <Badge variant="outline">Local, la worker</Badge>;
+      return <Badge variant="outline">Pe calculatorul de montaj</Badge>;
     case "error":
       return <Badge variant="destructive">Eroare</Badge>;
   }
 }
 
-function CampaignId({ id }: { id: string }) {
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        void navigator.clipboard?.writeText(id).then(() => toast.success("ID-ul campaniei e copiat"));
-      }}
-      className="flex w-fit items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-      title="Numele folderului de la worker: worker/input/{id}/"
-    >
-      ID campanie: <code>{id}</code> <Copy className="size-3" />
-    </button>
-  );
-}
 
 /** Durata și rezoluția unei filmări, citite din browser. Pot lipsi (de exemplu HEVC pe Windows). */
 function probeVideo(file: File): Promise<Pick<FootageItem, "duration" | "width" | "height">> {

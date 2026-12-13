@@ -156,7 +156,7 @@ export function DropSender() {
       toast.error("Nu am putut muta scena", { description: error.message });
       return;
     }
-    toast.success(destination === "kit" ? "Scena intră în kit. Pleacă la fani după ce o randează worker-ul." : "Scena nu mai pleacă la fani.");
+    toast.success(destination === "kit" ? "Scena intră în kit. Pleacă la fani după ce e gata montajul." : "Scena nu mai pleacă la fani.");
     await load();
   }
 

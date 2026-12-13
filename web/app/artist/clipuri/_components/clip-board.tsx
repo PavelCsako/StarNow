@@ -203,7 +203,7 @@ export function ClipBoard() {
         </div>
       ) : total === 0 ? (
         <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">
-          Niciun clip încă. Din pagina campaniei pornești „Generează clipurile”, iar worker-ul le pune aici.
+          Niciun clip încă. Din pagina campaniei pornești „Generează clipurile”, iar clipurile gata apar aici.
         </p>
       ) : visible.length === 0 ? (
         <p className="text-sm text-muted-foreground">Niciun clip pentru filtrele alese.</p>
