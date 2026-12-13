@@ -9,7 +9,7 @@ import { adminFetch, type Account } from "@/lib/accounts";
 import { fictionalStats, type FictionalArtistStats } from "@/lib/fictional";
 import { formatCompact } from "@/lib/format";
 import { fetchManagers, type ManagerWithArtists } from "@/lib/managers";
-import { supabase } from "@/lib/supabase";
+import { friendlyError, NOT_CONNECTED, supabase } from "@/lib/supabase";
 import { ArtistDashboard } from "./artist-dashboard";
 import { MonthlyViewsChart, TopArtistsChart, type ArtistRow, type MonthPoint } from "./charts";
 import { RosterGrid, accessByArtist, type RosterArtist } from "./roster";
@@ -22,7 +22,7 @@ import { SERIES, fmtInt, fmtPct, plural } from "./viz-theme";
 type Loaded = { artists: RosterArtist[]; accounts: Account[]; managers: ManagerWithArtists[]; error: string | null };
 
 async function fetchPortfolio(withAccounts: boolean): Promise<Loaded> {
-  if (!supabase) return { artists: [], accounts: [], managers: [], error: "Lipsesc cheile Supabase din web/.env.local." };
+  if (!supabase) return { artists: [], accounts: [], managers: [], error: NOT_CONNECTED };
   // Managerii sunt publici; fără tabelele lor (auth.sql nerulat) lista e goală și nu arătăm nimic.
   const [res, mgr] = await Promise.all([
     supabase.from("artists").select("id, name, slug, image_url, profile_url, label").not("slug", "is", null).order("name"),
@@ -36,7 +36,7 @@ async function fetchPortfolio(withAccounts: boolean): Promise<Loaded> {
       // fără lista de conturi: grila arată doar artiștii
     }
   }
-  const error = res.error ? (/column|schema cache/i.test(res.error.message) ? "Rulează supabase/auth.sql în Supabase." : res.error.message) : null;
+  const error = res.error ? (/column|schema cache/i.test(res.error.message) ? "Lista artiștilor nu e pregătită încă. Încearcă din nou în câteva momente." : friendlyError(res.error.message)) : null;
   return { artists: (res.data ?? []) as RosterArtist[], accounts, managers: mgr.managers, error };
 }
 

@@ -11,7 +11,7 @@ import json
 import shutil
 from pathlib import Path
 
-from . import config, lyrics, media, scenes as scenes_mod, subtitles
+from . import config, effects, lyrics, media, scenes as scenes_mod, subtitles
 
 _face_cache: dict | None = None
 
@@ -97,8 +97,12 @@ def _lyrics_line(words: list[dict]) -> str | None:
 
 
 def render_clip(plan: dict, folder: Path, song: Path | None, work_dir: Path, clip_id: str, hook: str | None,
-                title: str | None, song_words: list[dict], meta_comment: str, face_hints: dict | None = None) -> dict:
-    """Randează clipul. Returnează căile celor două variante și ce s-a pus pe clip (pentru verificări)."""
+                title: str | None, song_words: list[dict], meta_comment: str, face_hints: dict | None = None,
+                style: str = "curat", beat_list: list[float] | None = None) -> dict:
+    """Randează clipul. Returnează căile celor două variante și ce s-a pus pe clip (pentru verificări).
+
+    `style` vine din effects.py (curat, pop, beat, glitch, boom, velocity, natural).
+    """
     work_dir.mkdir(parents=True, exist_ok=True)
     out_song = work_dir / f"{clip_id}_song.mp4"
     out_nosong = work_dir / f"{clip_id}_nosong.mp4"
@@ -118,8 +122,24 @@ def render_clip(plan: dict, folder: Path, song: Path | None, work_dir: Path, cli
                 if w["start"] < seg["dur"]:
                     speech.append({"w": w["w"], "start": w["start"] + offset, "end": min(w["end"], seg["dur"]) + offset})
             offset += seg["dur"]
+    # ── stilul: efectele pe beat și exploziile (effects.py) ──
+    beats_rel = effects.relative_beats(beat_list or [], plan.get("song_start"), length) if plan["audio"] == "song" else []
+    cuts, acc = [], 0.0
+    for seg in segments[:-1]:
+        acc += seg["dur"]
+        cuts.append(round(acc, 3))
+    if plan["audio"] != "song":
+        style = "natural"
+    fx_graph, fx_info = effects.video_graph(style, beats_rel, cuts, length)
+    impacts = []
+    for at in fx_info["bursts"]:  # la fiecare explozie, cuvântul cântat atunci (sau cel mai apropiat după)
+        word = next((w["w"] for w in clip_lyrics if w["end"] >= at - 0.05), None)
+        if word and len(word) >= 2:
+            impacts.append((at, word))
+
     ass = work_dir / f"{clip_id}.ass"
-    has_text = subtitles.build(ass, length, hook=hook, title=title, lyrics_words=clip_lyrics, speech_words=speech)
+    has_text = subtitles.build(ass, length, hook=hook, title=title, lyrics_words=clip_lyrics, speech_words=speech,
+                               lyric_style=effects.LYRICS.get(fx_info["style"], "karaoke"), impacts=impacts)
 
     # ── comanda FFmpeg ──
     cmd = [media.FFMPEG, "-y", "-loglevel", "error", "-nostdin"]
@@ -138,7 +158,8 @@ def render_clip(plan: dict, folder: Path, song: Path | None, work_dir: Path, cli
             f"trim=duration={seg['dur']:.3f},setpts=PTS-STARTPTS,format=yuv420p[v{i}]"
         )
     filters.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[vc]")
-    filters.append(f"[vc]subtitles={ass.name}[vout]" if has_text else "[vc]null[vout]")
+    filters += fx_graph
+    filters.append(f"[vfx]subtitles={ass.name}[vout]" if has_text else "[vfx]null[vout]")
 
     fade_out = max(0.0, length - 0.5)
     if plan["audio"] == "song":
@@ -190,6 +211,11 @@ def render_clip(plan: dict, folder: Path, song: Path | None, work_dir: Path, cli
         "speech": bool(speech),
         "ai_label": config.AI_LABEL_ON_VIDEO,
         "crops": crops,
+        "style": fx_info["style"],
+        "effects": fx_info["effects"],
+        "bursts": len(fx_info["bursts"]),
+        "beats": len(beats_rel),
+        "cuts": len(cuts),
     }
 
 

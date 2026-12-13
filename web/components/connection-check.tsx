@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase, supabaseConfigured } from "@/lib/supabase";
+import { NOT_CONNECTED, supabase, supabaseConfigured } from "@/lib/supabase";
 import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
 
 type Counts = { campaign: string | null; fanPages: number; clips: number };
@@ -36,26 +36,24 @@ export function ConnectionCheck() {
   if (!supabaseConfigured) {
     return (
       <p className="rounded-2xl border border-line bg-card p-4 text-sm text-muted-foreground">
-        Lipsesc cheile Supabase. Copiază <code>web/.env.example</code> în <code>web/.env.local</code> și
-        completează-l.
+        {NOT_CONNECTED}
       </p>
     );
   }
   if (error) {
     return (
       <p className="rounded-lg border border-destructive/50 bg-card p-4 text-sm text-destructive">
-        Nu mă pot conecta la Supabase: {error}. Ai rulat <code>supabase/schema.sql</code> și{" "}
-        <code>supabase/seed.sql</code>?
+        Datele nu sunt pregătite încă. Încearcă din nou în câteva momente.
       </p>
     );
   }
   if (!counts) {
-    return <p className="text-sm text-muted-foreground">Verific conexiunea la Supabase…</p>;
+    return <p className="text-sm text-muted-foreground">Se verifică conexiunea…</p>;
   }
   return (
     <p className="rounded-2xl border border-line bg-card p-4 text-sm">
-      <span className="text-brand">● Conectat la Supabase.</span> Campania demo:{" "}
-      <b>{counts.campaign ?? "lipsește (rulează seed.sql)"}</b> · {counts.fanPages} fan page-uri ·{" "}
+      <span className="text-brand">● Conectat.</span> Campania demo:{" "}
+      <b>{counts.campaign ?? "nu e pregătită încă"}</b> · {counts.fanPages} fan page-uri ·{" "}
       {counts.clips} clipuri
     </p>
   );

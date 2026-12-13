@@ -27,7 +27,7 @@ export type AdminCheck = { ok: true; db: SupabaseClient; user: User } | { ok: fa
 /** Verifică tokenul din header-ul Authorization și rolul admin din profiles. */
 export async function requireAdmin(request: Request): Promise<AdminCheck> {
   const db = serviceClient();
-  if (!db) return { ok: false, status: 500, error: "Lipsește SUPABASE_SERVICE_ROLE_KEY pe server" };
+  if (!db) return { ok: false, status: 500, error: "Aplicația nu e conectată acum. Încearcă din nou în câteva momente." };
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return { ok: false, status: 401, error: "Conectează-te cu un cont de admin" };
   const { data, error } = await db.auth.getUser(token);

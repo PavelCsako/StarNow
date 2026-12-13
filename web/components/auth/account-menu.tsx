@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { KeyRound, LogOut } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { friendlyError, supabase } from "@/lib/supabase";
 import { MIN_PASSWORD } from "@/lib/accounts";
 import { isCodeAccount } from "@/lib/access-code";
 import { Button } from "@/components/ui/button";
@@ -80,7 +80,7 @@ function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
     const { error } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (error) {
-      toast.error("Nu am putut schimba parola", { description: error.message });
+      toast.error("Nu am putut schimba parola", { description: friendlyError(error.message) });
       return;
     }
     toast.success("Parola e schimbată");

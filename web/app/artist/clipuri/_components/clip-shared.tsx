@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { Film } from "lucide-react";
 import { publicUrl } from "@/lib/storage";
+import { friendlyError, NOT_CONNECTED, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-import type { Clip, Scene, Snippet } from "@/lib/types";
+import type { Clip, ClipAudience, Scene, Snippet } from "@/lib/types";
 
 // Ce primește lista de clipuri din baza de date (clips + scena și snippetul folosite).
 export type ClipRow = Clip & {
@@ -19,7 +20,40 @@ export type ClipChecks = {
   lista?: { regula: string; ok: boolean; detalii?: string; obligatoriu?: boolean }[];
   lipsync?: number | null;
   loudness_lufs?: number | null;
+  audience?: ClipAudience;
+  stil?: string;
+  efecte?: string[];
+  motive?: string[];
 };
+
+// Stilurile de montaj (checks.stil).
+export const STYLE_LABEL: Record<string, string> = {
+  curat: "Curat",
+  pop: "Versuri pop",
+  beat: "Pe beat",
+  glitch: "Glitch",
+  boom: "Explozii",
+  velocity: "Velocity",
+  natural: "Natural",
+};
+
+export function styleLabel(stil: string | undefined): string | null {
+  return stil ? (STYLE_LABEL[stil] ?? stil) : null;
+}
+
+/**
+ * Mută clipul între contul artistului și fan page-uri. Scrie și în checks.audience;
+ * dacă baza nu are încă coloana audience, salvează doar în checks. Întoarce mesajul de eroare sau null.
+ */
+export async function saveClipAudience(clip: Pick<Clip, "id" | "checks">, audience: ClipAudience): Promise<string | null> {
+  if (!supabase) return NOT_CONNECTED;
+  const checks = { ...(clip.checks ?? {}), audience };
+  const first = await supabase.from("clips").update({ audience, checks }).eq("id", clip.id);
+  if (!first.error) return null;
+  if (!/audience/i.test(first.error.message)) return friendlyError(first.error.message);
+  const retry = await supabase.from("clips").update({ checks }).eq("id", clip.id);
+  return retry.error ? friendlyError(retry.error.message) : null;
+}
 
 // Tipurile de clip din worker/pipeline/planner.py.
 export const KIND_LABEL: Record<string, string> = {
@@ -72,7 +106,7 @@ export function ClipVideo({ path, className }: { path: string | null; className?
     return (
       <div className={cn("flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center text-xs text-muted-foreground", className)}>
         <Film className="size-6" />
-        Previzualizarea apare după randare
+        Previzualizarea apare după montaj
       </div>
     );
   }

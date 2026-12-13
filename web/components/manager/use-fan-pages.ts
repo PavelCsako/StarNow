@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { friendlyError, supabase } from "@/lib/supabase";
 import { useArtistScope } from "@/components/auth/use-artist-scope";
 import type { FanPage } from "@/lib/types";
 
@@ -37,7 +37,7 @@ export function useFanPages(onNewPage: (page: FanPage) => void) {
       .eq("artist_id", artistId)
       .order("created_at", { ascending: false });
     if (fetchError) {
-      setError(fetchError.message);
+      setError(friendlyError(fetchError.message));
       return;
     }
     setError(null);

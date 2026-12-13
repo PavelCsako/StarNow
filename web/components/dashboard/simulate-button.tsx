@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/lib/supabase";
+import { friendlyError, supabase } from "@/lib/supabase";
 import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import type { Platform } from "@/lib/types";
 
@@ -63,7 +63,7 @@ export function SimulateButton({ fanPages }: { fanPages: { id: string; platform:
       const { error } = await db.from("stats").insert(rows);
       busy = false;
       if (error) {
-        toast.error(`Simularea s-a oprit: ${error.message}`);
+        toast.error(`Simularea s-a oprit: ${friendlyError(error.message)}`);
         setRunning(false);
         return;
       }
@@ -90,7 +90,7 @@ export function SimulateButton({ fanPages }: { fanPages: { id: string; platform:
       .select("id");
     setClearing(false);
     if (error) {
-      toast.error(`Nu s-au putut șterge simulările: ${error.message}`);
+      toast.error(`Nu s-au putut șterge simulările: ${friendlyError(error.message)}`);
       return;
     }
     total.current = 0;

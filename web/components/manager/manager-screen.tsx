@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase, supabaseConfigured } from "@/lib/supabase";
+import { friendlyError, NOT_CONNECTED, supabase, supabaseConfigured } from "@/lib/supabase";
 import { LABELS, type FanPage, type FanPageStatus } from "@/lib/types";
 import { useArtistInfo } from "../fan/use-artist-info";
 import { AddFanPage } from "./add-fan-page";
@@ -68,7 +68,7 @@ export function ManagerScreen() {
     const { error: updateError } = await supabase.from("fan_pages").update({ status }).eq("id", page.id);
     setBusy(null);
     if (updateError) {
-      toast.error(`Nu s-a putut actualiza: ${updateError.message}`);
+      toast.error(`Nu s-a putut actualiza: ${friendlyError(updateError.message)}`);
       return;
     }
     toast.success(status === "approved" ? `@${page.handle} a fost aprobată` : `@${page.handle} a fost respinsă`);
@@ -95,7 +95,7 @@ export function ManagerScreen() {
       .select("id");
     setBusy(null);
     if (updateError) {
-      toast.error(`Nu s-a putut aproba: ${updateError.message}`);
+      toast.error(`Nu s-a putut aproba: ${friendlyError(updateError.message)}`);
       return;
     }
     const approved = data?.length ?? 0;
@@ -117,7 +117,7 @@ export function ManagerScreen() {
   if (!supabaseConfigured) {
     return (
       <p className="rounded-2xl border border-line bg-card p-4 text-sm text-muted-foreground">
-        Lipsesc cheile Supabase din <code>web/.env.local</code>.
+        {NOT_CONNECTED}
       </p>
     );
   }

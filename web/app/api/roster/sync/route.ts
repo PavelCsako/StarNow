@@ -8,7 +8,7 @@ import { parseRoster, ROSTER_LABEL, ROSTER_SOURCE } from "@/lib/roster";
 
 async function sync(): Promise<Response> {
   const db = serverClient();
-  if (!db) return jsonError(500, "Lipsesc cheile Supabase pe server");
+  if (!db) return jsonError(500, "Aplicația nu e conectată acum. Încearcă din nou în câteva momente.");
 
   let html: string;
   try {
@@ -16,14 +16,14 @@ async function sync(): Promise<Response> {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; StarNow roster sync; hackathon demo)" },
       cache: "no-store",
     });
-    if (!res.ok) return jsonError(502, `globalrecords.com a răspuns ${res.status}`);
+    if (!res.ok) return jsonError(502, "globalrecords.com nu răspunde acum. Încearcă din nou mai târziu.");
     html = await res.text();
   } catch {
     return jsonError(502, "Nu am putut citi globalrecords.com");
   }
 
   const roster = parseRoster(html);
-  if (roster.length === 0) return jsonError(502, "Nu am găsit artiști pe pagină (s-a schimbat structura site-ului?)");
+  if (roster.length === 0) return jsonError(502, "Nu am găsit artiști pe globalrecords.com. Încearcă din nou mai târziu.");
 
   const existing = await db.from("artists").select("slug").not("slug", "is", null);
   const known = new Set((existing.data ?? []).map((a: { slug: string }) => a.slug));

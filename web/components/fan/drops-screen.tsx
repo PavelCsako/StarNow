@@ -6,7 +6,7 @@ import { bucharestIso } from "@/app/artist/calendar/_components/schedule";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { supabase } from "@/lib/supabase";
+import { friendlyError, supabase } from "@/lib/supabase";
 import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import { listFiles } from "@/lib/storage";
 import type { Drop } from "@/lib/types";
@@ -22,7 +22,8 @@ const ALLOWED_LABELS: Record<string, string> = { kit: "Kit", snippet: "Snippet" 
 // Pe scurt, ghidul din plan/algoritmi.md → „Ce înseamnă pentru fan page-uri”. Eticheta vine din baza de date.
 function buildGuide(info: ArtistInfo) {
   return [
-    "Adaugă text propriu și montează în stilul paginii tale. Nu repostezi clipul gata făcut.",
+    "Reel-urile marcate „Reel gata de postat” sunt editate deja: le poți posta așa cum sunt, cu descrierea ta.",
+    "Scenele din kit le montezi în stilul paginii tale, cu text propriu.",
     "Paginile primesc combinații diferite de scene, deci nu posta scena identică cu alte pagini.",
     "Pe TikTok și Instagram folosește sunetul oficial din bibliotecă, nu piesa urcată ca audio propriu.",
     "Maximum 3–5 hashtag-uri specifice: artistul, piesa, campania.",
@@ -109,7 +110,7 @@ export function DropsScreen({
       files,
     });
     setSending(false);
-    if (deliveryError) toast.error(`Livrarea de test a eșuat: ${deliveryError.message}`);
+    if (deliveryError) toast.error(`Livrarea de test a eșuat: ${friendlyError(deliveryError.message)}`);
   }
 
   return (

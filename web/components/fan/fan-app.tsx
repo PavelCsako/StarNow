@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { supabase, supabaseConfigured } from "@/lib/supabase";
+import { friendlyError, supabase, supabaseConfigured } from "@/lib/supabase";
 import type { FanPageStatus } from "@/lib/types";
 import { ApplyForm } from "./apply-form";
 import { FanTabs } from "./fan-tabs";
@@ -57,7 +57,7 @@ export function FanApp() {
       .eq("id", id)
       .maybeSingle();
     if (error) {
-      setErrorMessage(error.message);
+      setErrorMessage(friendlyError(error.message));
       setPhase("error");
       return;
     }
@@ -93,7 +93,7 @@ export function FanApp() {
   if (!supabaseConfigured) {
     return (
       <p className="rounded-2xl border border-line bg-card p-4 text-sm text-muted-foreground">
-        Lipsesc cheile Supabase din <code>web/.env.local</code>, deci nu pot salva aplicarea.
+        Aplicația nu e conectată acum, deci nu putem salva aplicarea. Încearcă din nou în câteva momente.
       </p>
     );
   }

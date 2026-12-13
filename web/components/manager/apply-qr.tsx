@@ -60,11 +60,9 @@ export function ApplyQr() {
           </DialogContent>
         </Dialog>
 
-        {isLocal && (
+        {isLocal && !siteUrl && (
           <p role="alert" className="max-w-sm rounded-lg border border-destructive/50 p-2 text-xs text-destructive">
-            {siteUrl
-              ? `Rulezi pe localhost, unde telefoanele nu pot intra. QR-ul folosește NEXT_PUBLIC_SITE_URL.`
-              : "Rulezi pe localhost: telefoanele nu pot deschide această adresă. Deschide pagina pe linkul Vercel sau pe IP-ul laptopului, sau setează NEXT_PUBLIC_SITE_URL în .env.local."}
+            Linkul ăsta nu se deschide de pe telefon. Deschide pagina de pe adresa publică a aplicației.
           </p>
         )}
       </div>

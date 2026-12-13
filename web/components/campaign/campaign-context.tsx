@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { supabase, supabaseConfigured } from "@/lib/supabase";
+import { friendlyError, NOT_CONNECTED, supabase, supabaseConfigured } from "@/lib/supabase";
 import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import type { Artist, Campaign } from "@/lib/types";
 import { useArtistScope } from "@/components/auth/use-artist-scope";
@@ -44,13 +44,13 @@ function writeStored(id: string) {
 type Loaded = { artist: Artist | null; campaigns: Campaign[] } | { error: string };
 
 async function fetchCampaigns(artistId: string): Promise<Loaded> {
-  if (!supabase) return { error: "Lipsesc cheile Supabase" };
+  if (!supabase) return { error: NOT_CONNECTED };
   const [artistRes, campaignsRes] = await Promise.all([
     supabase.from("artists").select("*").eq("id", artistId).maybeSingle(),
     supabase.from("campaigns").select("*").eq("artist_id", artistId).order("created_at", { ascending: false }),
   ]);
   const failed = artistRes.error ?? campaignsRes.error;
-  if (failed) return { error: failed.message };
+  if (failed) return { error: friendlyError(failed.message) };
   return { artist: (artistRes.data as Artist | null) ?? null, campaigns: (campaignsRes.data ?? []) as Campaign[] };
 }
 

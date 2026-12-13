@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/lib/supabase";
+import { friendlyError, NOT_CONNECTED, supabase } from "@/lib/supabase";
 import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import { useArtistInfo } from "./use-artist-info";
 import { useDevFlag } from "./use-dev-flag";
@@ -89,7 +89,7 @@ export function UploadForm({
     }
     setUrlError(null);
     if (!supabase) {
-      toast.error("Aplicația nu e conectată la Supabase (lipsesc cheile din .env.local).");
+      toast.error(NOT_CONNECTED);
       return;
     }
     setSaving(true);
@@ -104,7 +104,7 @@ export function UploadForm({
         .upload(inBucket, file, { contentType: file.type || "video/mp4" });
       if (uploadError) {
         setSaving(false);
-        toast.error(`Clipul nu s-a putut urca: ${uploadError.message}`);
+        toast.error(`Clipul nu s-a putut urca: ${friendlyError(uploadError.message)}`);
         return;
       }
       filePath = `clips/${inBucket}`; // convenția din contract: calea începe cu numele bucket-ului
@@ -121,7 +121,7 @@ export function UploadForm({
     });
     setSaving(false);
     if (error) {
-      toast.error(`Postarea nu s-a salvat: ${error.message}`);
+      toast.error(`Postarea nu s-a salvat: ${friendlyError(error.message)}`);
       return;
     }
     toast.success("Postarea a fost salvată");

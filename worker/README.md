@@ -38,6 +38,33 @@ Worker-ul ia numele artistului și al piesei din baza de date, deci merge la fel
 6. Pune `scenes.destination`: `artist` pentru scenele folosite în clipuri, `kit` pentru restul.
 7. Randează o singură dată fișierele kitului: fiecare scenă din kit devine un fișier 9:16 fără text și fără muzică (behind the scenes și bloopers își păstrează sunetul original), plus snippetul de 15–30 s din refren. Combinația pentru fiecare pagină o alege aplicația la „Trimite drop”.
 
+## Stilurile și cine primește reel-ul
+
+Jobul `render` face implicit 14 reel-uri. Prima variantă din fiecare tip e curată, iar variantele în plus sunt bucle scurte (7–11 s) pe alte bucăți din piesă, cu alt hook și alt stil (`pipeline/effects.py`). Totul e din FFmpeg și ASS, fără fișiere descărcate:
+
+| Stil | Ce face |
+|---|---|
+| curat | zoom discret pe măsură, flash la refren, versuri karaoke |
+| pop | zoom pe beat, versuri cuvânt cu cuvânt care „sar” |
+| beat | zoom puternic pe fiecare beat, flash la fiecare tăietură, versuri 3D |
+| glitch | RGB split și purici pe beat, tremur |
+| boom | explozii de lumină pe începutul măsurilor, flash, tremur, cuvântul cântat uriaș |
+| velocity | tremur, blur de viteză și zoom pe beat |
+| natural | behind the scenes și bloopers, fără efecte |
+
+Scorul de potențial (`checks.scor_viral`) ține cont de:
+- hook-ul din primele 2 s
+- fața artistului pe ecran și lip-sync-ul
+- energie și tăieturile pe beat
+- durata (7–15 s se reiau) și bucla
+- cât de curat e stilul
+
+Motivele scorului se scriu în `clips.checks.motive`.
+
+La final, cele mai bune 5 clipuri merg pe contul artistului (câte unul din fiecare tip, după scor), iar restul la fan page-uri: `clips.audience`, plus `clips.checks.audience`. Coloana o adaugă `supabase/reels.sql`.
+
+Clipurile apar în aplicație pe rând, pe măsură ce sunt gata.
+
 ## Pornire
 
 ```bash

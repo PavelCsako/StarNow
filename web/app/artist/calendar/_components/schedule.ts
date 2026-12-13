@@ -1,7 +1,7 @@
 import { addDays } from "@/lib/format";
 import { newId } from "@/lib/id";
-import { supabase } from "@/lib/supabase";
-import type { Campaign, Clip, Platform } from "@/lib/types";
+import { friendlyError, NOT_CONNECTED, supabase } from "@/lib/supabase";
+import { clipAudience, type Campaign, type Clip, type Platform } from "@/lib/types";
 
 // Programarea automată a clipurilor aprobate: 18:00 sau 20:00 ora României, un clip per slot.
 
@@ -64,7 +64,7 @@ export type ScheduleResult = { clips: number; posts: number; skipped: number };
 
 /** Programează clipurile aprobate fără dată. Aruncă Error cu mesaj în română dacă o scriere eșuează. */
 export async function scheduleApprovedClips(campaign: Campaign): Promise<ScheduleResult> {
-  if (!supabase) throw new Error("Lipsesc cheile Supabase");
+  if (!supabase) throw new Error(NOT_CONNECTED);
   const platforms = AUTO_PLATFORMS.filter((p) => campaign.platforms.includes(p));
   if (platforms.length === 0) throw new Error("Campania nu are TikTok sau Instagram printre platforme");
 
@@ -72,9 +72,10 @@ export async function scheduleApprovedClips(campaign: Campaign): Promise<Schedul
     supabase.from("clips").select("*").eq("campaign_id", campaign.id).eq("status", "approved").is("scheduled_at", null),
     supabase.from("scheduled_posts").select("scheduled_at").eq("campaign_id", campaign.id).eq("account_type", "official"),
   ]);
-  if (clipsRes.error) throw new Error(clipsRes.error.message);
-  if (postsRes.error) throw new Error(postsRes.error.message);
-  const clips = (clipsRes.data ?? []) as Clip[];
+  if (clipsRes.error) throw new Error(friendlyError(clipsRes.error.message));
+  if (postsRes.error) throw new Error(friendlyError(postsRes.error.message));
+  // Doar clipurile contului oficial: cele pentru fan page-uri pleacă prin drop, nu în calendar.
+  const clips = ((clipsRes.data ?? []) as Clip[]).filter((c) => clipAudience(c) !== "fan");
   if (clips.length === 0) return { clips: 0, posts: 0, skipped: 0 };
 
   const taken = new Set<string>((postsRes.data ?? []).map((p: { scheduled_at: string }) => bucharestSlotKey(p.scheduled_at)));
@@ -108,11 +109,11 @@ export async function scheduleApprovedClips(campaign: Campaign): Promise<Schedul
       scheduled_at: at,
     }));
     const inserted = await supabase.from("scheduled_posts").insert(rows);
-    if (inserted.error) throw new Error(inserted.error.message);
+    if (inserted.error) throw new Error(friendlyError(inserted.error.message));
     const updated = await supabase.from("clips").update({ status: "scheduled", scheduled_at: at }).eq("id", clip.id);
     if (updated.error) {
       await supabase.from("scheduled_posts").delete().in("id", rows.map((r) => r.id));
-      throw new Error(updated.error.message);
+      throw new Error(friendlyError(updated.error.message));
     }
     postCount += rows.length;
     scheduledClips += 1;

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Plus, Trash2 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { friendlyError, supabase } from "@/lib/supabase";
 import { newId } from "@/lib/id";
 import { formatDay, formatTime } from "@/lib/format";
 import type { PostingWindow } from "@/lib/types";
@@ -52,7 +52,7 @@ export function WindowsSection({
       note: note.trim() || null,
     });
     if (error) {
-      toast.error(`Nu am putut adăuga fereastra: ${error.message}`);
+      toast.error(`Nu am putut adăuga fereastra: ${friendlyError(error.message)}`);
     } else {
       toast.success("Fereastră adăugată");
       setStartsAt("");
@@ -66,7 +66,7 @@ export function WindowsSection({
   async function remove(id: string) {
     if (!supabase) return;
     const { error } = await supabase.from("posting_windows").delete().eq("id", id);
-    if (error) return toast.error(`Nu am putut șterge fereastra: ${error.message}`);
+    if (error) return toast.error(`Nu am putut șterge fereastra: ${friendlyError(error.message)}`);
     toast.success("Fereastră ștearsă");
     await onChanged();
   }

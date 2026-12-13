@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useArtistScope } from "@/components/auth/use-artist-scope";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { supabase } from "@/lib/supabase";
+import { friendlyError, supabase } from "@/lib/supabase";
 import { LABELS, PLATFORMS, type Platform } from "@/lib/types";
 
 // „Adaugă manual”: managerul (sau artistul) trece direct în listă o pagină pe care o știe deja, după contul ei,
@@ -32,7 +32,7 @@ export function AddFanPage({ onAdded }: { onAdded: () => void }) {
     });
     setBusy(false);
     if (error) {
-      toast.error("Nu am putut adăuga pagina", { description: error.message });
+      toast.error("Nu am putut adăuga pagina", { description: friendlyError(error.message) });
       return;
     }
     toast.success(`@${clean} e activată și primește kitul la următorul drop`);

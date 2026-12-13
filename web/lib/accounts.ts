@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { friendlyError, GENERIC_ERROR, supabase } from "@/lib/supabase";
 
 // Contractul dintre pagina de acces a label-ului și API-ul de conturi (web/app/api/admin/accounts/route.ts).
 
@@ -33,6 +33,6 @@ export async function adminFetch<T>(path: string, init: RequestInit = {}): Promi
     },
   });
   const body = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) throw new Error(body.error ?? `Eroare ${res.status}`);
+  if (!res.ok) throw new Error(body.error ? friendlyError(body.error) : GENERIC_ERROR);
   return body as T;
 }

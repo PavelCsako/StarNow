@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { CalendarCheck, Loader2 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { friendlyError, NOT_CONNECTED, supabase } from "@/lib/supabase";
 import { addDays, formatDate, formatDay } from "@/lib/format";
 import { LABELS, type Campaign, type PostingWindow } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -27,13 +27,13 @@ type Data = { posts: CalendarPost[]; windows: PostingWindow[] };
 type AccountFilter = "all" | "official" | "fan_page";
 
 async function fetchData(campaignId: string): Promise<Data | { error: string }> {
-  if (!supabase) return { error: "Lipsesc cheile Supabase" };
+  if (!supabase) return { error: NOT_CONNECTED };
   const [posts, windows] = await Promise.all([
     supabase.from("scheduled_posts").select(POST_SELECT).eq("campaign_id", campaignId).order("scheduled_at"),
     supabase.from("posting_windows").select("*").eq("campaign_id", campaignId).order("starts_at"),
   ]);
   const failed = posts.error ?? windows.error;
-  if (failed) return { error: failed.message };
+  if (failed) return { error: friendlyError(failed.message) };
   return { posts: (posts.data ?? []) as unknown as CalendarPost[], windows: (windows.data ?? []) as PostingWindow[] };
 }
 
@@ -158,12 +158,12 @@ export function CampaignCalendar() {
           .map((p) => p.id)
       : [id];
     const postRes = await supabase.from("scheduled_posts").update({ scheduled_at: iso }).in("id", ids);
-    if (postRes.error) return failMove(postRes.error.message);
+    if (postRes.error) return failMove(friendlyError(postRes.error.message));
     if (post.clip_id) {
       const clipRes = await supabase.from("clips").update({ scheduled_at: iso }).eq("id", post.clip_id);
       if (clipRes.error) {
         await supabase.from("scheduled_posts").update({ scheduled_at: post.scheduled_at }).in("id", ids);
-        return failMove(clipRes.error.message);
+        return failMove(friendlyError(clipRes.error.message));
       }
     }
     setData((current) => current && { ...current, posts: current.posts.map((p) => (ids.includes(p.id) ? { ...p, scheduled_at: iso } : p)) });
@@ -186,7 +186,7 @@ export function CampaignCalendar() {
         );
       }
     } catch (e) {
-      toast.error(`Programarea s-a oprit: ${e instanceof Error ? e.message : "eroare necunoscută"}`, {
+      toast.error(`Programarea s-a oprit: ${friendlyError(e instanceof Error ? e.message : null)}`, {
         description: "Clipurile programate până la eroare rămân în calendar.",
       });
     } finally {

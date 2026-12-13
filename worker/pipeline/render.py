@@ -10,13 +10,20 @@ Pașii (plan/tehnic.md → Pipeline-ul video):
 7. `scenes.destination` (folosite în clipuri → artist, restul → kit) și fișierele kitului (kits.py):
    kits/{campaign_id}/scenes/{scene_id}.mp4 și kits/{campaign_id}/snippet.mp3
 
-Payload (opțional): {"max_clips": 6, "kinds": ["teaser", "lipsync"], "kit": true}
+Stilurile (effects.py): prima variantă din fiecare tip e curată, variantele în plus au efecte (explozii,
+glitch, zoom pe beat, velocity). La final, cele mai bune `artist_clips` (după scor) merg pe contul artistului,
+restul la fan page-uri (`clips.audience`). Clipurile apar în aplicație pe rând, pe măsură ce sunt gata.
+
+Payload (opțional): {"max_clips": 14, "artist_clips": 5, "kinds": ["teaser", "lipsync"], "kit": true}
 """
 
 import json
 import uuid
 
-from . import analyze, beats, checks, config, editor, kits, llm, lyrics, media, planner, storage
+from . import analyze, beats, checks, config, editor, effects, kits, llm, lyrics, media, planner, storage
+
+# Câte clipuri merg pe contul artistului (cele cu scorul cel mai mare); restul merg la fan page-uri
+ARTIST_CLIPS = 5
 
 
 def _face_hints(campaign_id: str) -> dict:
@@ -41,10 +48,39 @@ def _energy(plan: dict) -> float:
     return sum(int(seg["scene"].get("energy") or 3) * seg["dur"] for seg in plan["segments"]) / total
 
 
+def _face_ratio(plan: dict, hints: dict) -> float | None:
+    """Cât din clip se vede fața artistului (din analiza scenelor)."""
+    if not hints:
+        return None
+    total = sum(seg["dur"] for seg in plan["segments"]) or 1.0
+    seen = sum(seg["dur"] for seg in plan["segments"]
+               if hints.get(f"{seg['scene']['source_file']}@{float(seg['scene']['start_s']):.2f}") is not None)
+    return seen / total
+
+
+def _insert_clip(db, row: dict) -> None:
+    """Scrie clipul. Dacă baza n-are încă coloana `audience`, îl scrie fără ea (publicul rămâne în `checks`)."""
+    try:
+        db.table("clips").insert(row).execute()
+    except Exception as e:
+        if "audience" not in str(e):
+            raise
+        db.table("clips").insert({k: v for k, v in row.items() if k != "audience"}).execute()
+
+
+def _update_audience(db, clip_id: str, audience: str, verificari: dict) -> None:
+    try:
+        db.table("clips").update({"audience": audience, "checks": verificari}).eq("id", clip_id).execute()
+    except Exception as e:
+        if "audience" not in str(e):
+            raise
+        db.table("clips").update({"checks": verificari}).eq("id", clip_id).execute()
+
+
 def run(db, job) -> None:
     campaign_id = job["campaign_id"]
     payload = job.get("payload") or {}
-    max_clips = int(payload.get("max_clips", 6))
+    max_clips = int(payload.get("max_clips", 14))
 
     campaign = db.table("campaigns").select("*").eq("id", campaign_id).single().execute().data
     artist = db.table("artists").select("name").eq("id", campaign["artist_id"]).single().execute().data["name"]
@@ -68,11 +104,15 @@ def run(db, job) -> None:
         raise ValueError("Nu pot face niciun clip din scenele analizate (verifică piesa și filmările).")
     planner.schedule(plans, campaign.get("release_date"), campaign.get("days_before") or 10, campaign.get("days_after") or 10)
 
+    effects.assign_styles(plans)
+    # Clipurile vechi ale campaniei (inclusiv cele fictive din seed) se șterg la final, după ce sunt gata cele noi
+    old = db.table("clips").select("id,file_song,file_nosong").eq("campaign_id", campaign_id).execute().data
+
     work = config.OUTPUT_DIR / campaign_id / "clips"
     hints = _face_hints(campaign_id)
-    rows, used = [], set()
+    rows = []
     for n, plan in enumerate(plans, start=1):
-        _progress(db, job, f"clip {n}/{len(plans)} · {plan['kind']}")
+        _progress(db, job, f"clip {n}/{len(plans)} · {plan['kind']} · {effects.LABEL[plan['style']]}")
         clip_id = str(uuid.uuid4())
         main_id = planner.main_scene_id(plan)
         main_scene = next((s for s in scene_rows if s["id"] == main_id), None)
@@ -81,18 +121,29 @@ def run(db, job) -> None:
         texts = llm.write_texts(main_scene, plan["snippet"], artist, title, kind=plan["kind"], phase=plan["phase"],
                                 release_date=campaign.get("release_date"),
                                 lyrics_line=" ".join(w["w"] for w in window[:12]) or None)
+        hooks = texts["hooks"] or []
+        hook = hooks[plan.get("variant", 0) % len(hooks)] if hooks else None  # variantele iau alt hook
         info = editor.render_clip(
-            plan, folder, song, work, clip_id, hook=texts["hooks"][0] if texts["hooks"] else None,
+            plan, folder, song, work, clip_id, hook=hook,
             title=f"{artist} — {title}", song_words=song_words,
             meta_comment=f"StarNow · {artist} — {title} · editat cu AI · clip {clip_id}", face_hints=hints,
+            style=plan["style"], beat_list=beat_list,
         )
+        if plan["audio"] == "song" and beat_list:
+            end_t = plan["song_start"] + plan["length"]
+            info["ends_on_beat"] = min(abs(b - end_t) for b in beat_list) <= 0.12
         verificari = checks.lista_reguli(info["song"], info["nosong"], plan["kind"], info, plan["audio"],
                                          plan["lipsync_ratio"], texts["caption"])
+        scor, motive = checks.scor_viral(plan, info, verificari["probleme"], _energy(plan), _face_ratio(plan, hints),
+                                         effects.POLISH.get(info["style"], 0))
+        verificari.update({"stil": info["style"], "efecte": info["effects"], "motive": motive})
         file_song = storage.upload(db, "clips", info["song"], f"{campaign_id}/{clip_id}_song.mp4")
         file_nosong = storage.upload(db, "clips", info["nosong"], f"{campaign_id}/{clip_id}_nosong.mp4")
-        used.update(seg["scene"]["id"] for seg in plan["segments"])
 
-        rows.append({
+        # până la final, artistul primește prima variantă din fiecare tip; la final decide scorul
+        audience = "fan" if info["style"] in effects.FAN_STYLES else "artist"
+        verificari["audience"] = audience
+        row = {
             "id": clip_id,
             "campaign_id": campaign_id,
             "scene_id": main_id,
@@ -106,20 +157,42 @@ def run(db, job) -> None:
             "hashtags": texts["hashtags"][:5],
             "hooks": texts["hooks"],
             "status": "draft",
-            "potential_score": checks.scor_potential(verificari["probleme"], _energy(plan)),
+            "potential_score": scor,
             "checks": verificari,
             "scheduled_at": plan.get("scheduled_at"),
-        })
+            "audience": audience,
+        }
+        _insert_clip(db, row)  # clipul apare în aplicație imediat, nu abia la final
+        row["_plan"] = plan
+        rows.append(row)
         lip = f", lip-sync {round(plan['lipsync_ratio'] * 100)}%" if plan["lipsync_ratio"] is not None else ""
-        print(f"   clip {plan['kind']:<9} {plan['phase']:<7} {plan['length']:5.1f} s · {len(plan['segments'])} cadre{lip} · "
-              f"{len(verificari['probleme'])} probleme · scor {rows[-1]['potential_score']}")
+        print(f"   clip {plan['kind']:<9} {info['style']:<8} {plan['length']:5.1f} s · {len(plan['segments'])} cadre{lip} · "
+              f"{len(verificari['probleme'])} probleme · scor {scor} · {', '.join(motive[:2])}")
 
-    # Clipurile noi le înlocuiesc pe cele vechi ale campaniei (inclusiv cele fictive din seed),
-    # iar fișierele vechi se șterg din Storage, ca cele 1 GB din Supabase Free să nu se umple la fiecare randare.
-    old = db.table("clips").select("id,file_song,file_nosong").eq("campaign_id", campaign_id).execute().data
-    db.table("clips").delete().eq("campaign_id", campaign_id).execute()
-    db.table("clips").insert(rows).execute()
+    # Cine primește clipul: cele mai bune (scor) merg pe contul artistului, restul la fan page-uri
+    artist_n = int(payload.get("artist_clips", ARTIST_CLIPS))
+    ranked = sorted(rows, key=lambda r: -r["potential_score"])
+    top: set = set()
+    kinds_taken: set = set()
+    for r in ranked:  # întâi cel mai bun clip din fiecare tip, ca pe contul artistului să fie varietate
+        if len(top) < artist_n and r["kind"] not in kinds_taken:
+            top.add(r["id"])
+            kinds_taken.add(r["kind"])
+    for r in ranked:  # dacă au rămas locuri, următoarele după scor
+        if len(top) < artist_n:
+            top.add(r["id"])
+    used = set()
+    for r in rows:
+        audience = "artist" if r["id"] in top else "fan"
+        r["checks"]["audience"] = audience
+        _update_audience(db, r["id"], audience, r["checks"])
+        if audience == "artist":
+            used.update(seg["scene"]["id"] for seg in r["_plan"]["segments"])
+    print(f"   {len(top)} clipuri pentru artist, {len(rows) - len(top)} pentru fan page-uri")
+
     storage.remove(db, [f for c in old for f in (c.get("file_song"), c.get("file_nosong")) if f and f.startswith("clips/")])
+    if old:
+        db.table("clips").delete().in_("id", [c["id"] for c in old]).execute()
 
     kits.set_destinations(db, campaign_id, used)
     if payload.get("kit", True):

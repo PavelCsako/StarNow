@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { adminFetch, type Account, type CodeResult } from "@/lib/accounts";
 import { isCodeAccount } from "@/lib/access-code";
-import { supabase } from "@/lib/supabase";
+import { MANAGERS_SQL_MISSING } from "@/lib/managers";
+import { friendlyError, NOT_CONNECTED, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { CodeReveal, codeLink, copyText, formatLogin } from "./code-reveal";
 import { ManagersBoard, useManagers, type ManagersState } from "./managers-board";
@@ -30,11 +31,11 @@ const NO_MANAGER = "none";
 
 async function fetchAll(withAccounts: boolean): Promise<Loaded> {
   const out: Loaded = { artists: [], sqlMissing: false, error: null, accounts: [], accountsError: null };
-  if (!supabase) return { ...out, error: "Supabase nu e configurat." };
+  if (!supabase) return { ...out, error: NOT_CONNECTED };
   const res = await supabase.from("artists").select("id, name, slug, image_url, profile_url, label").order("name");
   if (res.error) {
     if (/column|schema cache/i.test(res.error.message)) out.sqlMissing = true;
-    else out.error = res.error.message;
+    else out.error = friendlyError(res.error.message);
   } else {
     out.artists = (res.data ?? []) as RosterArtist[];
   }
@@ -144,7 +145,7 @@ export function AccessManager() {
 
   return (
     <>
-      {data.sqlMissing && <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">Rulează supabase/auth.sql în Supabase.</p>}
+      {data.sqlMissing && <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">Lista artiștilor nu e pregătită încă. Încearcă din nou în câteva momente.</p>}
       {data.error && <p className="rounded-xl border border-destructive/50 bg-card p-4 text-sm text-destructive">{data.error}</p>}
       {!token && (
         <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">
@@ -377,7 +378,7 @@ function ArtistDialog({
     } catch (err) {
       const message = err instanceof Error ? err.message : "Nu am putut genera codul";
       setError(message);
-      toast.error(message, { duration: /auth\.sql/.test(message) ? 15000 : 5000 });
+      toast.error(message, { duration: message === MANAGERS_SQL_MISSING ? 15000 : 5000 });
     } finally {
       setBusy(false);
     }
@@ -435,7 +436,7 @@ function ArtistDialog({
               <Users className="size-4" /> Managerul lui
             </p>
             {managers.sqlMissing ? (
-              <p className="text-sm text-muted-foreground">Rulează din nou supabase/auth.sql în Supabase → SQL Editor ca să apară managerii.</p>
+              <p className="text-sm text-muted-foreground">{MANAGERS_SQL_MISSING}</p>
             ) : managers.error ? (
               <p className="text-sm text-destructive">{managers.error}</p>
             ) : (
@@ -468,7 +469,6 @@ function ArtistDialog({
         {error && (
           <p className="rounded-lg border border-destructive/50 p-3 text-sm text-destructive">
             {error}
-            {/auth\.sql/.test(error) && <span className="mt-1 block text-muted-foreground">Rulează supabase/auth.sql în Supabase → SQL Editor, apoi încearcă din nou.</span>}
           </p>
         )}
 

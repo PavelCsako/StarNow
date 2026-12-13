@@ -155,7 +155,7 @@ export function ManagersBoard({
         <p className="text-sm text-muted-foreground">Se încarcă managerii…</p>
       ) : state.sqlMissing ? (
         <p className="rounded-xl border border-role-manager/40 bg-role-manager/10 p-4 text-sm">
-          Rulează din nou supabase/auth.sql în Supabase → SQL Editor ca să apară managerii.
+          {MANAGERS_SQL_MISSING}
         </p>
       ) : state.error ? (
         <p className="rounded-xl border border-destructive/50 p-4 text-sm text-destructive">{state.error}</p>
@@ -323,7 +323,7 @@ function ManagerCodeDialog({ manager, onClose, onGenerated }: { manager: Manager
     } catch (err) {
       const message = err instanceof Error ? err.message : "Nu am putut genera codul";
       setError(message);
-      toast.error(message, { duration: /auth\.sql/.test(message) ? 15000 : 5000 });
+      toast.error(message, { duration: message === MANAGERS_SQL_MISSING ? 15000 : 5000 });
     } finally {
       setBusy(false);
     }

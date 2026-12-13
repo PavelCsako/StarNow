@@ -6,6 +6,7 @@ export const SCENE_TYPES = ["closeup", "dance", "bts", "blooper", "other"] as co
 export const DESTINATIONS = ["artist", "kit"] as const;
 export const CLIP_STATUSES = ["draft", "approved", "scheduled", "published"] as const;
 export const CLIP_PHASES = ["before", "release", "after"] as const;
+export const CLIP_AUDIENCES = ["artist", "fan"] as const;
 export const FAN_PAGE_STATUSES = ["discovered", "pending", "approved", "rejected"] as const;
 export const FAN_PAGE_SOURCES = ["application", "invitation", "discovery"] as const;
 export const PLATFORMS = ["tiktok", "instagram", "facebook", "youtube"] as const;
@@ -19,6 +20,7 @@ export type SceneType = (typeof SCENE_TYPES)[number];
 export type Destination = (typeof DESTINATIONS)[number];
 export type ClipStatus = (typeof CLIP_STATUSES)[number];
 export type ClipPhase = (typeof CLIP_PHASES)[number];
+export type ClipAudience = (typeof CLIP_AUDIENCES)[number];
 export type FanPageStatus = (typeof FAN_PAGE_STATUSES)[number];
 export type FanPageSource = (typeof FAN_PAGE_SOURCES)[number];
 export type Platform = (typeof PLATFORMS)[number];
@@ -103,7 +105,16 @@ export type Clip = {
   checks: Record<string, unknown>;
   scheduled_at: string | null;
   created_at: string;
+  // Cui îi e dat clipul: contul artistului sau fan page-urile. Coloana poate lipsi din baze mai vechi;
+  // aceeași valoare e mereu și în checks.audience.
+  audience?: ClipAudience | null;
 };
+
+/** Cui îi e dat clipul: coloana `audience`, altfel `checks.audience`, altfel contul artistului. */
+export function clipAudience(clip: Pick<Clip, "checks"> & { audience?: ClipAudience | null }): ClipAudience {
+  const value = clip.audience ?? (clip.checks as { audience?: unknown } | null)?.audience;
+  return value === "fan" ? "fan" : "artist";
+}
 
 export type Job = {
   id: string;

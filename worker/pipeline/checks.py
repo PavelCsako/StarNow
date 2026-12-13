@@ -128,6 +128,65 @@ def lista_reguli(song_file: Path, nosong_file: Path, kind: str, info: dict, audi
     }
 
 
+def scor_viral(plan: dict, info: dict, probleme: list[str], energie: float | None, fata: float | None,
+               polish: int) -> tuple[int, list[str]]:
+    """Scorul de potențial (0–100) din semnalele care contează pe TikTok, Reels și Shorts, plus motivele lui.
+
+    - hook-ul în primele 2 secunde (TikTok: mesajul principal în primele 3 s)
+    - fața artistului pe ecran și lip-sync-ul
+    - energia scenelor și tăieturile pe beat
+    - durata: 7–15 s se văd până la capăt și se reiau (fiecare reluare e o vizualizare)
+    - bucla: clipul se termină pe măsură, deci reluarea nu se simte
+    - cât de curat e stilul (contul artistului vrea clipuri lustruite)
+    - problemele găsite la verificări scad scorul
+    """
+    motive: list[tuple[float, str]] = []
+    scor = 30.0
+    e = energie or 3
+    scor += 5 * (e - 3)
+    if e >= 4:
+        motive.append((5 * (e - 3), "energie mare"))
+    if info.get("hook"):
+        scor += 8
+        motive.append((8, "hook în primele 2 secunde"))
+    if info.get("lyrics"):
+        scor += 6
+        motive.append((6, "versuri pe ecran"))
+    elif info.get("speech"):
+        scor += 4
+        motive.append((4, "subtitrări"))
+    if fata is not None:
+        scor += 12 * fata
+        if fata >= 0.6:
+            motive.append((12 * fata, f"fața artistului {round(fata * 100)}% din timp"))
+    lip = plan.get("lipsync_ratio")
+    if lip:
+        scor += 10 * lip
+        if lip >= 0.7:
+            motive.append((10 * lip, f"lip-sync {round(lip * 100)}%"))
+    durata = float(plan["length"])
+    if 7 <= durata <= 15:
+        scor += 10
+        motive.append((10, f"{durata:.0f} s, bun de reluat"))
+    elif durata <= 22:
+        scor += 5
+    elif durata > 30:
+        scor -= 5
+    taieturi = info.get("cuts") or 0
+    if durata and 0.25 <= (taieturi + 1) / durata <= 0.9:
+        scor += 5
+        motive.append((5, "tăieturi pe beat"))
+    if plan["audio"] == "song" and info.get("ends_on_beat"):
+        scor += 3
+        motive.append((3, "se termină pe beat, buclă curată"))
+    scor += polish
+    if info.get("bursts"):
+        motive.append((polish + 4, "explozii pe drop"))
+    scor -= 12 * len(probleme)
+    motive.sort(key=lambda m: -m[0])
+    return int(max(0, min(100, round(scor)))), [m[1] for m in motive[:4]]
+
+
 def scor_potential(probleme: list[str], energie: float | None) -> int:
     """Scorul de potențial (0–100) din plan/algoritmi.md: energia scenei minus problemele găsite."""
     scor = 60 + 8 * (energie or 3) - 15 * len(probleme)

@@ -8,7 +8,7 @@ import { setLabelArtist } from "@/components/auth/use-artist-scope";
 import { Button } from "@/components/ui/button";
 import { formatCompact, formatDate, formatDay } from "@/lib/format";
 import { FICTIONAL_PLATFORMS, MINUTES_SAVED_PER_VIDEO, VIDEO_KIND_LABEL, type FictionalArtistStats } from "@/lib/fictional";
-import { supabase } from "@/lib/supabase";
+import { friendlyError, NOT_CONNECTED, supabase } from "@/lib/supabase";
 import { LABELS } from "@/lib/types";
 import { AgesChart, FollowersChart, HoursChart, MonthlyViewsChart } from "./charts";
 import { AccessPills, ArtistAvatar, ManagerAvatar, type AccessFlags, type RosterArtist } from "./roster";
@@ -21,13 +21,13 @@ import { SERIES, VIZ, fmtInt, fmtPct, hourLabel, plural } from "./viz-theme";
 type RealCampaigns = { count: number; latest: { song_title: string; release_date: string } | null; error: string | null };
 
 async function fetchRealCampaigns(artistId: string): Promise<RealCampaigns> {
-  if (!supabase) return { count: 0, latest: null, error: "Supabase nu e configurat." };
+  if (!supabase) return { count: 0, latest: null, error: NOT_CONNECTED };
   const { data, error } = await supabase
     .from("campaigns")
     .select("song_title, release_date, created_at")
     .eq("artist_id", artistId)
     .order("created_at", { ascending: false });
-  if (error) return { count: 0, latest: null, error: error.message };
+  if (error) return { count: 0, latest: null, error: friendlyError(error.message) };
   return { count: data.length, latest: data[0] ?? null, error: null };
 }
 

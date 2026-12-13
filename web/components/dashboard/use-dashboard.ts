@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { friendlyError, supabase } from "@/lib/supabase";
 import { DEMO_ARTIST_ID, DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import { useArtistScope } from "@/components/auth/use-artist-scope";
 import { useOptionalCampaign } from "@/components/campaign/campaign-context";
@@ -30,7 +30,7 @@ export function useDashboard() {
       .order("captured_at", { ascending: true })
       .range(0, STATS_LIMIT - 1);
     if (statsError) {
-      setError(statsError.message);
+      setError(friendlyError(statsError.message));
       return;
     }
     setError(null);
@@ -53,7 +53,7 @@ export function useDashboard() {
     ]);
     const failed = [stats, pages, deliveries, uploads, scheduled, clips, snippets, campaign].find((r) => r.error);
     if (failed?.error) {
-      setError(failed.error.message);
+      setError(friendlyError(failed.error.message));
       return;
     }
     setError(null);

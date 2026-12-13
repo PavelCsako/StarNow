@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { supabaseConfigured } from "@/lib/supabase";
+import { NOT_CONNECTED, supabaseConfigured } from "@/lib/supabase";
 import { AuthGate } from "@/components/auth/auth-gate";
 import type { Role } from "@/components/auth/auth-provider";
 import { useCampaign } from "./campaign-context";
@@ -42,13 +42,11 @@ function CampaignGateInner({
 
   if (!supabaseConfigured) {
     return (
-      <Notice>
-        Lipsesc cheile Supabase. Copiază <code>web/.env.example</code> în <code>web/.env.local</code> și completează-l.
-      </Notice>
+      <Notice>{NOT_CONNECTED}</Notice>
     );
   }
   if (error) {
-    return <Notice tone="error">Nu mă pot conecta la Supabase: {error}</Notice>;
+    return <Notice tone="error">{error}</Notice>;
   }
   if (loading) {
     return <p className="text-sm text-muted-foreground">Se încarcă campania…</p>;

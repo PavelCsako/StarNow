@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Download, Loader2, SlidersHorizontal, ThumbsUp } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { AlertTriangle, ArrowLeftRight, CheckCircle2, Download, Loader2, SlidersHorizontal, ThumbsUp } from "lucide-react";
+import { friendlyError, NOT_CONNECTED, supabase } from "@/lib/supabase";
 import { DEMO_CAMPAIGN_ID } from "@/lib/demo";
 import { formatSeconds } from "@/lib/format";
-import { CLIP_PHASES, LABELS, type ClipPhase, type ClipStatus } from "@/lib/types";
+import { CLIP_PHASES, clipAudience, LABELS, type ClipAudience, type ClipPhase, type ClipStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,9 @@ import {
   GOOD_SCORE,
   hasAiLabel,
   kindLabel,
+  saveClipAudience,
   ScoreBadge,
+  styleLabel,
   VariantToggle,
   type ClipRow,
 } from "./clip-shared";
@@ -40,14 +42,14 @@ const DEMO_REEL_FILES: Record<string, string> = {
 };
 
 async function fetchClips(campaignId: string): Promise<ClipRow[] | { error: string }> {
-  if (!supabase) return { error: "Lipsesc cheile Supabase" };
+  if (!supabase) return { error: NOT_CONNECTED };
   const { data, error } = await supabase
     .from("clips")
     .select(SELECT)
     .eq("campaign_id", campaignId)
     .order("potential_score", { ascending: false, nullsFirst: false })
     .order("created_at");
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyError(error.message) };
   const rows = (data ?? []) as ClipRow[];
   // The demo campaign keeps its old clip records for historical statistics,
   // while Clipuri shows only the current reels.
@@ -59,6 +61,20 @@ async function fetchClips(campaignId: string): Promise<ClipRow[] | { error: stri
     : rows;
 }
 
+/** Dacă AI-ul încă montează clipuri pentru campanie (clipurile apar pe rând). */
+async function fetchRendering(campaignId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { data, error } = await supabase
+    .from("jobs")
+    .select("id")
+    .eq("campaign_id", campaignId)
+    .in("status", ["queued", "running"])
+    .limit(1);
+  return !error && (data?.length ?? 0) > 0;
+}
+
+const POLL_MS = 4000;
+
 export function ClipBoard() {
   const { campaign } = useCampaign();
   const [clips, setClips] = useState<ClipRow[] | null>(null);
@@ -67,6 +83,8 @@ export function ClipBoard() {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [audience, setAudience] = useState<ClipAudience>("artist");
+  const [rendering, setRendering] = useState(false);
 
   useEffect(() => {
     if (!campaign) return;
@@ -79,10 +97,30 @@ export function ClipBoard() {
         setLoadError(null);
       }
     });
+    void fetchRendering(campaign.id).then((active) => {
+      if (!cancelled) setRendering(active);
+    });
     return () => {
       cancelled = true;
     };
   }, [campaign]);
+
+  // Cât timp se montează clipuri, le aducem la 4 secunde: apar pe rând, pe măsură ce sunt gata.
+  useEffect(() => {
+    if (!campaign || !rendering) return;
+    let cancelled = false;
+    const timer = window.setInterval(() => {
+      void Promise.all([fetchClips(campaign.id), fetchRendering(campaign.id)]).then(([result, active]) => {
+        if (cancelled) return;
+        if (!("error" in result)) setClips(result);
+        if (!active) setRendering(false);
+      });
+    }, POLL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [campaign, rendering]);
 
   const patchLocal = useCallback((id: string, patch: Partial<ClipRow>) => {
     setClips((list) => list?.map((c) => (c.id === id ? { ...c, ...patch } : c)) ?? null);
@@ -107,16 +145,30 @@ export function ClipBoard() {
       .select("id");
     if (error) {
       patchLocal(clip.id, { status: clip.status });
-      toast.error("Nu am putut schimba statusul", { description: error.message });
+      toast.error("Nu am putut schimba statusul", { description: friendlyError(error.message) });
     } else if (!data?.length) {
       toast.info("Clipul s-a schimbat între timp. Am reîncărcat lista.");
       await reload();
     }
   }
 
+  async function moveClip(clip: ClipRow, next: ClipAudience) {
+    const before = { audience: clip.audience, checks: clip.checks };
+    patchLocal(clip.id, { audience: next, checks: { ...(clip.checks ?? {}), audience: next } });
+    const error = await saveClipAudience(clip, next);
+    if (error) {
+      patchLocal(clip.id, before);
+      toast.error("Nu am putut muta clipul", { description: error });
+      return;
+    }
+    toast.success(next === "fan" ? "Clipul pleacă la fan page-uri" : "Clipul e acum pe contul tău");
+  }
+
   async function approveGood() {
     if (!supabase || !clips) return;
-    const targets = clips.filter((c) => c.status === "draft" && (c.potential_score ?? 0) >= GOOD_SCORE);
+    const targets = clips.filter(
+      (c) => clipAudience(c) === "artist" && c.status === "draft" && (c.potential_score ?? 0) >= GOOD_SCORE,
+    );
     if (targets.length === 0) {
       toast.info(`Niciun clip în ciornă cu scorul de cel puțin ${GOOD_SCORE}`);
       return;
@@ -130,7 +182,7 @@ export function ClipBoard() {
       .select("id");
     setBulkBusy(false);
     if (error) {
-      toast.error("Nu am putut aproba clipurile", { description: error.message });
+      toast.error("Nu am putut aproba clipurile", { description: friendlyError(error.message) });
       return;
     }
     const ids = (data ?? []).map((row: { id: string }) => row.id);
@@ -140,17 +192,24 @@ export function ClipBoard() {
   }
 
   const visible = useMemo(
-    () => (clips ?? []).filter((c) => (phase === "all" || c.phase === phase) && (status === "all" || c.status === status)),
-    [clips, phase, status],
+    () =>
+      (clips ?? []).filter(
+        (c) =>
+          clipAudience(c) === audience && (phase === "all" || c.phase === phase) && (status === "all" || c.status === status),
+      ),
+    [clips, audience, phase, status],
   );
   const openClip = clips?.find((c) => c.id === openId) ?? null;
 
   if (!campaign) return null;
 
   const total = clips?.length ?? 0;
-  const approved = clips?.filter((c) => c.status === "approved").length ?? 0;
-  const scheduled = clips?.filter((c) => c.status === "scheduled" || c.status === "published").length ?? 0;
-  const goodDrafts = clips?.filter((c) => c.status === "draft" && (c.potential_score ?? 0) >= GOOD_SCORE).length ?? 0;
+  const artistClips = clips?.filter((c) => clipAudience(c) === "artist") ?? [];
+  const fanCount = total - artistClips.length;
+  const approved = artistClips.filter((c) => c.status === "approved").length;
+  const scheduled = artistClips.filter((c) => c.status === "scheduled" || c.status === "published").length;
+  const goodDrafts = artistClips.filter((c) => c.status === "draft" && (c.potential_score ?? 0) >= GOOD_SCORE).length;
+  const tabTotal = audience === "artist" ? artistClips.length : fanCount;
 
   return (
     <div className="flex flex-col gap-6">
@@ -160,15 +219,27 @@ export function ClipBoard() {
           <p className="text-sm text-muted-foreground">
             {clips === null
               ? "Se încarcă…"
-              : `${total} clipuri 9:16 · ${approved} aprobate · ${scheduled} programate sau publicate.${campaign.id === DEMO_CAMPAIGN_ID ? "" : " Varianta fără piesă e pentru sunetul oficial din aplicație."}`}
+              : audience === "artist"
+                ? `${artistClips.length} clipuri 9:16 pentru contul tău · ${approved} aprobate · ${scheduled} programate sau publicate.${campaign.id === DEMO_CAMPAIGN_ID ? "" : " Varianta fără piesă e pentru sunetul oficial din aplicație."}`
+                : `${fanCount} clipuri gata editate, trimise fan page-urilor odată cu drop-ul. Nu apar în calendarul tău.`}
           </p>
+          {rendering && (
+            <p className="flex items-center gap-1.5 text-xs text-brand">
+              <Loader2 className="size-3.5 animate-spin" aria-hidden />
+              AI-ul încă montează clipuri. Apar aici pe rând, pe măsură ce sunt gata.
+            </p>
+          )}
         </div>
-        <Button onClick={() => void approveGood()} disabled={bulkBusy || goodDrafts === 0}>
-          {bulkBusy ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <ThumbsUp data-icon="inline-start" />}
-          Aprobă clipurile cu scor ≥ {GOOD_SCORE}
-          {goodDrafts > 0 && ` (${goodDrafts})`}
-        </Button>
+        {audience === "artist" && (
+          <Button onClick={() => void approveGood()} disabled={bulkBusy || goodDrafts === 0}>
+            {bulkBusy ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <ThumbsUp data-icon="inline-start" />}
+            Aprobă clipurile cu scor ≥ {GOOD_SCORE}
+            {goodDrafts > 0 && ` (${goodDrafts})`}
+          </Button>
+        )}
       </header>
+
+      <AudienceTabs value={audience} onChange={setAudience} artistCount={artistClips.length} fanCount={fanCount} />
 
       <div className="flex flex-wrap items-center gap-2">
         <SlidersHorizontal className="size-4 text-muted-foreground" aria-hidden />
@@ -203,7 +274,13 @@ export function ClipBoard() {
         </div>
       ) : total === 0 ? (
         <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">
-          Niciun clip încă. Din pagina campaniei pornești „Generează clipurile”, iar worker-ul le pune aici.
+          Niciun clip încă. Din pagina campaniei pornești „Generează clipurile”, iar clipurile apar aici pe măsură ce sunt gata.
+        </p>
+      ) : tabTotal === 0 ? (
+        <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">
+          {audience === "artist"
+            ? "Niciun clip pe contul tău încă. Poți lua unul din „Pentru fan page-uri”."
+            : "Niciun clip pentru fan page-uri. Din „Contul tău” poți da un clip mai departe."}
         </p>
       ) : visible.length === 0 ? (
         <p className="text-sm text-muted-foreground">Niciun clip pentru filtrele alese.</p>
@@ -215,6 +292,7 @@ export function ClipBoard() {
               clip={clip}
               onOpen={() => setOpenId(clip.id)}
               onStatus={(next) => void setClipStatus(clip, next)}
+              onMove={(next) => void moveClip(clip, next)}
             />
           ))}
         </ul>
@@ -227,16 +305,30 @@ export function ClipBoard() {
           onOpenChange={(open) => !open && setOpenId(null)}
           onSaved={(patch) => patchLocal(openClip.id, patch)}
           onStatus={(next) => void setClipStatus(openClip, next)}
+          onMove={(next) => void moveClip(openClip, next)}
         />
       )}
     </div>
   );
 }
 
-function ClipCard({ clip, onOpen, onStatus }: { clip: ClipRow; onOpen: () => void; onStatus: (next: ClipStatus) => void }) {
+function ClipCard({
+  clip,
+  onOpen,
+  onStatus,
+  onMove,
+}: {
+  clip: ClipRow;
+  onOpen: () => void;
+  onStatus: (next: ClipStatus) => void;
+  onMove: (next: ClipAudience) => void;
+}) {
   const [variant, setVariant] = useState<"song" | "nosong">("song");
   const songOnly = clip.checks?.demo_reel === true;
-  const problems = checksOf(clip).probleme ?? [];
+  const checks = checksOf(clip);
+  const problems = checks.probleme ?? [];
+  const style = styleLabel(checks.stil);
+  const forFans = clipAudience(clip) === "fan";
   const locked = clip.status === "scheduled" || clip.status === "published";
   const path = songOnly || variant === "song" ? clip.file_song : clip.file_nosong;
 
@@ -250,9 +342,16 @@ function ClipCard({ clip, onOpen, onStatus }: { clip: ClipRow; onOpen: () => voi
       <div className="relative aspect-[9/16] bg-black">
         <ClipVideo key={path ?? "none"} path={path} />
         <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2">
-          <Badge variant="secondary" className="bg-black/70 text-white">
-            {kindLabel(clip.kind)}
-          </Badge>
+          <div className="flex flex-wrap gap-1">
+            <Badge variant="secondary" className="bg-black/70 text-white">
+              {kindLabel(clip.kind)}
+            </Badge>
+            {style && (
+              <Badge variant="secondary" className="bg-black/70 text-white/80">
+                {style}
+              </Badge>
+            )}
+          </div>
           <ScoreBadge score={clip.potential_score} />
         </div>
       </div>
@@ -284,7 +383,12 @@ function ClipCard({ clip, onOpen, onStatus }: { clip: ClipRow; onOpen: () => voi
           </p>
         )}
         <div className="mt-auto flex flex-wrap gap-2 pt-1">
-          {locked ? (
+          {forFans ? (
+            <Button size="xs" variant="outline" onClick={() => onMove("artist")}>
+              <ArrowLeftRight data-icon="inline-start" />
+              Ia-l pe contul tău
+            </Button>
+          ) : locked ? (
             <Badge className="gap-1">
               <CheckCircle2 className="size-3" /> {LABELS.clipStatus[clip.status]}
             </Badge>
@@ -305,12 +409,62 @@ function ClipCard({ clip, onOpen, onStatus }: { clip: ClipRow; onOpen: () => voi
               </a>
             </Button>
           )}
+          {!forFans && !locked && (
+            <Button size="xs" variant="ghost" onClick={() => onMove("fan")}>
+              <ArrowLeftRight data-icon="inline-start" />
+              Dă-l la fan page-uri
+            </Button>
+          )}
           <Button size="xs" variant="ghost" onClick={onOpen}>
             Detalii
           </Button>
         </div>
       </div>
     </li>
+  );
+}
+
+function AudienceTabs({
+  value,
+  onChange,
+  artistCount,
+  fanCount,
+}: {
+  value: ClipAudience;
+  onChange: (value: ClipAudience) => void;
+  artistCount: number;
+  fanCount: number;
+}) {
+  const options: [ClipAudience, string, number][] = [
+    ["artist", "Contul tău", artistCount],
+    ["fan", "Pentru fan page-uri", fanCount],
+  ];
+  return (
+    <div className="inline-flex w-fit rounded-xl bg-muted p-1 text-sm" role="tablist" aria-label="Cui sunt clipurile">
+      {options.map(([key, label, count]) => (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={value === key}
+          onClick={() => onChange(key)}
+          className={cn(
+            "flex items-center gap-2 rounded-lg px-3 py-1.5 transition-colors",
+            value === key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {label}
+          <span
+            className={cn(
+              "rounded-full px-1.5 text-xs tabular-nums",
+              value === key ? (key === "fan" ? "bg-fan/15 text-fan" : "bg-brand/15 text-foreground") : "bg-background/60",
+            )}
+          >
+            {count}
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }
 

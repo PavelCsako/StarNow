@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/lib/supabase";
+import { NOT_CONNECTED, supabase } from "@/lib/supabase";
 import { DEMO_ARTIST_ID } from "@/lib/demo";
 import { LABELS, PLATFORMS, type Platform } from "@/lib/types";
 import { officialLabel, useArtistInfo, type ArtistInfo } from "./use-artist-info";
@@ -51,7 +51,7 @@ export function ApplyForm({ onSubmitted }: { onSubmitted: (id: string) => void }
     e.preventDefault();
     if (!canSubmit) return;
     if (!supabase) {
-      toast.error("Aplicația nu e conectată la Supabase (lipsesc cheile din .env.local).");
+      toast.error(NOT_CONNECTED);
       return;
     }
     setSaving(true);

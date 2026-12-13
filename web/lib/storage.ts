@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { NOT_CONNECTED, supabase } from "@/lib/supabase";
 
 // Fișierele din Supabase Storage. Căile sunt cele din plan/hackathon.md → „Contractele dintre părți”:
 // raw/{campaign_id}/… (privat) · clips/{campaign_id}/… (public) · kits/{campaign_id}/… (privat).
@@ -23,7 +23,7 @@ export function uploadWithProgress(
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     if (!url || !key) {
-      reject(new Error("Lipsesc cheile Supabase din web/.env.local"));
+      reject(new Error(NOT_CONNECTED));
       return;
     }
     const xhr = new XMLHttpRequest();
@@ -40,7 +40,7 @@ export function uploadWithProgress(
         onProgress?.(100);
         resolve();
       } else {
-        reject(new Error(readError(xhr.responseText) ?? `Upload-ul a eșuat (${xhr.status})`));
+        reject(new Error(xhr.status === 413 ? `Fișierul e prea mare (maximum ${MAX_UPLOAD_MB} MB)` : "Fișierul nu s-a încărcat. Încearcă din nou."));
       }
     };
     xhr.onerror = () => reject(new Error("Conexiunea s-a întrerupt în timpul upload-ului"));
@@ -93,13 +93,4 @@ export function fileExtension(name: string): string {
 
 function encodePath(path: string): string {
   return path.split("/").map(encodeURIComponent).join("/");
-}
-
-function readError(body: string): string | null {
-  try {
-    const parsed = JSON.parse(body) as { message?: string; error?: string };
-    return parsed.message ?? parsed.error ?? null;
-  } catch {
-    return null;
-  }
 }

@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, Download, Loader2, X } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { ArrowLeftRight, Check, Download, Loader2, Sparkles, X } from "lucide-react";
+import { friendlyError, supabase } from "@/lib/supabase";
 import { formatSeconds } from "@/lib/format";
-import { LABELS, type ClipStatus } from "@/lib/types";
+import { clipAudience, LABELS, type ClipAudience, type ClipStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import {
   hasAiLabel,
   kindLabel,
   ScoreBadge,
+  styleLabel,
   VariantToggle,
   type ClipRow,
 } from "./clip-shared";
@@ -41,12 +42,14 @@ export function ClipDetails({
   onOpenChange,
   onSaved,
   onStatus,
+  onMove,
 }: {
   clip: ClipRow;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: (patch: Partial<ClipRow>) => void;
   onStatus: (next: ClipStatus) => void;
+  onMove: (next: ClipAudience) => void;
 }) {
   const [variant, setVariant] = useState<"song" | "nosong">("song");
   const [caption, setCaption] = useState(clip.caption ?? "");
@@ -59,6 +62,10 @@ export function ClipDetails({
   const tags = parseHashtags(hashtagText);
   const path = songOnly || variant === "song" ? clip.file_song : clip.file_nosong;
   const locked = clip.status === "scheduled" || clip.status === "published";
+  const forFans = clipAudience(clip) === "fan";
+  const style = styleLabel(checks.stil);
+  const reasons = checks.motive ?? [];
+  const effects = checks.efecte ?? [];
 
   async function save() {
     if (!supabase) return;
@@ -67,7 +74,7 @@ export function ClipDetails({
     const { error } = await supabase.from("clips").update(patch).eq("id", clip.id);
     setSaving(false);
     if (error) {
-      toast.error("Nu am putut salva textele", { description: error.message });
+      toast.error("Nu am putut salva textele", { description: friendlyError(error.message) });
       return;
     }
     onSaved(patch);
@@ -82,7 +89,9 @@ export function ClipDetails({
             {kindLabel(clip.kind)} <ScoreBadge score={clip.potential_score} />
           </SheetTitle>
           <SheetDescription>
-            {clip.phase ? LABELS.phase[clip.phase] : "Fără fază"} · {LABELS.clipStatus[clip.status]}
+            {forFans ? "Pentru fan page-uri" : "Pentru contul tău"}
+            {style && ` · stil ${style}`} · {clip.phase ? LABELS.phase[clip.phase] : "Fără fază"} ·{" "}
+            {LABELS.clipStatus[clip.status]}
             {clip.duration_s !== null && ` · ${formatSeconds(Number(clip.duration_s), 1)}`}
           </SheetDescription>
         </SheetHeader>
@@ -100,6 +109,34 @@ export function ClipDetails({
             </div>
             {!songOnly && <VariantToggle value={variant} onChange={setVariant} />}
           </div>
+
+          {(reasons.length > 0 || effects.length > 0) && (
+            <section className="flex flex-col gap-2 rounded-xl border border-line p-3">
+              {reasons.length > 0 && (
+                <>
+                  <Label>De ce are scorul ăsta</Label>
+                  <ul className="flex flex-col gap-1 text-sm">
+                    {reasons.map((reason) => (
+                      <li key={reason} className="flex gap-2">
+                        <Check className="mt-0.5 size-4 shrink-0 text-brand" />
+                        <span>{reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {effects.length > 0 && (
+                <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  <Sparkles className="size-3.5" aria-hidden /> Efecte:
+                  {effects.map((effect) => (
+                    <Badge key={effect} variant="outline">
+                      {effect}
+                    </Badge>
+                  ))}
+                </p>
+              )}
+            </section>
+          )}
 
           <section className="flex flex-col gap-1 text-sm">
             {clip.scene && (
@@ -218,7 +255,12 @@ export function ClipDetails({
             {saving && <Loader2 data-icon="inline-start" className="animate-spin" />}
             Salvează textele
           </Button>
-          {locked ? (
+          {forFans ? (
+            <Button variant="outline" onClick={() => onMove("artist")}>
+              <ArrowLeftRight data-icon="inline-start" />
+              Ia-l pe contul tău
+            </Button>
+          ) : locked ? (
             <Badge className="self-center">{LABELS.clipStatus[clip.status]}</Badge>
           ) : clip.status === "approved" ? (
             <Button variant="outline" onClick={() => onStatus("draft")}>
@@ -227,6 +269,12 @@ export function ClipDetails({
           ) : (
             <Button variant="secondary" onClick={() => onStatus("approved")}>
               Aprobă
+            </Button>
+          )}
+          {!forFans && !locked && (
+            <Button variant="ghost" onClick={() => onMove("fan")}>
+              <ArrowLeftRight data-icon="inline-start" />
+              Dă-l la fan page-uri
             </Button>
           )}
         </SheetFooter>

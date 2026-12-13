@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DEMO_ARTIST_HANDLE } from "@/lib/demo";
+import { publicUrl } from "@/lib/storage";
 import { supabase } from "@/lib/supabase";
 import { CopyCaption } from "./copy-caption";
 import { useReached } from "./countdown";
@@ -25,8 +26,10 @@ export function formatDate(iso: string) {
   });
 }
 
-// Bucket-ul se numește „kits”, iar Storage vrea calea din interiorul lui.
-const inBucket = (path: string) => path.replace(/^kits\//, "");
+// Prima parte a căii e bucket-ul: „kits/…” (privat, link temporar) sau „clips/…” (reel-uri gata editate, publice).
+const isReel = (path: string) => path.startsWith("clips/");
+const bucketOf = (path: string) => (isReel(path) ? "clips" : "kits");
+const inBucket = (path: string) => path.replace(/^(kits|clips)\//, "");
 const isAudio = (path: string) => /\.(mp3|m4a|wav)$/i.test(path);
 
 // Un drop: briefingul, galeria de clipuri, snippetul și descrierea de copiat.
@@ -40,13 +43,17 @@ export function DropCard({ item, now, snippetOpensAt }: { item: MyDrop; now: num
   const expired = new Date(drop.expires_at).getTime() < now;
   const embargoed = drop.embargo_until ? new Date(drop.embargo_until).getTime() > now : false;
   const files = Array.isArray(delivery.files) ? delivery.files : [];
-  const videos = files.filter((f) => !isAudio(f));
+  // Întâi reel-urile gata de postat, apoi scenele din kit.
+  const reels = files.filter((f) => isReel(f) && !isAudio(f));
+  const scenes = files.filter((f) => !isReel(f) && !isAudio(f));
+  const videos = [...reels, ...scenes];
   const audios = files.filter(isAudio);
   // Ce se poate deschide acum. Snippetul blocat nu primește link deloc.
   const open = expired ? [] : [...videos, ...(unlocked ? audios : [])];
 
   // Lista se compară ca text: hook-ul recitește drop-urile la 5 secunde, iar linkuri noi ar reporni clipurile.
-  const openKey = open.join("|");
+  // Reel-urile au link public, deci cer link temporar doar fișierele din kit.
+  const openKey = open.filter((p) => !isReel(p)).join("|");
   useEffect(() => {
     if (!supabase || !openKey) return;
     const paths = openKey.split("|");
@@ -70,7 +77,7 @@ export function DropCard({ item, now, snippetOpensAt }: { item: MyDrop; now: num
     const db = supabase;
     let saved = 0;
     for (const path of paths) {
-      const { data } = await db.storage.from("kits").download(inBucket(path));
+      const { data } = await db.storage.from(bucketOf(path)).download(inBucket(path));
       if (!data) {
         toast.error("Un fișier e indisponibil");
         continue;
@@ -78,7 +85,11 @@ export function DropCard({ item, now, snippetOpensAt }: { item: MyDrop; now: num
       const link = document.createElement("a");
       link.href = URL.createObjectURL(data);
       // Nume ușor de găsit în galerie, în loc de ID-ul din Storage.
-      const name = isAudio(path) ? "snippet" : `clip-${videos.indexOf(path) + 1}`;
+      const name = isAudio(path)
+        ? "snippet"
+        : isReel(path)
+          ? `reel-${reels.indexOf(path) + 1}`
+          : `clip-${scenes.indexOf(path) + 1}`;
       link.download = `${DEMO_ARTIST_HANDLE}-${name}.${path.split(".").pop()}`;
       document.body.append(link);
       link.click();
@@ -94,7 +105,8 @@ export function DropCard({ item, now, snippetOpensAt }: { item: MyDrop; now: num
     }
   }
 
-  const available = open.filter((p) => urls[p]);
+  const urlOf = (path: string) => (isReel(path) ? publicUrl(path) : urls[path]);
+  const available = open.filter((p) => urlOf(p));
 
   return (
     <Card className={expired ? "opacity-50" : undefined}>
@@ -119,7 +131,9 @@ export function DropCard({ item, now, snippetOpensAt }: { item: MyDrop; now: num
         )}
         {videos.length > 0 && (
           <p className="text-sm font-semibold text-brand">
-            Exclusiv: nepostat nicăieri · {videos.length} {videos.length === 1 ? "scenă" : "scene"}
+            Exclusiv: nepostat nicăieri
+            {reels.length > 0 && ` · ${reels.length} ${reels.length === 1 ? "reel gata de postat" : "reel-uri gata de postat"}`}
+            {scenes.length > 0 && ` · ${scenes.length} ${scenes.length === 1 ? "scenă" : "scene"} din kit`}
           </p>
         )}
         {videos.length > 0 && (
@@ -128,7 +142,9 @@ export function DropCard({ item, now, snippetOpensAt }: { item: MyDrop; now: num
               <KitVideo
                 key={path}
                 number={i + 1}
-                url={expired ? undefined : urls[path]}
+                label={isReel(path) ? "Reel gata de postat" : "Scenă din kit"}
+                ready={isReel(path)}
+                url={expired ? undefined : urlOf(path)}
                 disabled={expired || busy}
                 onDownload={() => download([path])}
               />

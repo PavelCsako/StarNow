@@ -3,13 +3,22 @@
 import { useRef, useState } from "react";
 import { Download, Lock, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Countdown } from "./countdown";
 
 // url: undefined = linkul se creează; null = fișierul lipsește din Storage.
 type MediaProps = { url: string | null | undefined; disabled: boolean; onDownload: () => void };
 
 // Un clip din kit: previzualizare fără sunet, pornește și se oprește la atingere.
-export function KitVideo({ url, disabled, onDownload, number }: MediaProps & { number: number }) {
+// ready: reel gata editat, de postat așa cum e (altfel o scenă din kit, de montat).
+export function KitVideo({
+  url,
+  disabled,
+  onDownload,
+  number,
+  label,
+  ready = false,
+}: MediaProps & { number: number; label?: string; ready?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [broken, setBroken] = useState(false);
@@ -61,6 +70,16 @@ export function KitVideo({ url, disabled, onDownload, number }: MediaProps & { n
           >
             <Download />
           </Button>
+          {label && (
+            <span
+              className={cn(
+                "pointer-events-none absolute top-2 left-2 max-w-[60%] rounded-md px-1.5 py-0.5 text-[10px] leading-tight font-semibold",
+                ready ? "bg-brand text-black" : "bg-background/70 text-foreground",
+              )}
+            >
+              {label}
+            </span>
+          )}
         </>
       )}
       {(missing || url === undefined) && (

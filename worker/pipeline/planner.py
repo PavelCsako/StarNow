@@ -34,6 +34,9 @@ KINDS = {
 }
 # Ordinea în care alegem clipurile: primele 6 acoperă înainte, lansarea și după
 ORDER = ["teaser", "lipsync", "bts", "challenge", "pov", "blooper", "countdown"]
+# Variantele în plus, pentru fan page-uri: scurte, pe refren și hook, fiecare cu alt stil (effects.py)
+FAN_ORDER = ["teaser", "challenge", "lipsync", "teaser", "challenge", "countdown", "lipsync", "teaser",
+             "challenge", "pov", "teaser", "challenge"]
 
 
 def _f(x, default=0.0) -> float:
@@ -141,10 +144,31 @@ def _broll(scenes, length, used, avoid_types=("bts", "blooper")) -> dict | None:
     return options[0] if options else None
 
 
+def variant_rule(kind: str, variant: int) -> dict:
+    """Regula tipului pentru a `variant`-a variantă: repetările (pentru fan page-uri) iau alt snippet,
+    sunt mai scurte (7–11 s, bune de pus în buclă) și au tăieturi mai dese."""
+    rule = dict(KINDS[kind])
+    if variant and rule["audio"] == "song":
+        snips = list(rule["snippets"])
+        k = variant % len(snips)
+        rule["snippets"] = snips[k:] + snips[:k]
+        lo, hi = rule["len"]
+        # lip-sync și POV au nevoie de minimum 15 s; restul devin bucle scurte
+        rule["len"] = (lo, lo + 1) if kind in ("lipsync", "pov") else (7, max(9, min(hi, 11)))
+        rule["shot"] = round(rule["shot"] * 0.7, 2)
+    return rule
+
+
 def song_montage(kind: str, scenes: list[dict], snippets: list[dict], beat_list: list[float],
-                 song_len: float, used: dict) -> dict | None:
-    rule = KINDS[kind]
+                 song_len: float, used: dict, variant: int = 0) -> dict | None:
+    rule = variant_rule(kind, variant)
     snip, start, length = _window(rule, snippets, scenes, song_len)
+    # începutul și sfârșitul pe beat: clipul se reia fără să se simtă tăietura (bucla)
+    start = beats_mod.snap(start, beat_list, tolerance=0.3)
+    end = beats_mod.snap(start + length, beat_list, tolerance=0.4)
+    if song_len:
+        end = min(end, song_len)
+    length = round(end - start, 3)
     if length < 3:
         return None
     segments, prev = [], None
@@ -174,9 +198,10 @@ def song_montage(kind: str, scenes: list[dict], snippets: list[dict], beat_list:
             "lipsync_ratio": round(synced_time / length, 2)}
 
 
-def free_montage(kind: str, scenes: list[dict], snippets: list[dict], song_len: float, used: dict) -> dict | None:
+def free_montage(kind: str, scenes: list[dict], snippets: list[dict], song_len: float, used: dict,
+                 variant: int = 0) -> dict | None:
     """Rezervă când nicio dublă nu e sincronizată (sau lipsește piesa): cele mai bune scene, piesa peste."""
-    rule = KINDS[kind]
+    rule = variant_rule(kind, variant)
     snip, start, length = _window(rule, snippets, [], song_len)
     pool = [s for s in scenes if s.get("type") not in ("bts", "blooper")]
     def rank(s):
@@ -192,7 +217,7 @@ def free_montage(kind: str, scenes: list[dict], snippets: list[dict], song_len: 
             continue
         segments.append({"scene": s, "src_start": _f(s["start_s"]), "dur": round(dur, 3), "song_t": start + total, "synced": False})
         total += dur
-    if total < KINDS[kind]["len"][0] * 0.8:
+    if total < rule["len"][0] * 0.8:
         return None
     return {"kind": kind, "phase": rule["phase"], "audio": "song", "snippet": snip,
             "song_start": round(start, 3), "length": round(total, 3), "segments": segments, "lipsync_ratio": 0.0}
@@ -223,9 +248,10 @@ def original_audio(kind: str, scenes: list[dict], used: dict) -> dict | None:
 def plan_clips(scenes: list[dict], snippets: list[dict], beat_list: list[float], song_len: float,
                has_song: bool, max_clips: int = 6, kinds: list[str] | None = None) -> list[dict]:
     order = [k for k in (kinds or ORDER) if k in KINDS]
-    if not kinds:  # dacă mai e loc, mai facem câte o variantă din tipurile care merg
-        order += ["lipsync", "teaser", "challenge", "pov"]
+    if not kinds:  # dacă mai e loc, mai facem variante (pentru fan page-uri) din tipurile care merg
+        order += FAN_ORDER
     used: dict = {}
+    made: dict = {}  # câte variante am făcut din fiecare tip
     plans = []
     any_synced = any(s.get("song_offset_s") is not None for s in scenes)
     for kind in order:
@@ -238,14 +264,18 @@ def plan_clips(scenes: list[dict], snippets: list[dict], beat_list: list[float],
             plan = original_audio(kind, scenes, used)
         elif not has_song:
             continue
-        elif any_synced:
-            plan = song_montage(kind, scenes, snippets, beat_list, song_len, used)
-            if plan is None and kind != "lipsync":
-                plan = free_montage(kind, scenes, snippets, song_len, used)
         else:
-            plan = None if kind == "lipsync" else free_montage(kind, scenes, snippets, song_len, used)
+            variant = made.get(kind, 0)
+            if any_synced:
+                plan = song_montage(kind, scenes, snippets, beat_list, song_len, used, variant)
+                if plan is None and kind != "lipsync":
+                    plan = free_montage(kind, scenes, snippets, song_len, used, variant)
+            else:
+                plan = None if kind == "lipsync" else free_montage(kind, scenes, snippets, song_len, used, variant)
         if plan is None:
             continue
+        plan["variant"] = made.get(kind, 0)
+        made[kind] = made.get(kind, 0) + 1
         for seg in plan["segments"]:
             used[seg["scene"]["id"]] = used.get(seg["scene"]["id"], 0) + 1
         plans.append(plan)

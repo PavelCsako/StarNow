@@ -7,7 +7,7 @@ import { CheckCircle2, Circle, Loader2, Sparkles, Wand2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { listFiles } from "@/lib/storage";
 import { daysUntil, formatDate, formatSeconds, formatTime } from "@/lib/format";
-import { LABELS, type Campaign, type Clip, type Job, type Platform, type Scene, type Snippet } from "@/lib/types";
+import { clipAudience, LABELS, type Campaign, type Clip, type Job, type Platform, type Scene, type Snippet } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,7 +22,7 @@ type Overview = {
   footageInStorage: number;
   snippets: Snippet[];
   scenes: Pick<Scene, "id" | "destination">[];
-  clips: Pick<Clip, "id" | "status">[];
+  clips: Pick<Clip, "id" | "status" | "checks" | "audience">[];
   jobs: Job[];
   drops: number;
 };
@@ -43,7 +43,7 @@ async function fetchOverview(campaign: Campaign): Promise<Overview | null> {
     listFiles("raw", `${id}/filmari`),
     supabase.from("snippets").select("*").eq("campaign_id", id).order("start_s"),
     supabase.from("scenes").select("id, destination").eq("campaign_id", id),
-    supabase.from("clips").select("id, status").eq("campaign_id", id),
+    supabase.from("clips").select("*").eq("campaign_id", id),
     supabase.from("jobs").select("*").eq("campaign_id", id).order("created_at", { ascending: false }).limit(6),
     supabase.from("drops").select("id", { count: "exact", head: true }).eq("campaign_id", id),
   ]);
@@ -113,9 +113,9 @@ export function CampaignOverview() {
     for (const type of types) {
       const { error } = await supabase
         .from("jobs")
-        .insert({ campaign_id: campaign.id, type, payload: type === "render" ? { max_clips: 6 } : {} });
+        .insert({ campaign_id: campaign.id, type, payload: type === "render" ? { max_clips: 14, artist_clips: 5 } : {} });
       if (error) {
-        toast.error("Nu am putut porni jobul", { description: error.message });
+        toast.error("Nu am putut porni montajul", { description: "Încearcă din nou în câteva momente." });
         setBusy(false);
         return;
       }
@@ -131,7 +131,9 @@ export function CampaignOverview() {
   const until = data?.daysToRelease ?? null;
   const artistScenes = data?.scenes.filter((s) => s.destination === "artist").length ?? 0;
   const kitScenes = data?.scenes.filter((s) => s.destination === "kit").length ?? 0;
-  const approvedClips = data?.clips.filter((c) => c.status !== "draft").length ?? 0;
+  const artistClips = data?.clips.filter((c) => clipAudience(c) === "artist") ?? [];
+  const fanClips = (data?.clips.length ?? 0) - artistClips.length;
+  const approvedClips = artistClips.filter((c) => c.status !== "draft").length;
   const jobRunning = activeJobs || busy;
 
   return (
@@ -169,7 +171,7 @@ export function CampaignOverview() {
           <Line ok={data?.songInStorage}>{data?.songInStorage ? `Piesa e încărcată (${campaign.song_path})` : "Piesa nu e încărcată încă"}</Line>
           <Line ok={lyricsLines > 0}>{lyricsLines > 0 ? `Versuri: ${lyricsLines} rânduri` : "Lipsesc versurile"}</Line>
           <Line ok={(data?.footageInStorage ?? 0) > 0 || (data?.scenes.length ?? 0) > 0}>
-            {data?.footageInStorage ? `${data.footageInStorage} filmări în Storage` : "Filmările mari stau local, la worker"}
+            {data?.footageInStorage ? `${data.footageInStorage} filmări încărcate` : "Filmările sunt pregătite pentru montaj"}
           </Line>
         </StepCard>
 
@@ -211,7 +213,9 @@ export function CampaignOverview() {
 
         <StepCard title="Clipurile 9:16" done={(data?.clips.length ?? 0) > 0} href="/artist/clipuri" action="Vezi clipurile">
           <Line ok={(data?.clips.length ?? 0) > 0}>
-            {data?.clips.length ? `${data.clips.length} clipuri · ${approvedClips} aprobate` : "Niciun clip încă"}
+            {data?.clips.length
+              ? `${artistClips.length} pentru tine · ${fanClips} pentru fan page-uri · ${approvedClips} aprobate`
+              : "Niciun clip încă"}
           </Line>
           <p className="text-xs text-muted-foreground">Cu și fără piesă, subtitrări pe cuvânt, caption, hashtag-uri și hook-uri.</p>
           <div className="flex flex-wrap gap-2 pt-1">
@@ -231,10 +235,9 @@ export function CampaignOverview() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Joburile AI</CardTitle>
+          <CardTitle>Procesarea AI</CardTitle>
           <CardDescription>
-            Le ia worker-ul (<code>python main.py</code>) la fiecare 5 secunde. În demo, filmările se citesc de pe laptopul cu
-            worker-ul, din <code>worker/input/{campaign.id}/</code>.
+            Progresul analizei și al montajului apare aici, pe măsură ce lucrează AI-ul.
           </CardDescription>
           {activeJobs && (
             <CardAction>
@@ -251,7 +254,7 @@ export function CampaignOverview() {
                   <span>{JOB_LABEL[job.type]}</span>
                   <span className="text-muted-foreground">{formatTime(job.created_at)}</span>
                   {job.status === "queued" && (
-                    <span className="text-xs text-muted-foreground">așteaptă worker-ul</span>
+                    <span className="text-xs text-muted-foreground">în așteptare</span>
                   )}
                   {/* worker-ul scrie unde a ajuns în jobs.payload.progress, de exemplu „clip 3/6 · lipsync” */}
                   {job.status !== "queued" && typeof job.payload?.progress === "string" && (
@@ -262,7 +265,7 @@ export function CampaignOverview() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">Niciun job pornit pentru campania asta.</p>
+            <p className="text-sm text-muted-foreground">Nicio procesare pornită pentru campania asta.</p>
           )}
         </CardContent>
       </Card>

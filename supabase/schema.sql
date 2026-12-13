@@ -74,6 +74,7 @@ create table if not exists clips (
   potential_score int check (potential_score between 0 and 100),
   checks jsonb not null default '{}'::jsonb,
   scheduled_at timestamptz,
+  audience text not null default 'artist' check (audience in ('artist', 'fan')),  -- contul artistului sau fan page-uri
   created_at timestamptz not null default now()
 );
 

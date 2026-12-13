@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { supabaseConfigured } from "@/lib/supabase";
+import { NOT_CONNECTED, supabaseConfigured } from "@/lib/supabase";
 import { KpiTile } from "./kpi-tile";
 import { MINUTES_SAVED_PER_CLIP, VALUE_PER_FAN_POST_USD, computeMetrics } from "./metrics";
 import { FAN_COLOR, OFFICIAL_COLOR, ReachChart } from "./reach-chart";
@@ -23,7 +23,7 @@ export function DashboardScreen() {
   if (!supabaseConfigured) {
     return (
       <p className="rounded-2xl border border-line bg-card p-4 text-sm text-muted-foreground">
-        Lipsesc cheile Supabase din <code>web/.env.local</code>.
+        {NOT_CONNECTED}
       </p>
     );
   }

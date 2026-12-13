@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { NOT_CONNECTED, friendlyError, supabase } from "@/lib/supabase";
 
 // Managerii Global Records din StarNow (supabase/auth.sql → managers, manager_artists).
 // Un manager coordonează mai mulți artiști și se ocupă de fan page-urile lor; un artist are cel mult un manager.
@@ -27,7 +27,7 @@ export type ManagerEntry = ManagerWithArtists & {
 export type ManagerCodeResult = { code: string; manager: string; renewed: boolean };
 
 export const MANAGERS_SQL_MISSING =
-  "Managerii nu există încă în baza de date. Rulează din nou supabase/auth.sql în Supabase → SQL Editor.";
+  "Lista managerilor nu e pregătită încă. Încearcă din nou în câteva momente.";
 
 /** Eroarea Supabase vine din tabelele sau coloanele de manageri care lipsesc (auth.sql nerulat)? */
 export const isManagersSqlMissing = (message: string) => /does not exist|schema cache|relation|manager_id|profiles_role_check/i.test(message);
@@ -43,7 +43,7 @@ export function managerInitials(name: string): string {
 
 /** Managerii cu artiștii lor, citiți direct (sunt publici). sqlMissing = tabelele nu există încă (rulează auth.sql). */
 export async function fetchManagers(): Promise<{ managers: ManagerWithArtists[]; sqlMissing: boolean; error: string | null }> {
-  if (!supabase) return { managers: [], sqlMissing: false, error: "Supabase nu e configurat." };
+  if (!supabase) return { managers: [], sqlMissing: false, error: NOT_CONNECTED };
   const [managers, links] = await Promise.all([
     supabase.from("managers").select(MANAGER_FIELDS).order("created_at").order("name"),
     supabase.from("manager_artists").select("manager_id, artist_id"),
@@ -51,7 +51,7 @@ export async function fetchManagers(): Promise<{ managers: ManagerWithArtists[];
   const error = managers.error ?? links.error;
   if (error) {
     const sqlMissing = isManagersSqlMissing(error.message);
-    return { managers: [], sqlMissing, error: sqlMissing ? null : error.message };
+    return { managers: [], sqlMissing, error: sqlMissing ? null : friendlyError(error.message) };
   }
   const byManager = new Map<string, string[]>();
   for (const link of (links.data ?? []) as { manager_id: string; artist_id: string }[]) {

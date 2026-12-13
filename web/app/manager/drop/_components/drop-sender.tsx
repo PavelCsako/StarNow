@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Film, Loader2, Music, Plus, Send, X } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { AlertTriangle, CheckCircle2, Clapperboard, Film, Loader2, Music, Plus, Send, X } from "lucide-react";
+import { friendlyError, supabase } from "@/lib/supabase";
 import { listFiles } from "@/lib/storage";
 import { formatDate, formatTime } from "@/lib/format";
-import { LABELS, type Campaign, type Drop, type FanPage, type Scene } from "@/lib/types";
+import { clipAudience, LABELS, type Campaign, type Clip, type Drop, type FanPage, type Scene } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,15 +23,16 @@ type Data = {
   scenes: KitScene[]; // în kit (destination = 'kit')
   others: KitScene[]; // rămân la artist; artistul le poate adăuga în kit
   snippetRendered: boolean;
+  reels: string[]; // reel-urile gata editate pentru fan page-uri (căi din bucket-ul public clips)
   pages: FanPage[];
   drops: DropRow[];
 };
-type Result = { id: string; handle: string; platform: FanPage["platform"]; count: number }[];
+type Result = { id: string; handle: string; platform: FanPage["platform"]; count: number; reels: number }[];
 
 async function fetchData(campaign: Campaign): Promise<Data | null> {
   if (!supabase) return null;
   const id = campaign.id;
-  const [sceneRows, sceneFiles, kitFiles, pages, drops] = await Promise.all([
+  const [sceneRows, sceneFiles, kitFiles, pages, drops, clips] = await Promise.all([
     supabase
       .from("scenes")
       .select("id, type, energy, description, destination")
@@ -52,13 +53,23 @@ async function fetchData(campaign: Campaign): Promise<Data | null> {
       .select("*, drop_deliveries(downloaded_at)")
       .eq("campaign_id", id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("clips")
+      .select("*")
+      .eq("campaign_id", id)
+      .order("potential_score", { ascending: false, nullsFirst: false })
+      .order("id"),
   ]);
+  const reels = ((clips.data ?? []) as Clip[])
+    .filter((c) => clipAudience(c) === "fan" && c.file_song?.startsWith("clips/"))
+    .map((c) => c.file_song as string);
   const names = new Set(sceneFiles.map((f) => f.name));
   const all = ((sceneRows.data ?? []) as Omit<KitScene, "rendered">[]).map((s) => ({ ...s, rendered: names.has(`${s.id}.mp4`) }));
   return {
     scenes: all.filter((s) => s.destination === "kit"),
     others: all.filter((s) => s.destination !== "kit"),
     snippetRendered: kitFiles.some((f) => f.name === "snippet.mp3"),
+    reels,
     pages: (pages.data ?? []) as FanPage[],
     drops: (drops.data ?? []) as DropRow[],
   };
@@ -92,6 +103,17 @@ function combinations<T>(items: T[], k: number): T[][] {
 function pickScenes(paths: string[], i: number): string[] {
   const all = combinations(paths, Math.min(4, paths.length));
   return all[i % all.length];
+}
+
+/** Reel-urile gata editate ale paginii i: 2–3, luate pe rând, ca paginile vecine să primească reel-uri diferite. */
+function pickReels(paths: string[], i: number): string[] {
+  const n = paths.length;
+  const per = n <= 2 ? n : n < 6 ? 2 : 3;
+  return Array.from({ length: per }, (_, k) => paths[(i * per + k) % n]);
+}
+
+function reelsText(n: number): string {
+  return n === 1 ? "un reel gata editat" : `${n} reel-uri gata editate`;
 }
 
 type EmbargoMode = "now" | "release" | "custom";
@@ -133,20 +155,21 @@ export function DropSender() {
   const drops = data?.drops ?? [];
   const renderedCount = scenes.filter((s) => s.rendered).length + (data?.snippetRendered ? 1 : 0);
   const plannedCount = scenes.length + 1;
-  const nothingRendered = data !== null && renderedCount === 0;
+  const reelCount = data?.reels.length ?? 0;
+  const nothingRendered = data !== null && renderedCount === 0 && reelCount === 0;
   const titleValue = title ?? `Behind the scenes · partea ${drops.length + 1}`;
   const customInvalid = mode === "custom" && !custom;
   const canSend =
-    data !== null && pages.length > 0 && !busy && !customInvalid && titleValue.trim().length > 0 && (renderedCount > 0 || allowEmpty);
+    data !== null && pages.length > 0 && !busy && !customInvalid && titleValue.trim().length > 0 && (renderedCount > 0 || reelCount > 0 || allowEmpty);
 
   async function moveScene(sceneId: string, destination: "kit" | "artist") {
     if (!supabase) return;
     const { error } = await supabase.from("scenes").update({ destination }).eq("id", sceneId);
     if (error) {
-      toast.error("Nu am putut muta scena", { description: error.message });
+      toast.error("Nu am putut muta scena", { description: friendlyError(error.message) });
       return;
     }
-    toast.success(destination === "kit" ? "Scena intră în kit. Pleacă la fani după ce o randează worker-ul." : "Scena nu mai pleacă la fani.");
+    toast.success(destination === "kit" ? "Scena intră în kit. Pleacă la fani după ce e gata montajul." : "Scena nu mai pleacă la fani.");
     await load();
   }
 
@@ -156,7 +179,7 @@ export function DropSender() {
     try {
       await sendDrop(supabase, campaign, data);
     } catch (error) {
-      toast.error("Drop-ul nu a plecat", { description: error instanceof Error ? error.message : String(error) });
+      toast.error("Drop-ul nu a plecat", { description: friendlyError(error instanceof Error ? error.message : String(error)) });
     } finally {
       // butonul nu rămâne blocat, orice s-ar întâmpla
       setBusy(false);
@@ -165,7 +188,7 @@ export function DropSender() {
 
   async function sendDrop(db: NonNullable<typeof supabase>, campaign: Campaign, data: Data) {
     // Pleacă doar fișierele care există în Storage. Fără niciunul, doar căile planificate (testul bifat).
-    const onlyRendered = data.snippetRendered || data.scenes.some((s) => s.rendered);
+    const onlyRendered = data.snippetRendered || data.scenes.some((s) => s.rendered) || data.reels.length > 0;
     const kitScenes = onlyRendered ? data.scenes.filter((s) => s.rendered) : data.scenes;
     const kitPaths = kitScenes.map((s) => `kits/${campaign.id}/scenes/${s.id}.mp4`);
     const head = !onlyRendered || data.snippetRendered ? [`kits/${campaign.id}/snippet.mp3`] : [];
@@ -181,7 +204,7 @@ export function DropSender() {
         campaign_id: campaign.id,
         title: titleValue.trim(),
         description: description.trim() || null,
-        files: [...head, ...kitPaths],
+        files: [...head, ...kitPaths, ...data.reels],
         embargo_until: embargo,
         expires_at: expires,
       })
@@ -191,20 +214,30 @@ export function DropSender() {
       toast.error("Nu am putut crea drop-ul", { description: error?.message });
       return;
     }
+    // Fiecare pagină: reel-urile ei gata editate, combinația ei de scene și snippetul.
+    const pageReels = data.pages.map((_, i) => pickReels(data.reels, i));
     const rows = data.pages.map((page, i) => ({
       drop_id: drop.id as string,
       fan_page_id: page.id,
-      files: [...head, ...pickScenes(kitPaths, i)],
+      files: [...head, ...pageReels[i], ...pickScenes(kitPaths, i)],
     }));
     const { error: deliveryError } = await db.from("drop_deliveries").insert(rows);
     if (deliveryError) {
       // Fără livrări drop-ul n-are rost: îl scoatem, ca să nu rămână gol în istoric.
       await db.from("drops").delete().eq("id", drop.id);
-      toast.error("Nu am putut trimite livrările", { description: deliveryError.message });
+      toast.error("Nu am putut trimite livrările", { description: friendlyError(deliveryError.message) });
       return;
     }
     toast.success(`Drop trimis la ${rows.length} ${rows.length === 1 ? "pagină" : "pagini"}`);
-    setResult(data.pages.map((p, i) => ({ id: p.id, handle: p.handle, platform: p.platform, count: rows[i].files.length })));
+    setResult(
+      data.pages.map((p, i) => ({
+        id: p.id,
+        handle: p.handle,
+        platform: p.platform,
+        count: rows[i].files.length,
+        reels: pageReels[i].length,
+      })),
+    );
     setTitle(null);
     setDescription("");
     await load();
@@ -223,7 +256,9 @@ export function DropSender() {
         <Card>
           <CardHeader>
             <CardTitle>Kitul</CardTitle>
-            <CardDescription>Scenele din filmări marcate pentru fani, plus snippetul din refren.</CardDescription>
+            <CardDescription>
+              Reel-urile gata editate pentru fan page-uri, scenele din filmări marcate pentru fani și snippetul din refren.
+            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {data === null ? (
@@ -246,6 +281,22 @@ export function DropSender() {
                   )
                 )}
                 <ul className="flex flex-col gap-2 text-sm">
+                  <li className="flex items-center gap-2">
+                    <Clapperboard className="size-4 shrink-0 text-fan" />
+                    <span className="min-w-0 flex-1">
+                      {reelCount > 0 ? (
+                        <>
+                          <span className="font-medium">{reelsText(reelCount)} pentru fan page-uri</span>
+                          <span className="block text-muted-foreground">
+                            Fiecare pagină primește {pickReels(data.reels, 0).length}, altele decât paginile vecine.
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">Niciun reel gata editat pentru fan page-uri încă.</span>
+                      )}
+                    </span>
+                    {reelCount > 0 && <Badge>Gata</Badge>}
+                  </li>
                   <li className="flex items-center gap-2">
                     <Music className="size-4 shrink-0 text-brand" />
                     <span className="min-w-0 flex-1 truncate">snippet.mp3 · 15–30 s din refren</span>
@@ -323,7 +374,9 @@ export function DropSender() {
                 ))}
               </ul>
             )}
-            <p className="text-sm text-muted-foreground">Paginile primesc combinații diferite de scene, ca postările să fie originale.</p>
+            <p className="text-sm text-muted-foreground">
+              Paginile primesc reel-uri și combinații de scene diferite, ca postările să fie originale.
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -417,7 +470,10 @@ export function DropSender() {
                     <span className="truncate">
                       {r.handle} <span className="text-muted-foreground">· {LABELS.platform[r.platform]}</span>
                     </span>
-                    <span className="shrink-0 text-muted-foreground">{r.count} fișiere</span>
+                    <span className="shrink-0 text-muted-foreground">
+                      {r.count} {r.count === 1 ? "fișier" : "fișiere"}
+                      {r.reels > 0 && ` · ${r.reels} ${r.reels === 1 ? "reel" : "reel-uri"}`}
+                    </span>
                   </li>
                 ))}
               </ul>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Building2, Clapperboard, Loader2, Smartphone, Users } from "lucide-react";
-import { supabase, supabaseConfigured } from "@/lib/supabase";
+import { friendlyError, supabase, supabaseConfigured } from "@/lib/supabase";
 import { parseCode } from "@/lib/access-code";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -70,7 +70,7 @@ export function LoginForm() {
     setError(null);
     const { error: signInError } = await supabase.auth.signInWithPassword(credentials);
     setBusy(false);
-    if (signInError) setError(/invalid login credentials/i.test(signInError.message) ? wrong : signInError.message);
+    if (signInError) setError(/invalid login credentials/i.test(signInError.message) ? wrong : friendlyError(signInError.message));
   }
 
   function signInWithCode(value: string) {
@@ -156,7 +156,7 @@ export function LoginForm() {
 
       {!supabaseConfigured && choice && choice !== "fan" && (
         <p className="rounded-2xl border border-line bg-card p-4 text-sm text-muted-foreground">
-          Lipsesc cheile Supabase din web/.env.local, deci nu se poate intra în cont.
+          Aplicația nu e conectată acum, deci nu se poate intra în cont. Încearcă din nou în câteva momente.
         </p>
       )}
 
