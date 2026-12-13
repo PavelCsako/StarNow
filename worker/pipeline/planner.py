@@ -203,19 +203,29 @@ def free_montage(kind: str, scenes: list[dict], snippets: list[dict], song_len: 
     """Rezervă când nicio dublă nu e sincronizată (sau lipsește piesa): cele mai bune scene, piesa peste."""
     rule = variant_rule(kind, variant)
     snip, start, length = _window(rule, snippets, [], song_len)
-    pool = [s for s in scenes if s.get("type") not in ("bts", "blooper")]
+    pool = [s for s in scenes if s.get("type") not in ("bts", "blooper")] or list(scenes)
     def rank(s):
         return rule["prefer"].index(s["type"]) if s.get("type") in rule["prefer"] else 9
 
     pool.sort(key=lambda s: (used.get(s["id"], 0), rank(s), -int(s.get("energy") or 0)))
-    segments, total = [], 0.0
-    for s in pool:
-        if total >= length - 0.05:
-            break
-        dur = min(_scene_len(s), rule["shot"] * 1.5, length - total)
+    # Din aceeași scenă putem lua mai multe bucăți (filmări puține și lungi, de exemplu cineva care vorbește):
+    # mergem prin scene pe rând și luăm bucata următoare din fiecare; variantele pornesc din alt loc.
+    offsets = {s["id"]: (variant * 2.7) % max(1.0, _scene_len(s)) for s in pool}
+    segments, total, i, misses = [], 0.0, 0, 0
+    shot = rule["shot"] * 1.5
+    while pool and total < length - 0.05 and misses < 2 * len(pool) + 2:
+        s = pool[i % len(pool)]
+        i += 1
+        off = offsets[s["id"]]
+        if _scene_len(s) - off < 1.0:
+            offsets[s["id"]] = off = 0.0  # scena s-a terminat: o luăm de la capăt
+        dur = min(_scene_len(s) - off, shot, length - total)
         if dur < 1.0:
+            misses += 1
             continue
-        segments.append({"scene": s, "src_start": _f(s["start_s"]), "dur": round(dur, 3), "song_t": start + total, "synced": False})
+        segments.append({"scene": s, "src_start": round(_f(s["start_s"]) + off, 3), "dur": round(dur, 3),
+                         "song_t": start + total, "synced": False})
+        offsets[s["id"]] = off + dur
         total += dur
     if total < rule["len"][0] * 0.8:
         return None

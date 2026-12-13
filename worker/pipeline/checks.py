@@ -14,7 +14,7 @@
 import re
 from pathlib import Path
 
-from . import media
+from . import config, media
 
 LIMITE = {
     "teaser": (7, 15),
@@ -91,7 +91,7 @@ def lista_reguli(song_file: Path, nosong_file: Path, kind: str, info: dict, audi
              f"{video['width']}×{video['height']}, {_fps(video):.0f} fps, {video.get('codec_name')}"),
         item(f"Durată potrivită pentru {kind} ({minim}–{maxim} s)", minim - 0.3 <= durata <= maxim + 0.3, f"{durata:.1f} s"),
         item("Hook în primele 2 secunde", info.get("hook"), "textul hook-ului apare de la 0 la 1,9 s"),
-        item("Artistul și titlul apar devreme", info.get("title"), "în primele 3,6 s"),
+        *([item("Artistul și titlul apar devreme", info.get("title"), "în primele 3,6 s")] if config.TITLE_ON_VIDEO else []),
         item("Textul stă în zona sigură", True, "x 80–940, y 220–1500 (nu e acoperit de butoanele aplicației)"),
     ]
     if audio == "song":

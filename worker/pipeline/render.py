@@ -125,7 +125,7 @@ def run(db, job) -> None:
         hook = hooks[plan.get("variant", 0) % len(hooks)] if hooks else None  # variantele iau alt hook
         info = editor.render_clip(
             plan, folder, song, work, clip_id, hook=hook,
-            title=f"{artist} — {title}", song_words=song_words,
+            title=f"{artist} — {title}" if config.TITLE_ON_VIDEO else None, song_words=song_words,
             meta_comment=f"StarNow · {artist} — {title} · editat cu AI · clip {clip_id}", face_hints=hints,
             style=plan["style"], beat_list=beat_list,
         )

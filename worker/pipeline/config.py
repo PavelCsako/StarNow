@@ -50,8 +50,10 @@ SYNC_MIN_SCORE = float(os.getenv("SYNC_MIN_SCORE", "0.30"))
 
 # Crop 9:16: auto (pe față, altfel pe centru) | center | blur
 CROP_MODE = os.getenv("CROP_MODE", "auto").strip().lower()
-# Eticheta „Editat cu AI” pe clip, în primele secunde (Art. 9.2 din regulament). În descriere apare oricum.
-AI_LABEL_ON_VIDEO = _flag("AI_LABEL_ON_VIDEO", "1")
+# Eticheta „Editat cu AI” pe clip. Implicit oprită: eticheta rămâne în descriere (Art. 9.2 din regulament).
+AI_LABEL_ON_VIDEO = _flag("AI_LABEL_ON_VIDEO", "0")
+# Artistul și titlul piesei, scrise pe clip sub hook. Implicit oprit: pe ecran rămân hook-ul și versurile.
+TITLE_ON_VIDEO = _flag("TITLE_ON_VIDEO", "0")
 # Fontul pentru texte: trebuie să existe pe calculator (Arial e pe orice Windows)
 FONT = os.getenv("SUBTITLE_FONT", "Arial")
 
