@@ -13,6 +13,7 @@ import { useArtistInfo } from "../fan/use-artist-info";
 import { AddFanPage } from "./add-fan-page";
 import { ApplyQr, useApplyUrl } from "./apply-qr";
 import { FanPageCard } from "./fan-page-card";
+import { EMPTY_FILTERS, FanPageFilters, activeCount, applyFilters, sortPages, type Filters } from "./fan-page-filters";
 import { isRecommended } from "./recommend";
 import { useFanPages } from "./use-fan-pages";
 
@@ -37,6 +38,7 @@ export function ManagerScreen() {
   const [notice, setNotice] = useState<{ tab: FanPageStatus; count: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null); // ID-ul paginii în lucru, sau „bulk”
   const [inviteText, setInviteText] = useState<string | null>(null);
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
 
   // Tabul curent și într-un ref, ca funcția de mai jos să rămână aceeași și canalul Realtime să nu se redeschidă.
   const tabRef = useRef(tab);
@@ -55,6 +57,9 @@ export function ManagerScreen() {
   const { pages, freshIds, connected, loaded, error, now, refresh } = useFanPages(handleNewPage);
 
   const pending = pages.filter((p) => p.status === "pending");
+  // Ce trece de căutare și filtre (în toate taburile); „Aprobă recomandate” rămâne pe toate paginile în așteptare.
+  const visible = applyFilters(pages, filters);
+  const filtering = activeCount(filters) > 0;
   const recommended = pending.filter(isRecommended);
 
   function changeTab(next: string) {
@@ -162,11 +167,18 @@ export function ManagerScreen() {
         </p>
       )}
 
+      <FanPageFilters
+        filters={filters}
+        onChange={setFilters}
+        shown={visible.filter((p) => p.status === tab).length}
+        total={pages.filter((p) => p.status === tab).length}
+      />
+
       <Tabs value={tab} onValueChange={changeTab} className="gap-4">
         {/* Pe telefon cele patru stări nu încap: lista se derulează lateral. */}
         <TabsList className="h-14 w-full justify-start overflow-x-auto [scrollbar-width:none] sm:justify-center">
           {TABS.map((s) => {
-            const count = pages.filter((p) => p.status === s).length;
+            const count = visible.filter((p) => p.status === s).length;
             const pulsing = pages.some((p) => p.status === s && freshIds.includes(p.id));
             return (
               <TabsTrigger key={s} value={s} className="shrink-0 gap-2 text-base sm:shrink">
@@ -196,12 +208,21 @@ export function ManagerScreen() {
         {!loaded && <div className="h-40 animate-pulse rounded-xl bg-muted" />}
 
         {TABS.map((s) => {
-          const list = sortFor(s, pages.filter((p) => p.status === s));
+          const list = sortPages(sortFor(s, visible.filter((p) => p.status === s)), filters.sort);
           return (
             <TabsContent key={s} value={s} className="flex flex-col gap-3">
               {loaded && list.length === 0 && (
                 <p className="rounded-[20px] border border-line bg-card p-6 text-center text-muted-foreground">
-                  Nicio pagină în „{LABELS.fanPageStatus[s]}”.
+                  {filtering ? (
+                    <>
+                      Nicio pagină din „{LABELS.fanPageStatus[s]}” nu se potrivește cu filtrele.{" "}
+                      <button type="button" onClick={() => setFilters(EMPTY_FILTERS)} className="font-medium text-foreground underline underline-offset-4">
+                        Resetează filtrele
+                      </button>
+                    </>
+                  ) : (
+                    <>Nicio pagină în „{LABELS.fanPageStatus[s]}”.</>
+                  )}
                 </p>
               )}
               {list.map((page) => (
