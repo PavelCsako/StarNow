@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarCheck, Film, History, House, Music, Plus, Scissors, TrendingUp } from "lucide-react";
+import { CalendarCheck, Film, History, House, Music, Plus, Scissors, Sparkles, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AUTH_REQUIRED, useAuth } from "@/components/auth/auth-provider";
 import { useArtistScope } from "@/components/auth/use-artist-scope";
@@ -14,6 +14,7 @@ import { ArtistBadge, SectionHeader } from "@/components/layout/section-header";
 // Ordinea e drumul unei lansări: piesa și filmările, bucățile din piesă, clipurile, calendarul, apoi rezultatele.
 const TABS = [
   { href: "/artist", label: "Acasă", exact: true, icon: House },
+  { href: "/artist/noi", label: "Reel-uri noi", icon: Sparkles },
   { href: "/artist/campanie", label: "Piesa și filmările", icon: Music },
   { href: "/artist/snippeturi", label: "Snippeturi", icon: Scissors },
   { href: "/artist/clipuri", label: "Clipuri", icon: Film },

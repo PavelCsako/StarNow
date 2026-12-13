@@ -55,7 +55,7 @@ export function askNotificationPermission() {
   }
 }
 
-export function JobWatcher({ clipsHref = "/artist/clipuri" }: { clipsHref?: string }) {
+export function JobWatcher({ clipsHref = "/artist/noi" }: { clipsHref?: string }) {
   const ctx = useOptionalCampaign();
   const campaignId = ctx?.campaign?.id ?? null;
   const router = useRouter();

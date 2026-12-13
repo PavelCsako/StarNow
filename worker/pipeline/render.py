@@ -106,8 +106,10 @@ def run(db, job) -> None:
     planner.schedule(plans, campaign.get("release_date"), campaign.get("days_before") or 10, campaign.get("days_after") or 10)
 
     effects.assign_styles(plans)
-    # Clipurile vechi ale campaniei (inclusiv cele fictive din seed) se șterg la final, după ce sunt gata cele noi
-    old = db.table("clips").select("id,file_song,file_nosong").eq("campaign_id", campaign_id).execute().data
+    # Se înlocuiesc doar reel-urile făcute de montajele anterioare (au `checks.stil`). Clipurile demo și cele
+    # din care vin statisticile și istoricul campaniei rămân neatinse.
+    old = [c for c in db.table("clips").select("id,file_song,file_nosong,checks").eq("campaign_id", campaign_id).execute().data
+           if isinstance(c.get("checks"), dict) and c["checks"].get("stil")]
 
     work = config.OUTPUT_DIR / campaign_id / "clips"
     hints = _face_hints(campaign_id)

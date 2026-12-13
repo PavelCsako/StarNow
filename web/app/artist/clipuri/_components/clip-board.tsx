@@ -41,7 +41,7 @@ const DEMO_REEL_FILES: Record<string, string> = {
   "d6accd1b-06c7-5843-992a-c2dd3f801b38": "/reels/inna-flashbacks-04.mp4",
 };
 
-async function fetchClips(campaignId: string): Promise<ClipRow[] | { error: string }> {
+export async function fetchClips(campaignId: string): Promise<ClipRow[] | { error: string }> {
   if (!supabase) return { error: NOT_CONNECTED };
   const { data, error } = await supabase
     .from("clips")
@@ -52,9 +52,9 @@ async function fetchClips(campaignId: string): Promise<ClipRow[] | { error: stri
   if (error) return { error: friendlyError(error.message) };
   const rows = (data ?? []) as ClipRow[];
   // The demo campaign keeps its old clip records for historical statistics,
-  // while Clipuri shows only the current reels.
+  // while Clipuri shows only the current reels: the hand-picked demo reels and the AI-edited ones (they have a style).
   return campaignId === DEMO_CAMPAIGN_ID
-    ? rows.filter((clip) => clip.checks?.demo_reel === true).map((clip) => ({
+    ? rows.filter((clip) => clip.checks?.demo_reel === true || typeof clip.checks?.stil === "string").map((clip) => ({
         ...clip,
         file_song: DEMO_REEL_FILES[clip.id] ?? clip.file_song,
       }))

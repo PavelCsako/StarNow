@@ -100,7 +100,7 @@ export function ScoreBadge({ score, className }: { score: number | null; classNa
 }
 
 /** Preview 9:16. Dacă fișierul nu e încă în Storage (datele demo), arată un mesaj în locul video-ului. */
-export function ClipVideo({ path, className }: { path: string | null; className?: string }) {
+export function ClipVideo({ path, className, loop }: { path: string | null; className?: string; loop?: boolean }) {
   const [failed, setFailed] = useState(false);
   if (!path || failed) {
     return (
@@ -116,6 +116,7 @@ export function ClipVideo({ path, className }: { path: string | null; className?
       preload="metadata"
       playsInline
       controls
+      loop={loop}
       className={cn("h-full w-full object-cover", className)}
       onError={() => setFailed(true)}
     />
