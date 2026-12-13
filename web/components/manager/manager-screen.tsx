@@ -11,7 +11,7 @@ import { friendlyError, NOT_CONNECTED, supabase, supabaseConfigured } from "@/li
 import { LABELS, type FanPage, type FanPageStatus } from "@/lib/types";
 import { useArtistInfo } from "../fan/use-artist-info";
 import { AddFanPage } from "./add-fan-page";
-import { ApplyQr, useApplyUrl } from "./apply-qr";
+import { useApplyUrl } from "./apply-qr";
 import { FanPageCard } from "./fan-page-card";
 import { EMPTY_FILTERS, FanPageFilters, activeCount, applyFilters, sortPages, type Filters } from "./fan-page-filters";
 import { isRecommended } from "./recommend";
@@ -129,9 +129,8 @@ export function ManagerScreen() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Bara de sus rămâne vizibilă la derulare: QR-ul și butonul mare, ușor de găsit pe proiector. */}
-      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-4 border-b border-line bg-background/95 px-4 py-3 backdrop-blur md:flex-row md:items-center md:justify-between">
-        <ApplyQr />
+      {/* Bara de sus rămâne vizibilă la derulare: butonul mare, ușor de găsit pe proiector. */}
+      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-4 border-b border-line bg-background/95 px-4 py-3 backdrop-blur md:flex-row md:items-center md:justify-end">
         <div className="flex flex-col gap-1 md:items-end">
           <Button
             size="lg"
