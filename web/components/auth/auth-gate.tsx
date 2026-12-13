@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { demoRoleFor, setDemoRole } from "@/lib/demo-role";
 import { AUTH_REQUIRED, homeFor, useAuth, type Role } from "./auth-provider";
 
@@ -11,16 +11,29 @@ import { AUTH_REQUIRED, homeFor, useAuth, type Role } from "./auth-provider";
 export function AuthGate({ roles, children }: { roles: Role[]; children: React.ReactNode }) {
   const { session, profile, loading, demoRole } = useAuth();
   const pageRole = demoRoleFor(roles);
-  // Fără cont real: contul demo al paginii, dacă rolul demo ales înainte n-are voie aici (sau n-a fost ales niciunul).
-  const openDemo = AUTH_REQUIRED && !loading && !session && !(demoRole && roles.includes(demoRole));
+  const fits = Boolean(demoRole && roles.includes(demoRole));
+  const decided = useRef(false);
 
+  // Fără cont real, pagina deschide contul demo al rolului ei, dacă cel ales înainte n-are voie aici (sau n-a fost ales
+  // niciunul). Se hotărăște o singură dată, la deschiderea paginii: o delogare sau o ieșire din demo nu-l redeschide.
   useEffect(() => {
-    if (openDemo) setDemoRole(pageRole);
-  }, [openDemo, pageRole]);
+    if (!AUTH_REQUIRED || loading || decided.current) return;
+    decided.current = true;
+    if (!session && !fits) setDemoRole(pageRole);
+  }, [loading, session, fits, pageRole]);
 
   if (!AUTH_REQUIRED) return <>{children}</>;
   if (loading) return <GateNotice>Se verifică contul…</GateNotice>;
-  if (openDemo) return <GateNotice>Se deschide contul demo…</GateNotice>;
+  if (!session && !fits) {
+    return (
+      <GateNotice>
+        Se deschide contul demo…{" "}
+        <button type="button" onClick={() => setDemoRole(pageRole)} className="text-brand underline-offset-4 hover:underline">
+          Deschide-l acum
+        </button>
+      </GateNotice>
+    );
+  }
   if (!profile) {
     return <GateNotice>Contul nu are încă un profil în StarNow. Cere-i label-ului să-ți dea acces.</GateNotice>;
   }

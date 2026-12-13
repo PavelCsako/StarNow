@@ -8,7 +8,7 @@ import { KeyRound, LogOut } from "lucide-react";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { MIN_PASSWORD } from "@/lib/accounts";
 import { isCodeAccount } from "@/lib/access-code";
-import { DEMO_ROLE_NAME } from "@/lib/demo-role";
+import { DEMO_ROLE_NAME, exitDemoOnHome } from "@/lib/demo-role";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -44,7 +44,8 @@ export function AccountMenu() {
           aria-label="Ieși din contul demo"
           title="Ieși din contul demo"
           onClick={() => {
-            void signOut().then(() => router.replace("/"));
+            exitDemoOnHome();
+            router.replace("/");
           }}
         >
           <LogOut />

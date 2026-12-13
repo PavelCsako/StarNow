@@ -1,8 +1,9 @@
 // Contul demo, fără parolă. Pe prima pagină vizitatorul (de exemplu juriul) apasă „Intră ca Label / Manager / Artist”
 // și intră direct, cu datele demo: artista INNA și managera ei, Ioana Stan. Nu se creează nicio sesiune Supabase:
 // AuthProvider dă un profil fix pentru rolul ales, iar citirile merg cu cheia publică, exact ca până acum.
-// Rolul ales stă în browser (localStorage). Fără localStorage (unele ferestre private) ține până la refresh,
-// iar AuthGate îl alege din nou după pagina deschisă (/label → label, /manager → manager, /artist → artist).
+// Rolul ales stă în browser (localStorage), ca un tab nou sau un refresh să rămână în același cont. Fiecare tab îl ține
+// apoi în memorie, ca două taburi deschise pe zone diferite să nu se schimbe unul pe altul. Fără localStorage
+// (unele ferestre private) ține până la refresh, iar AuthGate îl alege din nou după pagina deschisă.
 // Ca datele demo să rămână la fel pentru toți, în demo se opresc scrierile din zona artistului (lib/supabase.ts),
 // montajul și upload-urile (lib/start-montage.ts, lib/storage.ts) și schimbările de acces (lib/accounts.ts).
 // Fluxurile managerului și ale fan page-urilor merg: supabase/reset_demo.sql le readuce la starea inițială.
@@ -32,6 +33,7 @@ const EVENT = "starnow:demo-role";
 const ROLES: readonly string[] = ["admin", "manager", "artist"];
 
 let current: DemoRole | null | undefined; // undefined = încă necitit din localStorage
+let exitOnHome = false;
 
 function isDemoRole(value: unknown): value is DemoRole {
   return typeof value === "string" && ROLES.includes(value);
@@ -65,17 +67,23 @@ export function setDemoRole(role: DemoRole | null) {
 }
 
 export function subscribeDemoRole(onChange: () => void): () => void {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key !== null && event.key !== STORAGE_KEY) return;
-    current = undefined; // alt tab a schimbat rolul: îl citim din nou
-    onChange();
-  };
   window.addEventListener(EVENT, onChange);
-  window.addEventListener("storage", onStorage);
-  return () => {
-    window.removeEventListener(EVENT, onChange);
-    window.removeEventListener("storage", onStorage);
-  };
+  return () => window.removeEventListener(EVENT, onChange);
+}
+
+/**
+ * „Ieși din contul demo”: rolul se șterge abia pe prima pagină (HubSections), ca pagina din care pleci
+ * să nu redeschidă contul demo cât timp se face navigarea.
+ */
+export function exitDemoOnHome() {
+  exitOnHome = true;
+}
+
+/** true o singură dată după exitDemoOnHome(). */
+export function takeDemoExit(): boolean {
+  const pending = exitOnHome;
+  exitOnHome = false;
+  return pending;
 }
 
 /** Contul demo potrivit unei pagini: cel mai specific dintre rolurile permise (label-ul are voie oricum peste tot). */

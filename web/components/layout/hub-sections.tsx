@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { Building2, Clapperboard, Smartphone, Users } from "lucide-react";
-import { setDemoRole } from "@/lib/demo-role";
+import { setDemoRole, takeDemoExit } from "@/lib/demo-role";
 import { cn } from "@/lib/utils";
 import { AUTH_REQUIRED, useAuth, type Role } from "@/components/auth/auth-provider";
 
@@ -60,6 +61,12 @@ export function HubSections({ compact = false }: { compact?: boolean }) {
   const { session, profile } = useAuth();
   const mine = AUTH_REQUIRED ? profile?.role : undefined;
   const demoEntry = AUTH_REQUIRED && !session;
+
+  // Venit aici prin „Ieși din contul demo”: abia acum se șterge rolul (lib/demo-role.ts → exitDemoOnHome).
+  useEffect(() => {
+    if (takeDemoExit()) setDemoRole(null);
+  }, []);
+
   return (
     <nav
       className={cn("grid w-full", compact ? "grid-cols-2 gap-2.5 text-left lg:grid-cols-4 lg:gap-3" : "gap-4 sm:grid-cols-2 lg:grid-cols-4")}
