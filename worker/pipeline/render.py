@@ -160,18 +160,20 @@ def run(db, job):
         scor, motive = checks.scor_viral(plan, info, verificari["probleme"], _energy(plan), _face_ratio(plan, hints),
                                          effects.POLISH.get(info["style"], 0))
         verificari.update({"stil": info["style"], "efecte": info["effects"], "motive": motive})
-        # upload-ul tot aici, în paralel cu montajele celelalte
-        files = (storage.upload(db, "clips", info["song"], f"{campaign_id}/{clip_id}_song.mp4"),
-                 storage.upload(db, "clips", info["nosong"], f"{campaign_id}/{clip_id}_nosong.mp4"))
-        return info, verificari, scor, motive, media.duration(info["song"]), files
+        return info, verificari, scor, motive, media.duration(info["song"])
 
     rows = []
+    later_uploads: list = []
     _progress(db, job, f"montaj: 0/{len(jobs)} clipuri")
     with ThreadPoolExecutor(max_workers=max(1, config.RENDER_PARALLEL)) as pool:
         futures = {pool.submit(make, item): item for item in jobs}
         for fut in as_completed(futures):
             plan, clip_id, main_id, texts, hook = futures[fut]
-            info, verificari, scor, motive, durata, (file_song, file_nosong) = fut.result()
+            info, verificari, scor, motive, durata = fut.result()
+            # acum doar varianta cu piesa; cea fără piesă urcă după notificare (vezi `later`)
+            file_song = storage.upload(db, "clips", info["song"], f"{campaign_id}/{clip_id}_song.mp4")
+            file_nosong = f"clips/{campaign_id}/{clip_id}_nosong.mp4"
+            later_uploads.append((info["nosong"], f"{campaign_id}/{clip_id}_nosong.mp4"))
 
             audience = plan.get("role", "artist")
             if audience == "artist" and verificari["probleme"]:
@@ -218,7 +220,11 @@ def run(db, job):
 
     kits.set_destinations(db, campaign_id, used)
     _progress(db, job, f"gata: {len(rows)} clipuri · {n_artist} pentru artist, {len(rows) - n_artist} pentru fan page-uri")
-    if payload.get("kit", True):
-        # main.run_job o rulează după ce jobul e marcat gata: notificarea nu mai așteaptă kitul
-        return lambda: kits.build(db, campaign, artist, scene_rows, used, folder, song, snippets, hints)
-    return None
+    def later():
+        # main.run_job o rulează după ce jobul e marcat gata: notificarea nu așteaptă variantele fără piesă și kitul
+        for local, remote in later_uploads:
+            storage.upload(db, "clips", local, remote)
+        if payload.get("kit", True):
+            kits.build(db, campaign, artist, scene_rows, used, folder, song, snippets, hints)
+
+    return later
