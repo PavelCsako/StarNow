@@ -121,6 +121,8 @@ export function ManagerScreen() {
     }
   }
 
+  const showPhoto = imageUrl !== null && !brokenImage;
+
   if (!supabaseConfigured) {
     return (
       <p className="rounded-2xl border border-line bg-card p-4 text-sm text-muted-foreground">
@@ -132,20 +134,26 @@ export function ManagerScreen() {
   return (
     <div className="flex flex-col gap-4">
       {/* Bara de sus rămâne vizibilă la derulare: poza artistului și butonul mare, ușor de găsit pe proiector. */}
-      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-4 border-b border-line bg-background/95 px-4 py-3 backdrop-blur md:flex-row md:items-center md:justify-end">
-        {imageUrl && !brokenImage && (
-          // Aceeași poză ca în antetul /fan. Imaginea e absolută, ca mărimea ei să nu împingă butonul.
-          <div className="relative h-36 min-w-0 overflow-hidden rounded-xl md:flex-1">
+      {/* Mereu neagră (clasa dark, și pe tema deschisă), ca poza să se topească în fundal. */}
+      <div
+        className={`dark sticky top-0 z-20 -mx-4 flex flex-col border-b border-line bg-black text-foreground lg:flex-row lg:items-center lg:justify-end ${
+          showPhoto ? "lg:h-[260px]" : ""
+        }`}
+      >
+        {showPhoto && (
+          // Aceeași poză ca în antetul /fan. Pe telefon e o bandă deasupra butonului; pe ecran lat stă în stânga, pe toată înălțimea.
+          // Masca de pe div estompează sus și jos, cea de pe imagine estompează spre dreapta.
+          <div className="h-[180px] [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_60%,transparent)] lg:absolute lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[55%] lg:[mask-image:linear-gradient(to_bottom,transparent,black_12%,black_75%,transparent)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={artistImage(imageUrl, 828)}
               alt={artistName}
               onError={fallbackToOriginal(imageUrl, () => setBrokenImage(true))}
-              className="absolute inset-0 size-full object-cover object-[50%_10%]"
+              className="size-full object-cover object-[50%_8%] lg:object-[50%_5%] lg:[mask-image:linear-gradient(to_right,black_64%,transparent)]"
             />
           </div>
         )}
-        <div className="flex flex-col gap-1 md:items-end">
+        <div className="relative flex flex-col gap-1 px-4 py-3 md:items-end">
           <Button
             size="lg"
             disabled={busy !== null || recommended.length === 0}
