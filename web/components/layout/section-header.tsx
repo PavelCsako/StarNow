@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { StarLogo } from "@/components/layout/star-logo";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -89,7 +90,8 @@ export function SectionHeader({
   return (
     <header className={cn("sn-glass z-30 border-b border-line", sticky && "sticky top-0")}>
       <div className={cn("mx-auto flex w-full flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3", maxWidth)}>
-        <Link href="/" className="font-display text-[26px] leading-none tracking-wide uppercase">
+        <Link href="/" className="flex items-center gap-2 font-display text-[26px] leading-none tracking-wide uppercase">
+          <StarLogo className="size-7" />
           StarNow
         </Link>
         <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs font-semibold", style.text)}>

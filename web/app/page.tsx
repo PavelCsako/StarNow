@@ -1,6 +1,7 @@
 import { ArtistMarquee } from "@/components/layout/artist-marquee";
 import { HubSections } from "@/components/layout/hub-sections";
 import { NightSky } from "@/components/layout/night-sky";
+import { StarLogo } from "@/components/layout/star-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 // Prima pagină, pe un singur ecran (fără scroll), varianta „Aurora și constelații” din planșa de design:
@@ -21,6 +22,7 @@ export default function Home() {
         <ArtistMarquee>
           <section className="mx-auto flex w-full max-w-5xl flex-col items-center gap-[clamp(0.75rem,2.4vh,1.6rem)] px-4 text-center">
             <div className="flex flex-col items-center">
+              <StarLogo title="Logo StarNow" className="mb-[clamp(0.4rem,1.4vh,1rem)] size-[clamp(2.75rem,7vh,4.5rem)]" />
               <h1 className="sn-aurora-text font-display text-[clamp(3rem,min(12vw,13.5vh),8.5rem)] leading-[0.9] uppercase">StarNow</h1>
               <p className="mt-1.5 text-[clamp(0.85rem,1.9vh,1.15rem)] font-medium tracking-[0.12em] text-muted-foreground">
                 by Global Records
