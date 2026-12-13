@@ -8,6 +8,7 @@ import { KeyRound, LogOut } from "lucide-react";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { MIN_PASSWORD } from "@/lib/accounts";
 import { isCodeAccount } from "@/lib/access-code";
+import { DEMO_ROLE_NAME } from "@/lib/demo-role";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,10 +22,36 @@ import { Input } from "@/components/ui/input";
 import { AUTH_REQUIRED, useAuth } from "./auth-provider";
 
 // Contul din antet: emailul, „Schimbă parola” și „Ieși”. Fără sesiune: „Intră în cont” (doar când contul e obligatoriu).
+// În contul demo (fără parolă): „Cont demo de …”, care duce la prima pagină ca să alegi alt rol, și „Ieși din demo”.
 export function AccountMenu() {
   const router = useRouter();
-  const { session, profile, signOut } = useAuth();
+  const { session, profile, demoRole, signOut } = useAuth();
   const [open, setOpen] = useState(false);
+
+  if (demoRole) {
+    return (
+      <div className="flex items-center gap-1">
+        <Link
+          href="/"
+          title="Alege alt rol"
+          className="rounded-full border border-line px-2.5 py-1 text-xs whitespace-nowrap text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+        >
+          Cont demo<span className="max-sm:hidden"> de {DEMO_ROLE_NAME[demoRole]}</span>
+        </Link>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Ieși din contul demo"
+          title="Ieși din contul demo"
+          onClick={() => {
+            void signOut().then(() => router.replace("/"));
+          }}
+        >
+          <LogOut />
+        </Button>
+      </div>
+    );
+  }
 
   if (!session) {
     return AUTH_REQUIRED ? (

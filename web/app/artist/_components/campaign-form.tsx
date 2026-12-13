@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, FileAudio, FileVideo, HardDrive, Loader2, Sparkles, Trash2, Upload, X } from "lucide-react";
-import { friendlyError, supabase } from "@/lib/supabase";
+import { DEMO_NO_SAVE } from "@/lib/demo-role";
+import { friendlyError, inDemo, supabase } from "@/lib/supabase";
 import { DEMO_ARTIST_ID } from "@/lib/demo";
 import { newId } from "@/lib/id";
 import { adminFetch } from "@/lib/accounts";
@@ -148,6 +149,10 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!supabase) return;
+    if (await inDemo()) {
+      toast(DEMO_NO_SAVE, { description: "Campaniile noi și filmările se încarcă din contul real al artistului." });
+      return;
+    }
     if (!title.trim() || !releaseDate) {
       toast.error("Completează titlul piesei și data lansării");
       return;

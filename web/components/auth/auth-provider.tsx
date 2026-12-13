@@ -1,11 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { DEMO_ARTIST_ID } from "@/lib/demo";
+import { DEMO_MANAGER_ID, getDemoRole, setDemoRole, subscribeDemoRole } from "@/lib/demo-role";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 
 // Sesiunea (Supabase Auth) și profilul din tabela profiles (supabase/auth.sql).
 // Paginile cer cont doar când NEXT_PUBLIC_AUTH_REQUIRED=true; altfel aplicația merge ca înainte, pe artistul demo.
+// Fără un cont real, vizitatorul poate fi în contul demo (lib/demo-role.ts): profilul e atunci unul fix, al rolului ales.
 
 export const AUTH_REQUIRED = process.env.NEXT_PUBLIC_AUTH_REQUIRED === "true";
 
@@ -20,10 +23,23 @@ type AuthValue = {
   session: Session | null;
   profile: Profile | null;
   loading: boolean;
+  /** Contul demo, fără parolă: rolul ales când nu e conectat niciun cont real. null altfel. */
+  demoRole: Role | null;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
+
+/** Profilul fix al contului demo: artista INNA pentru artist, managera ei (Ioana Stan) pentru manager. */
+function demoProfile(role: Role): Profile {
+  return {
+    id: `demo-${role}`,
+    email: `demo-${role}@starnow.invalid`,
+    role,
+    artist_id: role === "artist" ? DEMO_ARTIST_ID : null,
+    manager_id: role === "manager" ? DEMO_MANAGER_ID : null,
+  };
+}
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
   if (!supabase) return null;
@@ -38,6 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(supabaseConfigured);
+  const storedDemo = useSyncExternalStore(subscribeDemoRole, getDemoRole, () => null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -52,6 +69,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       lastUser = userId;
+      if (userId && getDemoRole()) setDemoRole(null); // un cont real înlocuiește contul demo
       void (userId ? fetchProfile(userId) : Promise.resolve(null)).then((nextProfile) => {
         if (cancelled) return;
         setSession(next);
@@ -72,10 +90,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    setDemoRole(null);
     await supabase?.auth.signOut();
   }, []);
 
-  const value = useMemo(() => ({ session, profile, loading, signOut }), [session, profile, loading, signOut]);
+  // Contul demo contează doar fără un cont real și după ce s-a verificat sesiunea.
+  const demoRole: Role | null = AUTH_REQUIRED && !loading && !session ? storedDemo : null;
+  const shownProfile = useMemo(() => (session ? profile : demoRole ? demoProfile(demoRole) : null), [session, profile, demoRole]);
+
+  const value = useMemo(
+    () => ({ session, profile: shownProfile, loading, demoRole, signOut }),
+    [session, shownProfile, loading, demoRole, signOut],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

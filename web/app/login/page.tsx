@@ -17,7 +17,7 @@ export default function LoginPage() {
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-8 px-5 py-12">
         <div className="flex flex-col gap-3">
           <h1 className="font-display text-[clamp(3.5rem,9vw,8rem)] leading-[0.92] uppercase">Intră în StarNow</h1>
-          <p className="text-lg text-muted-foreground">Alege cum te conectezi.</p>
+          <p className="text-lg text-muted-foreground">Alege cum te conectezi. Pentru demo nu ai nevoie de parolă.</p>
         </div>
         <LoginForm />
       </main>

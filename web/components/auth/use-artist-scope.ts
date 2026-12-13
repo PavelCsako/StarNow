@@ -130,7 +130,7 @@ export type ArtistScope = {
 };
 
 export function useArtistScope(): ArtistScope {
-  const { profile, loading } = useAuth();
+  const { profile, loading, demoRole } = useAuth();
   const choice = useSyncExternalStore(subscribe, readChoice, () => null);
   const isManager = AUTH_REQUIRED && profile?.role === "manager";
   const managerIds = useManagerArtistIds(isManager ? (profile?.manager_id ?? null) : null);
@@ -146,6 +146,10 @@ export function useArtistScope(): ArtistScope {
       return { artistId: profile.artist_id, ready: true, unlinked: !profile.artist_id, chosenByLabel: false, managerArtistIds: own };
     }
     if (!managerIds) return { artistId: null, ready: false, unlinked: false, chosenByLabel: false, managerArtistIds: null };
+    // Contul demo de manager rămâne mereu pe artista demo, chiar dacă lista artiștilor nu s-a putut citi.
+    if (demoRole === "manager" && managerIds.length === 0) {
+      return { artistId: DEMO_ARTIST_ID, ready: true, unlinked: false, chosenByLabel: false, managerArtistIds: [DEMO_ARTIST_ID] };
+    }
     // Fără o alegere: artista demo, dacă e a lui (are campania demo), altfel primul artist.
     const fallback = managerIds.includes(DEMO_ARTIST_ID) ? DEMO_ARTIST_ID : (managerIds[0] ?? null);
     const artistId = choice && managerIds.includes(choice) ? choice : fallback;

@@ -14,6 +14,8 @@
   <sub>Dacă linkul nu se deschide, scanează codul cu camera telefonului.</sub>
 </p>
 
+<p align="center"><b>Fără cont și fără parolă:</b> pe prima pagină apeși „Intră ca” Label, Manager, Artist sau Fan page și intri direct în contul demo al rolului.</p>
+
 StarNow transformă filmările unui artist într-o campanie completă de lansare pentru TikTok, Instagram și Facebook. Materialul nefolosit ajunge, ca kit oficial, la fan page-urile reale ale artistului. Tot ce se postează, de artist și de fani, intră într-un singur calendar și într-un singur dashboard.
 
 > Proiect pentru **HACKSTAGE 2026**, provocarea *Fans & Audience*. Demo-ul folosește artista **INNA** (Global Records), cu o campanie, fan page-uri și statistici fictive.

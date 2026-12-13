@@ -1,24 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { demoRoleFor, setDemoRole } from "@/lib/demo-role";
 import { AUTH_REQUIRED, homeFor, useAuth, type Role } from "./auth-provider";
 
-// Protecția unei pagini: fără cont trimite la /login, iar cu rolul greșit arată un mesaj.
+// Protecția unei pagini. Fără un cont real, vizitatorul intră direct, fără parolă, în contul demo al paginii
+// (lib/demo-role.ts): /label → label, /manager → manager, /artist → artist. Cu un cont real și rolul greșit arată un mesaj.
 // Stă în pagini, nu în layout-uri: layout-ul trebuie să randeze mereu {children} (Next.js 16, instant navigation).
 export function AuthGate({ roles, children }: { roles: Role[]; children: React.ReactNode }) {
-  const { session, profile, loading } = useAuth();
-  const router = useRouter();
-  const pathname = usePathname();
-  const mustLogin = AUTH_REQUIRED && !loading && !session;
+  const { session, profile, loading, demoRole } = useAuth();
+  const pageRole = demoRoleFor(roles);
+  // Fără cont real: contul demo al paginii, dacă rolul demo ales înainte n-are voie aici (sau n-a fost ales niciunul).
+  const openDemo = AUTH_REQUIRED && !loading && !session && !(demoRole && roles.includes(demoRole));
 
   useEffect(() => {
-    if (mustLogin) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-  }, [mustLogin, pathname, router]);
+    if (openDemo) setDemoRole(pageRole);
+  }, [openDemo, pageRole]);
 
   if (!AUTH_REQUIRED) return <>{children}</>;
-  if (loading || mustLogin) return <GateNotice>Se verifică contul…</GateNotice>;
+  if (loading) return <GateNotice>Se verifică contul…</GateNotice>;
+  if (openDemo) return <GateNotice>Se deschide contul demo…</GateNotice>;
   if (!profile) {
     return <GateNotice>Contul nu are încă un profil în StarNow. Cere-i label-ului să-ți dea acces.</GateNotice>;
   }
