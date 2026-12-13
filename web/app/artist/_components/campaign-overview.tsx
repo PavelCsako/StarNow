@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { askNotificationPermission } from "@/components/campaign/job-watcher";
 import { ArrowRight, CheckCircle2, Circle, Loader2, Sparkles, Upload, Wand2 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { DEMO_NO_MONTAGE } from "@/lib/demo-role";
+import { inDemo, supabase } from "@/lib/supabase";
 import { listFiles } from "@/lib/storage";
 import { daysUntil, formatDate, formatSeconds, formatTime } from "@/lib/format";
 import { friendlyJobError } from "@/lib/job-error";
@@ -97,6 +98,10 @@ export function CampaignOverview() {
 
   async function addJobs(types: ("analyze" | "render")[]) {
     if (!supabase || !campaign) return;
+    if (await inDemo()) {
+      toast(DEMO_NO_MONTAGE);
+      return;
+    }
     setBusy(true);
     if (types.length > 1) {
       // Montajul complet: analiza filmărilor, apoi reel-urile (lib/start-montage.ts).

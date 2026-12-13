@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { adminFetch, type Account, type CodeResult } from "@/lib/accounts";
+import { DEMO_NO_ACCESS } from "@/lib/demo-role";
 import { isCodeAccount } from "@/lib/access-code";
 import { MANAGERS_SQL_MISSING } from "@/lib/managers";
 import { friendlyError, NOT_CONNECTED, supabase } from "@/lib/supabase";
@@ -55,7 +56,7 @@ function ArtistPill() {
 }
 
 export function AccessManager() {
-  const { session } = useAuth();
+  const { session, demoRole } = useAuth();
   const token = session?.access_token ?? null;
   const [data, setData] = useState<Loaded | null>(null);
   const [tick, setTick] = useState(0);
@@ -124,7 +125,8 @@ export function AccessManager() {
 
   function openDialog(artist: RosterArtist) {
     if (!token) {
-      toast.error("Intră cu contul label-ului ca să dai acces");
+      if (demoRole) toast(DEMO_NO_ACCESS);
+      else toast.error("Intră cu contul label-ului ca să dai acces");
       return;
     }
     setDialog(artist);
@@ -149,7 +151,13 @@ export function AccessManager() {
     <>
       {data.sqlMissing && <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">Lista artiștilor nu e pregătită încă. Încearcă din nou în câteva momente.</p>}
       {data.error && <p className="rounded-xl border border-destructive/50 bg-card p-4 text-sm text-destructive">{data.error}</p>}
-      {!token && (
+      {!token && demoRole && (
+        <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">
+          Ești în contul demo de label: vezi artiștii și managerii, dar codurile de acces le generează doar contul real al
+          label-ului.
+        </p>
+      )}
+      {!token && !demoRole && (
         <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">
           Accesul îl dă label-ul: intră cu contul label-ului.{" "}
           <Link href="/login" className="text-role-label underline-offset-4 hover:underline">

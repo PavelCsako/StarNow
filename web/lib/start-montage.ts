@@ -1,6 +1,7 @@
 import { askNotificationPermission } from "@/components/campaign/job-watcher";
 import { listFiles } from "@/lib/storage";
-import { supabase } from "@/lib/supabase";
+import { DEMO_NO_MONTAGE } from "@/lib/demo-role";
+import { inDemo, supabase } from "@/lib/supabase";
 
 /** Câte reel-uri face un montaj: 14 în total, dintre care 5 pentru contul artistului. */
 export const RENDER_PAYLOAD = { max_clips: 8, artist_clips: 4 } as const;
@@ -11,6 +12,7 @@ export const RENDER_PAYLOAD = { max_clips: 8, artist_clips: 4 } as const;
  */
 export async function startMontage(campaignId: string): Promise<string | null> {
   if (!supabase) return "Aplicația nu e conectată acum. Încearcă din nou în câteva momente.";
+  if (await inDemo()) return DEMO_NO_MONTAGE; // contul demo nu pornește procesări
   askNotificationPermission(); // ca notificarea „Reel-urile sunt gata” să apară și când fereastra e în spate
   // Câte un insert pe rând, ca `created_at` să păstreze ordinea (analiza trebuie să ruleze prima).
   const steps = [

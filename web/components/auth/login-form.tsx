@@ -6,16 +6,18 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Building2, Clapperboard, Loader2, Smartphone, Users } from "lucide-react";
 import { friendlyError, supabase, supabaseConfigured } from "@/lib/supabase";
 import { parseCode } from "@/lib/access-code";
+import { setDemoRole } from "@/lib/demo-role";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { homeFor, useAuth } from "./auth-provider";
+import { homeFor, useAuth, type Role } from "./auth-provider";
 
 // Intrarea, ca în prototip: întâi alegi cine ești, apoi completezi un singur lucru.
 // Label-ul (adminii) intră cu email și parolă. Managerul și artistul intră doar cu codul primit de la label
 // (sau scanând QR-ul: /login#cod=...). Codul spune și cine intră: INNA-… e artista, INNA-MGR-… e managerul ei.
 // Fan page-urile n-au cont: aplică direct din telefon, pe /fan.
+// Pentru juriu și vizitatori, fiecare rol are și „Intră în contul demo”, fără parolă (lib/demo-role.ts).
 
 type Choice = "label" | "manager" | "artist" | "fan";
 
@@ -114,6 +116,16 @@ export function LoginForm() {
     focusOnChoose.current = true;
     setChoice(next);
     setError(null);
+  }
+
+  /** Contul demo al rolului ales, fără parolă: mergi unde voiai (?next=, dacă e în zona rolului) sau la pagina rolului. */
+  function enterDemo() {
+    if (!choice || choice === "fan") return;
+    const role: Role = choice === "label" ? "admin" : choice;
+    setDemoRole(role);
+    const next = new URLSearchParams(window.location.search).get("next");
+    const safeNext = next && next.startsWith("/") && !next.startsWith("//") && choiceFromNext(next) === choice ? next : null;
+    router.push(safeNext ?? homeFor(role));
   }
 
   function onSubmit(event: FormEvent) {
@@ -236,6 +248,14 @@ export function LoginForm() {
               : "Îl primești de la label, ca text sau ca cod QR. Dacă scanezi QR-ul, intri direct."}
           </p>
           {error && <p className="text-sm font-medium text-destructive">{error}</p>}
+          <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">
+              Vrei doar să vezi aplicația? Intri cu datele demo, fără {choice === "label" ? "parolă" : "cod"}.
+            </p>
+            <Button type="button" variant="outline" size="lg" onClick={enterDemo}>
+              Intră în contul demo
+            </Button>
+          </div>
           {session && !profile && !loading && (
             <p className="text-sm text-muted-foreground">Ești conectat, dar contul nu are încă acces în StarNow. Cere-i label-ului.</p>
           )}

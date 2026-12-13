@@ -1,4 +1,5 @@
-import { NOT_CONNECTED, supabase } from "@/lib/supabase";
+import { DEMO_NO_SAVE } from "@/lib/demo-role";
+import { inDemo, NOT_CONNECTED, supabase } from "@/lib/supabase";
 
 // Fișierele din Supabase Storage. Căile sunt cele din plan/hackathon.md → „Contractele dintre părți”:
 // raw/{campaign_id}/… (privat) · clips/{campaign_id}/… (public) · kits/{campaign_id}/… (privat).
@@ -13,14 +14,15 @@ export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 /**
  * Urcă un fișier direct din browser în Storage și raportează progresul (0–100).
  * Nu trece prin API-ul Next.js, fiindcă pe Vercel o cerere are maximum 4,5 MB.
- * Suprascrie fișierul dacă există deja (x-upsert).
+ * Suprascrie fișierul dacă există deja (x-upsert), așa că în contul demo nu urcă nimic.
  */
-export function uploadWithProgress(
+export async function uploadWithProgress(
   bucket: string,
   path: string,
   file: Blob,
   onProgress?: (percent: number) => void,
 ): Promise<void> {
+  if (await inDemo()) throw new Error(DEMO_NO_SAVE);
   return new Promise((resolve, reject) => {
     if (!url || !key) {
       reject(new Error(NOT_CONNECTED));

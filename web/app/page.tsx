@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArtistMarquee } from "@/components/layout/artist-marquee";
 import { HubSections } from "@/components/layout/hub-sections";
 import { NightSky } from "@/components/layout/night-sky";
@@ -29,6 +30,9 @@ export default function Home() {
               </p>
             </div>
             <HubSections compact />
+            <Link href="/login" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              Ai un cont sau un cod de la label? Intră cu el
+            </Link>
           </section>
         </ArtistMarquee>
       </main>

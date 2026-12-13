@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { Building2, Clapperboard, Smartphone, Users } from "lucide-react";
+import { setDemoRole, takeDemoExit } from "@/lib/demo-role";
 import { cn } from "@/lib/utils";
 import { AUTH_REQUIRED, useAuth, type Role } from "@/components/auth/auth-provider";
 
 // Cardurile de pe prima pagină, câte unul pe zonă, în culoarea zonei. Cu cont, zona ta e marcată „Zona ta”.
+// Fără un cont real, fiecare card e „Intră ca …”: deschide direct, fără parolă, contul demo al rolului (lib/demo-role.ts).
 const SECTIONS: {
   href: string;
   title: string;
@@ -55,8 +58,15 @@ const SECTIONS: {
 
 /** `compact` = varianta de pe prima pagină: carduri mai mici, iar pe ecranele joase și pe telefon fără descriere. */
 export function HubSections({ compact = false }: { compact?: boolean }) {
-  const { profile } = useAuth();
+  const { session, profile } = useAuth();
   const mine = AUTH_REQUIRED ? profile?.role : undefined;
+  const demoEntry = AUTH_REQUIRED && !session;
+
+  // Venit aici prin „Ieși din contul demo”: abia acum se șterge rolul (lib/demo-role.ts → exitDemoOnHome).
+  useEffect(() => {
+    if (takeDemoExit()) setDemoRole(null);
+  }, []);
+
   return (
     <nav
       className={cn("grid w-full", compact ? "grid-cols-2 gap-2.5 text-left lg:grid-cols-4 lg:gap-3" : "gap-4 sm:grid-cols-2 lg:grid-cols-4")}
@@ -66,6 +76,9 @@ export function HubSections({ compact = false }: { compact?: boolean }) {
         <Link
           key={href}
           href={href}
+          onClick={() => {
+            if (demoEntry && role) setDemoRole(role);
+          }}
           style={{ animationDelay: `${index * 70}ms` }}
           className={cn(
             "sn-rise group flex flex-col rounded-3xl border border-line bg-card backdrop-blur-sm transition-[translate,border-color] duration-200 hover:-translate-y-1",
@@ -81,8 +94,11 @@ export function HubSections({ compact = false }: { compact?: boolean }) {
             </span>
             {mine && role === mine && <span className="text-xs text-muted-foreground">Zona ta</span>}
           </span>
-          <span className={cn("font-display leading-none uppercase", compact ? "text-[clamp(1.5rem,3.6vh,2.4rem)]" : "text-4xl")}>
-            {title}
+          <span className="flex flex-col gap-1">
+            {demoEntry && <span className="text-xs leading-none font-medium text-muted-foreground">Intră ca</span>}
+            <span className={cn("font-display leading-none uppercase", compact ? "text-[clamp(1.5rem,3.6vh,2.4rem)]" : "text-4xl")}>
+              {title}
+            </span>
           </span>
           <span
             className={cn(

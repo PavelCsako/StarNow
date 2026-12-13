@@ -1,3 +1,4 @@
+import { DEMO_NO_ACCESS, DEMO_NO_SAVE, getDemoRole } from "@/lib/demo-role";
 import { friendlyError, GENERIC_ERROR, supabase } from "@/lib/supabase";
 
 // Contractul dintre pagina de acces a label-ului și API-ul de conturi (web/app/api/admin/accounts/route.ts).
@@ -24,6 +25,10 @@ export type CodeResult = { code: string; artist: string; role: "artist"; renewed
 /** Cere API-ul de admin cu sesiunea curentă (Authorization: Bearer). Aruncă Error cu mesajul serverului. */
 export async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const session = supabase ? (await supabase.auth.getSession()).data.session : null;
+  // Contul demo n-are sesiune: schimbările (coduri, manageri, filmări) se opresc aici, cu un mesaj clar.
+  if (!session && getDemoRole() && (init.method ?? "GET").toUpperCase() !== "GET") {
+    throw new Error(path.startsWith("/api/footage") ? DEMO_NO_SAVE : DEMO_NO_ACCESS);
+  }
   const res = await fetch(path, {
     ...init,
     headers: {
