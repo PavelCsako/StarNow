@@ -166,7 +166,10 @@ def run(db, job):
     later_uploads: list = []
     _progress(db, job, f"montaj: 0/{len(jobs)} clipuri")
     with ThreadPoolExecutor(max_workers=max(1, config.RENDER_PARALLEL)) as pool:
-        futures = {pool.submit(make, item): item for item in jobs}
+        # cele mai lungi / mai grele montaje pornesc primele, ca ultimul clip să nu țină pe loc tot jobul
+        heavy = {"cinematic": 1.4, "dream": 1.4, "drop": 1.2, "boom": 1.2}
+        by_cost = sorted(jobs, key=lambda it: -it[0]["length"] * heavy.get(it[0]["style"], 1.0))
+        futures = {pool.submit(make, item): item for item in by_cost}
         for fut in as_completed(futures):
             plan, clip_id, main_id, texts, hook = futures[fut]
             info, verificari, scor, motive, durata = fut.result()
