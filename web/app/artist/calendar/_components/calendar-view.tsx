@@ -57,9 +57,7 @@ export default function CalendarView({ events, initialDate, mobile, onOpen, onMo
           onMove({ id: event.extendedProps.postId as string, oldStart: oldEvent.start, newStart: event.start, revert });
         }}
         backgroundEventClass={(info) => (info.event.extendedProps.kind === "release" ? "sn-release-bg" : "")}
-        backgroundEventContent={(info) => (
-          <span className="block truncate px-1 text-[0.7rem] opacity-80">{info.event.title}</span>
-        )}
+        backgroundEventContent={() => null}
       />
     </div>
   );
