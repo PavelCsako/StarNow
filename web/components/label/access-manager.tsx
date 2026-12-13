@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { CodeReveal, codeLink, copyText, formatLogin } from "./code-reveal";
 import { ManagersBoard, useManagers, type ManagersState } from "./managers-board";
 import { ArtistAvatar, ManagerAvatar, RosterGrid, accessByArtist, type RosterArtist } from "./roster";
+import { useDragAutoScroll } from "./use-drag-autoscroll";
 import { plural } from "./viz-theme";
 
 // Label → Acces: label-ul dă acces artiștilor și își împarte artiștii între manageri.
@@ -65,6 +66,7 @@ export function AccessManager() {
   const [dialog, setDialog] = useState<RosterArtist | null>(null);
   const [removeFor, setRemoveFor] = useState<Account | null>(null);
   const managers = useManagers(token);
+  useDragAutoScroll(dragging);
 
   useEffect(() => {
     let cancelled = false;
@@ -176,7 +178,8 @@ export function AccessManager() {
           }}
           onDrop={onDrop}
           className={cn(
-            "flex items-center gap-3 rounded-xl border-2 border-dashed border-role-artist/50 px-4 py-4 text-role-artist transition-all duration-200",
+            // Rămâne lipită sus cât derulezi prin artiști, ca să ai mereu unde să tragi.
+            "sticky top-3 z-20 flex items-center gap-3 rounded-xl border-2 border-dashed border-role-artist/50 bg-background/90 px-4 py-4 text-role-artist backdrop-blur transition-all duration-200",
             over ? "scale-[1.01] border-role-artist bg-role-artist/15" : dragging && "animate-pulse",
           )}
         >
