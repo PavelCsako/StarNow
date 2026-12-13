@@ -25,22 +25,23 @@ from . import config
 
 # Stilurile pentru clipurile artistului (prima variantă din fiecare tip) și rotația pentru fan page-uri
 ARTIST_STYLE = {"lipsync": "curat", "pov": "cinematic", "teaser": "pop", "challenge": "pop", "countdown": "curat"}
-FAN_STYLES = ["drop", "boom", "glitch", "dream", "beat", "velocity"]
+FAN_STYLES = ["spotlight", "drop", "boom", "glitch", "dream", "beat", "velocity"]
 # Stilurile lustruite (contul artistului) și cele cu efecte puternice (fan page-uri)
 ARTIST_LOOK = {"curat", "pop", "cinematic", "vhs", "natural"}
 ORIGINAL_STYLES = {"vhs", "natural", "cinematic"}  # merg și fără beat-uri (sunetul original)
 
 # Cât de „lustruit” e stilul: intră în scorul de potențial (contul artistului vrea clipuri curate)
 POLISH = {"curat": 8, "cinematic": 8, "pop": 6, "natural": 4, "vhs": 5, "dream": 4, "beat": 3, "drop": 3,
-          "velocity": 2, "glitch": 0, "boom": 0}
+          "velocity": 2, "glitch": 0, "boom": 0, "spotlight": 5}
 
 # Ce versuri pune stilul pe ecran (subtitles.py)
 LYRICS = {"curat": "karaoke", "pop": "pop", "cinematic": "karaoke", "beat": "3d", "glitch": "pop",
-          "boom": "karaoke", "velocity": "pop", "drop": "3d", "dream": "pop", "vhs": "karaoke", "natural": "karaoke"}
+          "boom": "karaoke", "velocity": "pop", "drop": "3d", "dream": "pop", "vhs": "karaoke", "natural": "karaoke",
+          "spotlight": "pop"}
 
 LABEL = {"curat": "curat", "pop": "versuri pop", "cinematic": "cinematic", "beat": "pe beat", "glitch": "glitch",
          "boom": "explozii", "velocity": "velocity", "drop": "drop", "dream": "dream", "vhs": "cameră VHS",
-         "natural": "natural"}
+         "natural": "natural", "spotlight": "alb-negru → culoare"}
 
 # Tranzițiile dintre cadre (xfade) și durata lor, pe stil. „dissolve” și „fade” seamănă cu Morph din PowerPoint.
 TRANSITIONS = {
@@ -55,6 +56,7 @@ TRANSITIONS = {
     "dream": (["radial", "dissolve", "circleopen"], 0.45),
     "vhs": (["fadegrays", "hrslice"], 0.25),
     "natural": ([], 0.0),
+    "spotlight": (["fadewhite", "circleopen"], 0.20),
 }
 
 
@@ -202,6 +204,13 @@ def video_graph(style: str, beats: list[float], cuts: list[float], length: float
     elif style == "pop":
         chain.append(_zoom_shake(beats[::2], 0.05, [], 0))
         info["effects"] = ["zoom pe beat", "tranziții care alunecă"]
+    elif style == "spotlight":
+        reveal = next((b for b in beats if b >= 1.5), min(1.8, length / 3))
+        chain.append(_zoom_shake(beats[::2], 0.065, [], 0, push=0.04, length=length))
+        chain.append(f"hue=s=0:enable='lt(t,{reveal:.3f})'")
+        chain.append("eq=contrast=1.10:saturation=1.15")
+        chain.append(_flash([reveal], 0.42, 0.14))
+        info["effects"] = ["intro alb-negru", "culoare pe beat", "flash la schimbare"]
     elif style == "cinematic":
         chain.append(_zoom_shake([], 0, [], 0, base_zoom=1.0, push=0.12, length=length))
         chain.append("colorbalance=rs=-0.06:gs=-0.01:bs=0.09:rh=0.09:gh=0.02:bh=-0.07")
