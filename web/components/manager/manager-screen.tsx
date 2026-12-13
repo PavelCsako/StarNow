@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { artistImage, fallbackToOriginal } from "@/lib/artist-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -11,7 +12,7 @@ import { friendlyError, NOT_CONNECTED, supabase, supabaseConfigured } from "@/li
 import { LABELS, type FanPage, type FanPageStatus } from "@/lib/types";
 import { useArtistInfo } from "../fan/use-artist-info";
 import { AddFanPage } from "./add-fan-page";
-import { ApplyQr, useApplyUrl } from "./apply-qr";
+import { useApplyUrl } from "./apply-qr";
 import { FanPageCard } from "./fan-page-card";
 import { EMPTY_FILTERS, FanPageFilters, activeCount, applyFilters, sortPages, type Filters } from "./fan-page-filters";
 import { isRecommended } from "./recommend";
@@ -33,7 +34,8 @@ function sortFor(status: FanPageStatus, list: FanPage[]) {
 // Ecranul 4, vederea artistului: „Fan page-urile mele”. Artistul (sau managerul lui) decide ce pagini intră, pe baza statisticilor.
 export function ManagerScreen() {
   const { applyUrl } = useApplyUrl();
-  const artistName = useArtistInfo().artistName;
+  const { artistName, imageUrl } = useArtistInfo();
+  const [brokenImage, setBrokenImage] = useState(false);
   const [tab, setTab] = useState<FanPageStatus>("pending");
   const [notice, setNotice] = useState<{ tab: FanPageStatus; count: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null); // ID-ul paginii în lucru, sau „bulk”
@@ -129,9 +131,20 @@ export function ManagerScreen() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Bara de sus rămâne vizibilă la derulare: QR-ul și butonul mare, ușor de găsit pe proiector. */}
-      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-4 border-b border-line bg-background/95 px-4 py-3 backdrop-blur md:flex-row md:items-center md:justify-between">
-        <ApplyQr />
+      {/* Bara de sus rămâne vizibilă la derulare: poza artistului și butonul mare, ușor de găsit pe proiector. */}
+      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-4 border-b border-line bg-background/95 px-4 py-3 backdrop-blur md:flex-row md:items-center md:justify-end">
+        {imageUrl && !brokenImage && (
+          // Aceeași poză ca în antetul /fan. Imaginea e absolută, ca mărimea ei să nu împingă butonul.
+          <div className="relative h-36 min-w-0 overflow-hidden rounded-xl md:flex-1">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={artistImage(imageUrl, 828)}
+              alt={artistName}
+              onError={fallbackToOriginal(imageUrl, () => setBrokenImage(true))}
+              className="absolute inset-0 size-full object-cover object-[50%_10%]"
+            />
+          </div>
+        )}
         <div className="flex flex-col gap-1 md:items-end">
           <Button
             size="lg"
