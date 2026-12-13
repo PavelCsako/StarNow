@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Clapperboard, Film, Loader2, Music, Plus, Send, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clapperboard, Film, Loader2, Music, Plus, RotateCcw, Send, X } from "lucide-react";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { listFiles } from "@/lib/storage";
 import { formatDate, formatTime } from "@/lib/format";
 import { clipAudience, LABELS, type Campaign, type Clip, type Drop, type FanPage, type Scene } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -130,6 +130,8 @@ export function DropSender() {
   const [result, setResult] = useState<Result | null>(null);
   // Fără fișiere randate, drop-ul pleacă doar dacă e bifat explicit (test pentru telefoane, Realtime).
   const [allowEmpty, setAllowEmpty] = useState(false);
+  // Paginile aprobate pe care managerul le-a scos din drop-ul ăsta (implicit pleacă la toate).
+  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
 
   const load = useCallback(async () => {
     if (!campaign) return;
@@ -153,6 +155,14 @@ export function DropSender() {
   const scenes = data?.scenes ?? [];
   const pages = data?.pages ?? [];
   const drops = data?.drops ?? [];
+  const recipients = pages.filter((p) => !excluded.has(p.id));
+  const toggleRecipient = (id: string) =>
+    setExcluded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const renderedCount = scenes.filter((s) => s.rendered).length + (data?.snippetRendered ? 1 : 0);
   const plannedCount = scenes.length + 1;
   const reelCount = data?.reels.length ?? 0;
@@ -160,7 +170,7 @@ export function DropSender() {
   const titleValue = title ?? `Behind the scenes · partea ${drops.length + 1}`;
   const customInvalid = mode === "custom" && !custom;
   const canSend =
-    data !== null && pages.length > 0 && !busy && !customInvalid && titleValue.trim().length > 0 && (renderedCount > 0 || reelCount > 0 || allowEmpty);
+    data !== null && recipients.length > 0 && !busy && !customInvalid && titleValue.trim().length > 0 && (renderedCount > 0 || reelCount > 0 || allowEmpty);
 
   async function moveScene(sceneId: string, destination: "kit" | "artist") {
     if (!supabase) return;
@@ -177,7 +187,7 @@ export function DropSender() {
     if (!supabase || !campaign || !data) return;
     setBusy(true);
     try {
-      await sendDrop(supabase, campaign, data);
+      await sendDrop(supabase, campaign, data, recipients);
     } catch (error) {
       toast.error("Drop-ul nu a plecat", { description: friendlyError(error instanceof Error ? error.message : String(error)) });
     } finally {
@@ -186,7 +196,7 @@ export function DropSender() {
     }
   }
 
-  async function sendDrop(db: NonNullable<typeof supabase>, campaign: Campaign, data: Data) {
+  async function sendDrop(db: NonNullable<typeof supabase>, campaign: Campaign, data: Data, targets: FanPage[]) {
     // Pleacă doar fișierele care există în Storage. Fără niciunul, doar căile planificate (testul bifat).
     const onlyRendered = data.snippetRendered || data.scenes.some((s) => s.rendered) || data.reels.length > 0;
     const kitScenes = onlyRendered ? data.scenes.filter((s) => s.rendered) : data.scenes;
@@ -215,8 +225,8 @@ export function DropSender() {
       return;
     }
     // Fiecare pagină: reel-urile ei gata editate, combinația ei de scene și snippetul.
-    const pageReels = data.pages.map((_, i) => pickReels(data.reels, i));
-    const rows = data.pages.map((page, i) => ({
+    const pageReels = targets.map((_, i) => pickReels(data.reels, i));
+    const rows = targets.map((page, i) => ({
       drop_id: drop.id as string,
       fan_page_id: page.id,
       files: [...head, ...pageReels[i], ...pickScenes(kitPaths, i)],
@@ -230,7 +240,7 @@ export function DropSender() {
     }
     toast.success(`Drop trimis la ${rows.length} ${rows.length === 1 ? "pagină" : "pagini"}`);
     setResult(
-      data.pages.map((p, i) => ({
+      targets.map((p, i) => ({
         id: p.id,
         handle: p.handle,
         platform: p.platform,
@@ -240,6 +250,7 @@ export function DropSender() {
     );
     setTitle(null);
     setDescription("");
+    setExcluded(new Set()); // următorul drop pleacă din nou la toate paginile
     await load();
   }
 
@@ -356,23 +367,54 @@ export function DropSender() {
           <CardHeader>
             <CardTitle>Destinatarii</CardTitle>
             <CardDescription>
-              {data === null ? "Se încarcă…" : `${pages.length} ${pages.length === 1 ? "pagină aprobată" : "pagini aprobate"}`}
+              {data === null
+                ? "Se încarcă…"
+                : excluded.size === 0 || pages.length === 0
+                  ? `Pleacă la toate cele ${pages.length} ${pages.length === 1 ? "pagină aprobată" : "pagini aprobate"}`
+                  : `Pleacă la ${recipients.length} din ${pages.length} pagini aprobate`}
             </CardDescription>
+            {pages.length > 0 && (
+              <CardAction className="flex gap-1">
+                <Button variant="ghost" size="sm" disabled={excluded.size === 0} onClick={() => setExcluded(new Set())}>
+                  <RotateCcw />
+                  Toate
+                </Button>
+                <Button variant="ghost" size="sm" disabled={recipients.length === 0} onClick={() => setExcluded(new Set(pages.map((p) => p.id)))}>
+                  Niciuna
+                </Button>
+              </CardAction>
+            )}
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {pages.length > 0 && (
-              <ul className="flex max-h-56 flex-col divide-y divide-line overflow-y-auto text-sm">
-                {pages.map((p) => (
-                  <li key={p.id} className="flex items-center gap-2 py-1.5">
-                    <span className="min-w-0 flex-1 truncate font-medium text-fan">{p.handle}</span>
-                    <span className="text-xs text-muted-foreground">{LABELS.platform[p.platform]}</span>
-                    <span className="w-16 text-right text-xs tabular-nums text-muted-foreground">
-                      {new Intl.NumberFormat("ro-RO").format(p.followers)}
-                    </span>
-                    <Badge variant="outline">{p.trust_score ?? "–"}</Badge>
-                  </li>
-                ))}
+              <ul className="flex max-h-72 flex-col divide-y divide-line overflow-y-auto text-sm">
+                {pages.map((p) => {
+                  const out = excluded.has(p.id);
+                  return (
+                    <li key={p.id} className={`flex items-center gap-2 py-1.5 transition-opacity ${out ? "opacity-45" : ""}`}>
+                      <span className={`min-w-0 flex-1 truncate font-medium ${out ? "text-muted-foreground line-through" : "text-fan"}`}>{p.handle}</span>
+                      <span className="text-xs text-muted-foreground">{LABELS.platform[p.platform]}</span>
+                      <span className="w-16 text-right text-xs tabular-nums text-muted-foreground">
+                        {new Intl.NumberFormat("ro-RO").format(p.followers)}
+                      </span>
+                      <Badge variant="outline">{p.trust_score ?? "–"}</Badge>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => toggleRecipient(p.id)}
+                        aria-label={out ? `Adaugă înapoi @${p.handle}` : `Scoate @${p.handle} din drop`}
+                        title={out ? "Adaugă înapoi" : "Scoate din drop"}
+                        className={out ? "text-brand" : "text-muted-foreground hover:text-destructive"}
+                      >
+                        {out ? <Plus /> : <X />}
+                      </Button>
+                    </li>
+                  );
+                })}
               </ul>
+            )}
+            {data !== null && pages.length > 0 && recipients.length === 0 && (
+              <p className="text-sm text-amber-700 dark:text-amber-300">Ai scos toate paginile: apasă „Toate” ca drop-ul să aibă destinatari.</p>
             )}
             <p className="text-sm text-muted-foreground">
               Paginile primesc reel-uri și combinații de scene diferite, ca postările să fie originale.
@@ -438,7 +480,9 @@ export function DropSender() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button size="lg" className="h-12 px-8 text-base" disabled={!canSend} onClick={() => void send()}>
                 {busy ? <Loader2 className="animate-spin" /> : <Send />}
-                Trimite drop
+                {recipients.length > 0 && recipients.length < pages.length
+                  ? `Trimite la ${recipients.length} ${recipients.length === 1 ? "pagină" : "pagini"}`
+                  : "Trimite drop"}
               </Button>
               <p className="text-xs text-muted-foreground">Pe scenă: apasă doar după ce telefoanele arată „Conectat”.</p>
             </div>

@@ -364,7 +364,7 @@ export function SnippetEditor() {
           {songState === "missing" ? (
             <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-line p-6">
               <p className="text-sm text-muted-foreground">
-                Piesa nu e încărcată încă. Urc-o aici sau din{" "}
+                Piesa nu e încă încărcată. Urc-o aici sau din{" "}
                 <Link href="/artist/campanie" className="text-brand underline-offset-4 hover:underline">
                   Piesa și filmările
                 </Link>

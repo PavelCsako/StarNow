@@ -238,7 +238,12 @@ h2.font-heading {
   margin-bottom: 0.12em;
 }
 h1.font-heading {
-  font-size: clamp(2.6rem, 6.4vw, 4.75rem);
+  font-size: clamp(2.4rem, 5.6vw, 4rem);
+}
+/* Textul de sub titlu: rânduri de lungime citibilă, nu pe toată lățimea paginii. */
+h1.font-heading + p {
+  max-width: 62ch;
+  text-wrap: pretty;
 }
 h2.font-heading {
   font-size: clamp(1.7rem, 2.8vw, 2.25rem);
@@ -471,6 +476,25 @@ h2.font-heading {
 .sn-fade-edges {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.sn-marquee {
+  will-change: transform;
+}
+
+/* Pe telefon prima pagină e mai ușoară: aurora și luminile verzi stau pe loc, benzile cu artiști nu mai au mască
+   (masca peste o bandă animată face Safari pe iPhone să piardă pozele), iar titlul nu mai are umbră. */
+@media (pointer: coarse), (max-width: 640px) {
+  .sn-aurora i,
+  .sn-lights i {
+    animation: none;
+  }
+  .sn-fade-edges {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .dark .sn-aurora-text {
+    filter: none;
+  }
 }
 
 /* Intrarea: cardurile apar pe rând, o singură dată. */

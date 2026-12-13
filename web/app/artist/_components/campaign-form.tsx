@@ -285,8 +285,8 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
         <CardHeader>
           <CardTitle>Filmările</CardTitle>
           <CardDescription>
-            MP4 sau MOV, orizontal (ideal 4K), din toată ziua de filmare: duble, behind the scenes, greșeli. Maximum{" "}
-            {MAX_UPLOAD_MB} MB pe fișier.
+            MP4 sau MOV, orizontal (ideal 4K), din toată ziua de filmare: duble, behind the scenes, greșeli. Un fișier
+            urcă până la {MAX_UPLOAD_MB} MB; filmările mai mari se procesează direct pe calculatorul de montaj.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -334,8 +334,8 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
             <p className="flex gap-2 rounded-xl border border-line bg-muted p-3 text-xs text-muted-foreground">
               <HardDrive className="mt-0.5 size-4 shrink-0" />
               <span>
-                {localItems.length === 1 ? "O filmare are" : `${localItems.length} filmări au`} peste {MAX_UPLOAD_MB} MB.
-                Fișierele mai mari de {MAX_UPLOAD_MB} MB le adaugă echipa tehnică direct în montaj.
+                {localItems.length === 1 ? "O filmare are" : `${localItems.length} filmări au`} peste {MAX_UPLOAD_MB} MB și{" "}
+                se procesează direct pe calculatorul de montaj, fără să urce pe site.
               </span>
             </p>
           )}
@@ -406,11 +406,12 @@ function StatusBadge({ item }: { item: FootageItem }) {
     case "uploaded":
       return <Badge>Încărcat</Badge>;
     case "local":
-      return <Badge variant="outline">Pregătit</Badge>;
+      return <Badge variant="outline">Pe calculatorul de montaj</Badge>;
     case "error":
       return <Badge variant="destructive">Eroare</Badge>;
   }
 }
+
 
 /** Durata și rezoluția unei filmări, citite din browser. Pot lipsi (de exemplu HEVC pe Windows). */
 function probeVideo(file: File): Promise<Pick<FootageItem, "duration" | "width" | "height">> {

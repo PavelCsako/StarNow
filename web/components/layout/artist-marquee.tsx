@@ -14,9 +14,20 @@ type Face = { id: string; name: string; image_url: string };
 
 // Proporții diferite, ca banda să arate a colaj, nu a grilă.
 const SHAPES = ["aspect-[4/5]", "aspect-[21/20]", "aspect-[9/10]", "aspect-[5/6]"] as const;
+const PHONE_FACES = 8;
 
 export function ArtistMarquee({ children }: { children: React.ReactNode }) {
   const [faces, setFaces] = useState<Face[]>([]);
+  // Pe telefon fiecare bandă are cel mult PHONE_FACES poze: o bandă cu toți artiștii, de două ori la rând,
+  // e un strat animat lat de mii de pixeli, pe care Safari pe iPhone îl aruncă din memorie (pozele dispar).
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(pointer: coarse), (max-width: 640px)");
+    const update = () => setPhone(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -37,8 +48,9 @@ export function ArtistMarquee({ children }: { children: React.ReactNode }) {
 
   const ready = faces.length >= 4;
   // Două benzi: artiștii de pe poziții pare sus, cei de pe poziții impare jos, ca să nu se repete unul sub altul.
-  const top = faces.filter((_, i) => i % 2 === 0);
-  const bottom = faces.filter((_, i) => i % 2 === 1);
+  const limit = phone ? PHONE_FACES : Infinity;
+  const top = faces.filter((_, i) => i % 2 === 0).slice(0, limit);
+  const bottom = faces.filter((_, i) => i % 2 === 1).slice(0, limit);
 
   return (
     <>

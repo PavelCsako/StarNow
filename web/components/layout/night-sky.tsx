@@ -159,8 +159,13 @@ export function NightSky() {
       }
     }
 
+    // Pe telefon cerul e mai ușor: rezoluție mai mică și ~30 de cadre pe secundă, ca să rămână memorie
+    // și timp pentru pozele artiștilor (altfel Safari pe iPhone nu le mai desenează).
+    const phone = window.matchMedia("(pointer: coarse), (max-width: 640px)").matches;
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Pe telefon bara de adresă schimbă înălțimea la derulare: nu refacem canvasul pentru câțiva pixeli.
+      if (phone && width === window.innerWidth && Math.abs(height - window.innerHeight) < 120 && stars.length) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.round(width * dpr);
@@ -174,9 +179,13 @@ export function NightSky() {
       if (calm) draw(performance.now());
     };
 
+    let lastDraw = 0;
     const loop = (now: number) => {
       if (!running) return;
-      draw(now);
+      if (!phone || now - lastDraw >= 32) {
+        lastDraw = now;
+        draw(now);
+      }
       frame = window.requestAnimationFrame(loop);
     };
     const start = () => {
