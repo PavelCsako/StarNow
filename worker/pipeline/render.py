@@ -160,7 +160,10 @@ def run(db, job):
         scor, motive = checks.scor_viral(plan, info, verificari["probleme"], _energy(plan), _face_ratio(plan, hints),
                                          effects.POLISH.get(info["style"], 0))
         verificari.update({"stil": info["style"], "efecte": info["effects"], "motive": motive})
-        return info, verificari, scor, motive, media.duration(info["song"])
+        # upload-ul tot aici, în paralel cu montajele celelalte
+        files = (storage.upload(db, "clips", info["song"], f"{campaign_id}/{clip_id}_song.mp4"),
+                 storage.upload(db, "clips", info["nosong"], f"{campaign_id}/{clip_id}_nosong.mp4"))
+        return info, verificari, scor, motive, media.duration(info["song"]), files
 
     rows = []
     _progress(db, job, f"montaj: 0/{len(jobs)} clipuri")
@@ -168,9 +171,7 @@ def run(db, job):
         futures = {pool.submit(make, item): item for item in jobs}
         for fut in as_completed(futures):
             plan, clip_id, main_id, texts, hook = futures[fut]
-            info, verificari, scor, motive, durata = fut.result()
-            file_song = storage.upload(db, "clips", info["song"], f"{campaign_id}/{clip_id}_song.mp4")
-            file_nosong = storage.upload(db, "clips", info["nosong"], f"{campaign_id}/{clip_id}_nosong.mp4")
+            info, verificari, scor, motive, durata, (file_song, file_nosong) = fut.result()
 
             audience = plan.get("role", "artist")
             if audience == "artist" and verificari["probleme"]:

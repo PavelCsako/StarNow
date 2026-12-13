@@ -60,7 +60,7 @@ FONT = os.getenv("SUBTITLE_FONT", "Arial")
 TIMEZONE = os.getenv("TIMEZONE", "Europe/Bucharest")
 POLL_SECONDS = int(os.getenv("POLL_SECONDS", "5"))
 # Câte clipuri se randează deodată (procese FFmpeg în paralel). 3 merge bine pe un laptop cu 8 nuclee.
-RENDER_PARALLEL = int(os.getenv("RENDER_PARALLEL", "3"))
+RENDER_PARALLEL = int(os.getenv("RENDER_PARALLEL", "4"))
 
 # Formatul clipului (plan/hackathon.md → Contractele: MP4 H.264, 1080×1920, AAC)
 WIDTH, HEIGHT, FPS = 1080, 1920, 30
