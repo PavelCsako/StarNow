@@ -1,6 +1,7 @@
 "use client";
 
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { useId, useState } from "react";
+import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -183,6 +184,15 @@ export function FanPageFilters({
 }) {
   const set = <K extends keyof Filters>(key: K, value: Filters[K]) => onChange({ ...filters, [key]: value });
   const active = activeCount(filters);
+  // Pliat: doar căutarea, sortarea, platformele și „Doar recomandate”. Desfăcut: și pragurile, sursa, avertismentele.
+  const [open, setOpen] = useState(false);
+  const moreId = useId();
+  const hiddenActive =
+    Number(filters.minFollowers > 0) +
+    Number(filters.minScore > 0) +
+    Number(filters.minEngagement > 0) +
+    Number(filters.source !== "all") +
+    Number(filters.noWarnings);
   const togglePlatform = (p: Platform) =>
     set("platforms", filters.platforms.includes(p) ? filters.platforms.filter((x) => x !== p) : [...filters.platforms, p]);
 
@@ -213,6 +223,22 @@ export function FanPageFilters({
             ))}
           </SelectContent>
         </Select>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={moreId}
+          onClick={() => setOpen((v) => !v)}
+          className={cn(
+            "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm transition-colors",
+            open || hiddenActive > 0 ? "border-role-manager bg-role-manager/15 text-foreground" : "border-line text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {open ? "Mai puține filtre" : "Mai multe filtre"}
+          {hiddenActive > 0 && (
+            <span className="grid size-5 place-items-center rounded-full bg-role-manager text-xs font-semibold text-role-manager-ink">{hiddenActive}</span>
+          )}
+          <ChevronDown className={cn("size-4 transition-transform duration-200", open && "rotate-180")} aria-hidden />
+        </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -221,7 +247,12 @@ export function FanPageFilters({
             {LABELS.platform[p]}
           </Chip>
         ))}
-        <span className="mx-1 hidden h-5 w-px bg-line sm:block" aria-hidden />
+        <Chip on={filters.recommendedOnly} onClick={() => set("recommendedOnly", !filters.recommendedOnly)}>
+          Doar recomandate
+        </Chip>
+      </div>
+
+      <div id={moreId} hidden={!open} className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
         <StepSelect label="Urmăritori" value={filters.minFollowers} steps={FOLLOWER_STEPS} format={(n) => `${compact.format(n)}+`} onChange={(n) => set("minFollowers", n)} />
         <StepSelect label="Scor" value={filters.minScore} steps={SCORE_STEPS} format={(n) => `${n}+`} onChange={(n) => set("minScore", n)} />
         <StepSelect label="Engagement" value={filters.minEngagement} steps={ENGAGEMENT_STEPS} format={(n) => `${Math.round(n * 100)}%+`} onChange={(n) => set("minEngagement", n)} />
@@ -237,9 +268,6 @@ export function FanPageFilters({
             ))}
           </SelectContent>
         </Select>
-        <Chip on={filters.recommendedOnly} onClick={() => set("recommendedOnly", !filters.recommendedOnly)}>
-          Doar recomandate
-        </Chip>
         <Chip on={filters.noWarnings} onClick={() => set("noWarnings", !filters.noWarnings)}>
           Fără avertismente
         </Chip>
