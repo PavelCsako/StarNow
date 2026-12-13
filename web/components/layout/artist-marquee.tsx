@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { artistImage, fallbackToOriginal } from "@/lib/artist-image";
 
 // Colajul de pe prima pagină: pozele artiștilor Global Records pe două benzi care curg continuu de la dreapta
 // la stânga (cea de jos puțin mai încet), ca pe globalrecords.com. Ce primește ca `children` (titlul și zonele)
@@ -65,7 +66,7 @@ function Band({ faces, duration, offset = false, label }: { faces: Face[]; durat
             )}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={face.image_url} alt="" decoding="async" draggable={false} className="size-full object-cover object-top" />
+            <img src={artistImage(face.image_url, 384)} onError={fallbackToOriginal(face.image_url)} alt="" decoding="async" draggable={false} className="size-full object-cover object-top" />
             <div
               className="absolute inset-0"
               style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.78) 100%)" }}

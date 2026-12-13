@@ -3,6 +3,7 @@
 import type { Account } from "@/lib/accounts";
 import { managerInitials, type Manager, type ManagerWithArtists } from "@/lib/managers";
 import { cn } from "@/lib/utils";
+import { artistImage, fallbackToOriginal } from "@/lib/artist-image";
 
 // Roster-ul Global Records, comun pentru Portofoliu și Acces: poza (cerc), numele, contul de artist și managerul lui.
 
@@ -56,7 +57,7 @@ export function ArtistAvatar({
   if (artist.image_url) {
     // Poza vine de pe globalrecords.com (o afișăm, nu o copiem): <img> simplu, fără next/image.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={artist.image_url} alt={artist.name} style={style} className={cn("shrink-0 rounded-full object-cover", className)} draggable={false} />;
+    return <img src={artistImage(artist.image_url, size <= 40 ? 96 : 256)} onError={fallbackToOriginal(artist.image_url)} alt={artist.name} loading="lazy" decoding="async" style={style} className={cn("shrink-0 rounded-full object-cover", className)} draggable={false} />;
   }
   return (
     <span style={{ ...style, fontSize: size / 3 }} className={cn("flex shrink-0 items-center justify-center rounded-full bg-muted font-medium text-muted-foreground", className)}>
