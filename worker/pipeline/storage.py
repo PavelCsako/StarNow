@@ -1,10 +1,15 @@
 """Urcarea fișierelor în Supabase Storage (bucket-urile clips și kits)."""
 
+import threading
+import time
 from pathlib import Path
 
 CONTENT_TYPES = {".mp4": "video/mp4", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".json": "application/json",
                  ".jpg": "image/jpeg"}
 MAX_BYTES = 50 * 1024 * 1024  # limita pe fișier din bucket-uri (supabase/schema.sql)
+
+
+_upload_lock = threading.Lock()
 
 
 def upload(db, bucket: str, local: Path, remote: str) -> str:
@@ -13,11 +18,19 @@ def upload(db, bucket: str, local: Path, remote: str) -> str:
     size = local.stat().st_size
     if size > MAX_BYTES:
         raise ValueError(f"{local.name} are {size / 1e6:.0f} MB, peste limita de 50 MB din Storage")
-    db.storage.from_(bucket).upload(
-        path=remote,
-        file=local.read_bytes(),
-        file_options={"content-type": CONTENT_TYPES.get(local.suffix.lower(), "application/octet-stream"), "upsert": "true"},
-    )
+    data = local.read_bytes()
+    options = {"content-type": CONTENT_TYPES.get(local.suffix.lower(), "application/octet-stream"), "upsert": "true"}
+    # Un singur upload odată (montajele rulează în paralel, dar conexiunea spre Storage nu suportă
+    # mai multe fișiere deodată) și până la 3 încercări dacă rețeaua cade.
+    for attempt in range(3):
+        try:
+            with _upload_lock:
+                db.storage.from_(bucket).upload(path=remote, file=data, file_options=options)
+            return f"{bucket}/{remote}"
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(1.5 * (attempt + 1))
     return f"{bucket}/{remote}"
 
 
