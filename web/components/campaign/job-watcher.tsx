@@ -4,12 +4,15 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useOptionalCampaign } from "@/components/campaign/campaign-context";
+import { friendlyJobError } from "@/lib/job-error";
 import { supabase } from "@/lib/supabase";
 import { clipAudience, type Clip, type Job } from "@/lib/types";
 
 // Urmărește montajul campaniei oriunde ești în aplicație. Când se termină generarea clipurilor,
 // apare o notificare care rămâne pe ecran, cu butonul „Vezi reel-urile”.
 const POLL_MS = 4000;
+// Notificările montajului apar jos, în dreapta (al doilea <Toaster id="jobs"> din app/layout.tsx).
+const JOBS_TOASTER = "jobs";
 
 type JobRow = Pick<Job, "id" | "type" | "status" | "error">;
 
@@ -48,6 +51,12 @@ function systemNotify(title: string, body: string) {
   }
 }
 
+/** Motivul eșecului pe înțeles; când nu știm motivul, doar îndemnul de a reîncerca (titlul spune deja că n-a mers). */
+function failureDetail(error: string | null): string {
+  const reason = friendlyJobError(error);
+  return reason === friendlyJobError(null) ? "Încearcă din nou în câteva momente." : reason;
+}
+
 /** Cere voie pentru notificările sistemului (apelat la apăsarea butonului care pornește montajul). */
 export function askNotificationPermission() {
   if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "default") {
@@ -84,6 +93,7 @@ export function JobWatcher({ clipsHref = "/artist/noi" }: { clipsHref?: string }
                 : "Montajul s-a terminat.";
               toast.success("Reel-urile sunt gata", {
                 id: `render-${job.id}`,
+                toasterId: JOBS_TOASTER,
                 description,
                 duration: Infinity,
                 action: { label: "Vezi reel-urile", onClick: () => router.push(clipsHref) },
@@ -93,12 +103,14 @@ export function JobWatcher({ clipsHref = "/artist/noi" }: { clipsHref?: string }
           } else if (job.status === "done" && job.type === "analyze") {
             toast.info("Filmările sunt analizate", {
               id: `analyze-${job.id}`,
+              toasterId: JOBS_TOASTER,
               description: "Acum se montează reel-urile. Te anunțăm când sunt gata.",
             });
           } else if (job.status === "failed") {
             toast.error(job.type === "render" ? "Montajul nu a mers" : "Analiza filmărilor nu a mers", {
               id: `failed-${job.id}`,
-              description: "Încearcă din nou în câteva momente.",
+              toasterId: JOBS_TOASTER,
+              description: failureDetail(job.error),
             });
           }
         }

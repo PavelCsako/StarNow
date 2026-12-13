@@ -49,6 +49,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </AuthProvider>
           {/* Notificări: import { toast } from "sonner"; toast.success("Drop primit!") */}
           <Toaster position="top-center" richColors />
+          {/* Notificările montajului (reel-uri gata, analiză terminată, montaj eșuat): jos, în dreapta */}
+          <Toaster id="jobs" position="bottom-right" richColors />
         </ThemeProvider>
       </body>
     </html>

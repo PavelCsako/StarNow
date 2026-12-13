@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, FileAudio, FileVideo, HardDrive, Loader2, Trash2, Upload } from "lucide-react";
+import { CheckCircle2, FileAudio, FileVideo, HardDrive, Loader2, Sparkles, Trash2, Upload } from "lucide-react";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { DEMO_ARTIST_ID } from "@/lib/demo";
 import { newId } from "@/lib/id";
+import { startMontage } from "@/lib/start-montage";
 import { fileExtension, listFiles, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, safeFileName, uploadWithProgress } from "@/lib/storage";
 import { formatBytes, formatSeconds } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -66,6 +67,8 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
   const [dragging, setDragging] = useState(false);
   // După prima salvare a unei campanii noi, următoarele apăsări doar reîncearcă upload-urile, pe același ID.
   const [createdId, setCreatedId] = useState<string | null>(null);
+  // Ce a urcat deja în sesiunea asta (piesa, filmările), ca butonul „Pornește montajul” să apară și la reîncercări.
+  const [sessionUploads, setSessionUploads] = useState({ song: false, footage: 0 });
   const counter = useRef(0);
 
   // În modul „editare” verificăm ce e deja în Storage: piesa și filmările urcate.
@@ -146,6 +149,7 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
     const existingId = editing?.id ?? createdId;
     const id = existingId ?? newId();
     let failed = 0;
+    let uploadedFootage = 0;
     try {
       const fields = { song_title: title.trim(), release_date: releaseDate, lyrics: lyrics.trim() || null };
       const saved = existingId
@@ -170,17 +174,30 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
             updateItem(item.key, { progress }),
           );
           updateItem(item.key, { status: "uploaded", progress: 100 });
+          uploadedFootage += 1;
         } catch (error) {
           failed += 1;
           updateItem(item.key, { status: "error", error: errorText(error) });
         }
       }
 
+      const uploads = { song: sessionUploads.song || Boolean(song), footage: sessionUploads.footage + uploadedFootage };
+      setSessionUploads(uploads);
+      const hasSong = uploads.song || Boolean(stored?.song);
+      const hasFootage = uploads.footage > 0 || (stored?.footage.length ?? 0) > 0;
+
       await reload();
       select(id);
       if (failed > 0) {
         toast.warning(`Campania e salvată, dar ${failed} ${failed === 1 ? "filmare n-a urcat" : "filmări n-au urcat"}`, {
           description: "Apasă din nou pe Salvează ca să reîncerci.",
+        });
+      } else if (hasSong && hasFootage) {
+        // Piesa și filmările sunt urcate: montajul pornește dintr-un singur clic, direct din notificare.
+        toast.success(mode === "new" ? "Campania e creată" : "Campania e salvată", {
+          description: "Piesa și filmările sunt încărcate. Poți porni montajul reel-urilor.",
+          duration: 30_000,
+          action: { label: "Pornește montajul", onClick: () => void launchMontage(id) },
         });
       } else {
         toast.success(mode === "new" ? "Campania e creată" : "Campania e salvată");
@@ -198,6 +215,16 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
     } finally {
       setSaving(false);
     }
+  }
+
+  async function launchMontage(campaignId: string) {
+    const error = await startMontage(campaignId);
+    if (error) {
+      toast.error("Nu am putut porni montajul", { description: error });
+      return;
+    }
+    toast.success("Montajul a pornit. Primești o notificare când reel-urile sunt gata.");
+    router.push("/artist/noi");
   }
 
   const lyricsLines = lyrics.split("\n").filter((line) => line.trim()).length;
@@ -351,6 +378,13 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
                 ))}
               </div>
             </div>
+          )}
+
+          {(footage.length > 0 || (stored?.footage.length ?? 0) > 0) && (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Sparkles className="size-4 shrink-0 text-brand" aria-hidden />
+              După salvare, apasă „Pornește montajul”.
+            </p>
           )}
         </CardContent>
       </Card>

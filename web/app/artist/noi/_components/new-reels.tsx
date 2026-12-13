@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeftRight, ArrowRight, Download, Loader2, Sparkles, Upload } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Download, Loader2, Sparkles, Upload, Wand2 } from "lucide-react";
+import { fetchMontageReadiness, startMontage, type MontageReadiness } from "@/lib/start-montage";
 import { supabase } from "@/lib/supabase";
 import { clipAudience, type ClipAudience } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,8 @@ import {
 } from "../../clipuri/_components/clip-shared";
 
 // Reel-urile din ultimul montaj al campaniei, gata de văzut, descărcat sau mutat între contul tău și fan page-uri.
+// Doar reel-urile montate de AI (au un stil de montaj în checks.stil); reel-urile alese de mână
+// pentru demo (checks.demo_reel) rămân doar în „Toate clipurile”.
 
 // Clipurile făcute la cel mult 15 minute de cel mai nou sunt din același montaj.
 const BATCH_WINDOW_MS = 15 * 60 * 1000;
@@ -54,6 +57,10 @@ const DATE_FORMAT = new Intl.DateTimeFormat("ro-RO", {
   minute: "2-digit",
 });
 
+function isAiEdited(clip: ClipRow): boolean {
+  return typeof checksOf(clip).stil === "string";
+}
+
 function byScore(a: ClipRow, b: ClipRow): number {
   return (b.potential_score ?? -1) - (a.potential_score ?? -1);
 }
@@ -63,6 +70,8 @@ export function NewReels() {
   const [clips, setClips] = useState<ClipRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [job, setJob] = useState<ActiveJob>({ active: false, progress: null });
+  const [readiness, setReadiness] = useState<MontageReadiness | null>(null);
+  const [starting, setStarting] = useState(false);
 
   useEffect(() => {
     if (!campaign) return;
@@ -77,6 +86,9 @@ export function NewReels() {
     });
     void fetchActiveJob(campaign.id).then((next) => {
       if (!cancelled) setJob(next);
+    });
+    void fetchMontageReadiness(campaign).then((next) => {
+      if (!cancelled) setReadiness(next);
     });
     return () => {
       cancelled = true;
@@ -131,12 +143,26 @@ export function NewReels() {
     toast.success(next === "fan" ? "Reel-ul pleacă la fan page-uri" : "Reel-ul e acum pe contul tău");
   }
 
+  async function launchMontage() {
+    if (!campaign) return;
+    setStarting(true);
+    const error = await startMontage(campaign.id);
+    setStarting(false);
+    if (error) {
+      toast.error("Nu am putut porni montajul", { description: error });
+      return;
+    }
+    toast.success("Montajul a pornit. Primești o notificare când reel-urile sunt gata.");
+    setJob({ active: true, progress: null });
+  }
+
   const batch = useMemo(() => {
-    if (!clips?.length) return null;
-    const times = clips.map((c) => Date.parse(c.created_at)).filter((t) => !Number.isNaN(t));
+    const edited = clips?.filter(isAiEdited) ?? [];
+    if (!edited.length) return null;
+    const times = edited.map((c) => Date.parse(c.created_at)).filter((t) => !Number.isNaN(t));
     if (times.length === 0) return null;
     const newest = Math.max(...times);
-    const recent = clips.filter((c) => newest - Date.parse(c.created_at) <= BATCH_WINDOW_MS).sort(byScore);
+    const recent = edited.filter((c) => newest - Date.parse(c.created_at) <= BATCH_WINDOW_MS).sort(byScore);
     return {
       when: DATE_FORMAT.format(new Date(newest)),
       artist: recent.filter((c) => clipAudience(c) === "artist"),
@@ -191,7 +217,12 @@ export function NewReels() {
           ))}
         </div>
       ) : !batch ? (
-        <EmptyState rendering={job.active} />
+        <EmptyState
+          rendering={job.active}
+          readiness={readiness}
+          starting={starting}
+          onStart={() => void launchMontage()}
+        />
       ) : (
         <>
           <ReelSection
@@ -213,7 +244,18 @@ export function NewReels() {
   );
 }
 
-function EmptyState({ rendering }: { rendering: boolean }) {
+function EmptyState({
+  rendering,
+  readiness,
+  starting,
+  onStart,
+}: {
+  rendering: boolean;
+  readiness: MontageReadiness | null;
+  starting: boolean;
+  onStart: () => void;
+}) {
+  const ready = readiness ? readiness.footage && readiness.song : null;
   return (
     <div className="flex flex-col items-center gap-3 rounded-[20px] border border-line bg-card px-6 py-10 text-center">
       <Sparkles className="size-8 text-brand" aria-hidden />
@@ -226,16 +268,27 @@ function EmptyState({ rendering }: { rendering: boolean }) {
         </>
       ) : (
         <>
-          <p className="font-medium">Niciun reel nou deocamdată</p>
+          <p className="font-medium">Niciun reel nou încă</p>
           <p className="max-w-md text-sm text-muted-foreground">
-            Adaugă filmările campaniei, iar AI-ul îți face reel-urile pentru contul tău și pentru fan page-uri.
+            {ready === false
+              ? readiness?.footage
+                ? "Mai lipsește piesa campaniei. După ce o încarci, AI-ul montează reel-urile."
+                : "Urcă filmările din ziua de filmare, iar AI-ul îți face reel-urile pentru contul tău și pentru fan page-uri."
+              : "AI-ul analizează filmările și montează reel-urile pentru contul tău și pentru fan page-uri. Durează câteva minute; primești o notificare când sunt gata."}
           </p>
-          <Button asChild>
-            <Link href="/artist/campanie">
-              <Upload data-icon="inline-start" />
-              Încarcă filmări și pornește montajul
-            </Link>
-          </Button>
+          {ready === false ? (
+            <Button asChild>
+              <Link href="/artist/campanie">
+                <Upload data-icon="inline-start" />
+                {readiness?.footage ? "Încarcă piesa" : "Încarcă filmările"}
+              </Link>
+            </Button>
+          ) : (
+            <Button disabled={ready === null || starting} onClick={onStart}>
+              {starting ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Wand2 data-icon="inline-start" />}
+              Generează reel-urile
+            </Button>
+          )}
         </>
       )}
     </div>

@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { askNotificationPermission } from "@/components/campaign/job-watcher";
-import { CheckCircle2, Circle, Loader2, Sparkles, Wand2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, Loader2, Sparkles, Upload, Wand2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { listFiles } from "@/lib/storage";
 import { daysUntil, formatDate, formatSeconds, formatTime } from "@/lib/format";
+import { friendlyJobError } from "@/lib/job-error";
+import { RENDER_PAYLOAD, startMontage } from "@/lib/start-montage";
 import { clipAudience, LABELS, type Campaign, type Clip, type Job, type Platform, type Scene, type Snippet } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -96,19 +98,28 @@ export function CampaignOverview() {
   async function addJobs(types: ("analyze" | "render")[]) {
     if (!supabase || !campaign) return;
     setBusy(true);
-    askNotificationPermission(); // ca notificarea „Reel-urile sunt gata” să apară și când fereastra e în spate
-    // Câte un insert pe rând, ca `created_at` să păstreze ordinea (worker-ul ia joburile după created_at).
-    for (const type of types) {
+    if (types.length > 1) {
+      // Montajul complet: analiza filmărilor, apoi reel-urile (lib/start-montage.ts).
+      const error = await startMontage(campaign.id);
+      if (error) {
+        toast.error("Nu am putut porni montajul", { description: error });
+        setBusy(false);
+        return;
+      }
+      toast.success("Montajul a pornit", { description: "Primești o notificare când reel-urile sunt gata." });
+    } else {
+      askNotificationPermission(); // ca notificarea „Reel-urile sunt gata” să apară și când fereastra e în spate
+      const type = types[0];
       const { error } = await supabase
         .from("jobs")
-        .insert({ campaign_id: campaign.id, type, payload: type === "render" ? { max_clips: 14, artist_clips: 5 } : {} });
+        .insert({ campaign_id: campaign.id, type, payload: type === "render" ? { ...RENDER_PAYLOAD } : {} });
       if (error) {
         toast.error("Nu am putut porni montajul", { description: "Încearcă din nou în câteva momente." });
         setBusy(false);
         return;
       }
+      toast.success(`${JOB_LABEL[type]}: în coadă`);
     }
-    toast.success(types.length > 1 ? "Analiza și generarea clipurilor au intrat în coadă" : `${JOB_LABEL[types[0]]}: în coadă`);
     setBusy(false);
     await load();
   }
@@ -123,9 +134,23 @@ export function CampaignOverview() {
   const fanClips = (data?.clips.length ?? 0) - artistClips.length;
   const approvedClips = artistClips.filter((c) => c.status !== "draft").length;
   const jobRunning = activeJobs || busy;
+  const footageReady = (data?.footageInStorage ?? 0) > 0 || (data?.scenes.length ?? 0) > 0;
+  const songReady = Boolean(data?.songInStorage);
+  const activeJob = data?.jobs.find((j) => j.status === "running") ?? data?.jobs.find((j) => j.status === "queued");
+  const activeProgress =
+    activeJob?.status === "running" && typeof activeJob.payload?.progress === "string" ? activeJob.payload.progress : null;
+  const visibleJobs = data ? hideStaleFailures(data.jobs) : [];
 
   return (
     <>
+      <MontageCta
+        loading={!data}
+        running={jobRunning}
+        progress={activeProgress}
+        footageReady={footageReady}
+        songReady={songReady}
+        onStart={() => void addJobs(["analyze", "render"])}
+      />
       <ArtistHero onQr={() => setStoryOpen(true)} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="flex min-w-0 flex-col gap-4">
@@ -234,9 +259,9 @@ export function CampaignOverview() {
           )}
         </CardHeader>
         <CardContent>
-          {data?.jobs.length ? (
+          {visibleJobs.length ? (
             <ul className="divide-y divide-line">
-              {data.jobs.map((job) => (
+              {visibleJobs.map((job) => (
                 <li key={job.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
                   <Badge variant={JOB_STATUS[job.status].variant}>{JOB_STATUS[job.status].text}</Badge>
                   <span>{JOB_LABEL[job.type]}</span>
@@ -248,7 +273,9 @@ export function CampaignOverview() {
                   {job.status !== "queued" && typeof job.payload?.progress === "string" && (
                     <span className="text-xs text-muted-foreground">{job.payload.progress}</span>
                   )}
-                  {job.error && <span className="w-full text-xs text-destructive">{job.error}</span>}
+                  {(job.status === "failed" || job.error) && (
+                    <span className="w-full text-xs text-destructive">{friendlyJobError(job.error)}</span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -265,6 +292,96 @@ export function CampaignOverview() {
       <ArtistResults />
       {artist && <StoryDialog artistName={artist.name} open={storyOpen} onOpenChange={setStoryOpen} />}
     </>
+  );
+}
+
+/** Ascunde eșecurile mai vechi decât cel mai nou montaj reușit de același tip: nu mai contează. */
+function hideStaleFailures(jobs: Job[]): Job[] {
+  const newestDone = new Map<Job["type"], number>();
+  for (const job of jobs) {
+    if (job.status !== "done") continue;
+    const at = Date.parse(job.created_at);
+    if (!Number.isNaN(at) && at > (newestDone.get(job.type) ?? -Infinity)) newestDone.set(job.type, at);
+  }
+  return jobs.filter((job) => {
+    if (job.status !== "failed") return true;
+    const done = newestDone.get(job.type);
+    return done === undefined || Date.parse(job.created_at) > done;
+  });
+}
+
+/** Cardul mare de sus: pornește montajul, arată cum merge sau trimite la încărcarea filmărilor. */
+function MontageCta({
+  loading,
+  running,
+  progress,
+  footageReady,
+  songReady,
+  onStart,
+}: {
+  loading: boolean;
+  running: boolean;
+  progress: string | null;
+  footageReady: boolean;
+  songReady: boolean;
+  onStart: () => void;
+}) {
+  if (running) {
+    return (
+      <Card className="ring-brand/50" role="status" aria-live="polite">
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <Loader2 className="mt-1 size-6 shrink-0 animate-spin text-brand" aria-hidden />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="font-heading text-lg">Se montează reel-urile…</p>
+              <p className="text-sm text-muted-foreground">
+                {progress ?? "AI-ul analizează filmările. Primești o notificare când reel-urile sunt gata."}
+              </p>
+            </div>
+          </div>
+          <Button asChild size="lg" variant="outline">
+            <Link href="/artist/noi">
+              Vezi reel-urile pe măsură ce apar
+              <ArrowRight data-icon="inline-end" />
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const ready = footageReady && songReady;
+  return (
+    <Card className="ring-brand/50">
+      <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <Sparkles className="mt-1 size-6 shrink-0 text-brand" aria-hidden />
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="font-heading text-lg">{ready || loading ? "Reel-urile campaniei" : "Încarcă filmările și piesa"}</p>
+            <p className="text-sm text-muted-foreground">
+              {ready || loading
+                ? "AI-ul analizează filmările și montează reel-urile pentru contul tău și pentru fan page-uri. Durează câteva minute; primești o notificare când sunt gata."
+                : !footageReady
+                  ? "Urcă filmările din ziua de filmare, apoi AI-ul montează reel-urile pentru contul tău și pentru fan page-uri."
+                  : "Mai lipsește piesa campaniei. După ce o încarci, AI-ul montează reel-urile."}
+            </p>
+          </div>
+        </div>
+        {ready || loading ? (
+          <Button size="lg" disabled={loading} onClick={onStart}>
+            <Wand2 data-icon="inline-start" />
+            Generează reel-urile
+          </Button>
+        ) : (
+          <Button asChild size="lg">
+            <Link href="/artist/campanie">
+              <Upload data-icon="inline-start" />
+              {footageReady ? "Încarcă piesa" : "Încarcă filmările"}
+            </Link>
+          </Button>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
