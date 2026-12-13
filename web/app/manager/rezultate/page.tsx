@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Rezultate" };
 export default function ResultsPage() {
   return (
     <AuthGate roles={["admin", "manager"]}>
-      <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-6 py-6">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 sm:py-8">
         <DashboardScreen />
       </main>
     </AuthGate>

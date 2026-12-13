@@ -5,7 +5,7 @@ import { ManagerHeading } from "./_components/manager-heading";
 // /manager: aprobarea aplicărilor și fan page-urile artistului gestionat. Logica stă în ManagerScreen (client).
 export default function ManagerPage() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 sm:py-8">
       <ManagerHeading />
       <AuthGate roles={["admin", "manager"]}>
         <ManagerScreen />
