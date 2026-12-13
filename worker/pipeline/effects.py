@@ -24,8 +24,10 @@ neschimbate (vezi editor.py). Toate expresiile primesc timpul clipului (0 = înc
 from . import config
 
 # Stilurile pentru clipurile artistului (prima variantă din fiecare tip) și rotația pentru fan page-uri
-ARTIST_STYLE = {"lipsync": "curat", "pov": "cinematic", "teaser": "pop", "challenge": "pop", "countdown": "drop"}
-FAN_STYLES = ["drop", "boom", "glitch", "dream", "beat", "velocity", "cinematic"]
+ARTIST_STYLE = {"lipsync": "curat", "pov": "cinematic", "teaser": "pop", "challenge": "pop", "countdown": "curat"}
+FAN_STYLES = ["drop", "boom", "glitch", "dream", "beat", "velocity"]
+# Stilurile lustruite (contul artistului) și cele cu efecte puternice (fan page-uri)
+ARTIST_LOOK = {"curat", "pop", "cinematic", "vhs", "natural"}
 ORIGINAL_STYLES = {"vhs", "natural", "cinematic"}  # merg și fără beat-uri (sunetul original)
 
 # Cât de „lustruit” e stilul: intră în scorul de potențial (contul artistului vrea clipuri curate)
@@ -58,17 +60,15 @@ TRANSITIONS = {
 
 def assign_styles(plans: list[dict]) -> None:
     """Pune `style` pe fiecare plan: prima variantă din fiecare tip e pentru artist, repetările primesc stiluri de fan page."""
-    seen: set = set()
     fan = 0
     for plan in plans:
         if plan["audio"] != "song":
             plan["style"] = "vhs"  # behind the scenes și bloopers: arată ca filmat cu camera de pe platou
-        elif plan["kind"] not in seen:
+        elif plan.get("role", "artist") == "artist":
             plan["style"] = ARTIST_STYLE.get(plan["kind"], "curat")
         else:
             plan["style"] = FAN_STYLES[fan % len(FAN_STYLES)]
             fan += 1
-        seen.add(plan["kind"])
 
 
 def transition(style: str, index: int) -> tuple[str | None, float]:

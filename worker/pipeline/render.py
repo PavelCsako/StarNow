@@ -10,11 +10,15 @@ Pașii (plan/tehnic.md → Pipeline-ul video):
 7. `scenes.destination` (folosite în clipuri → artist, restul → kit) și fișierele kitului (kits.py):
    kits/{campaign_id}/scenes/{scene_id}.mp4 și kits/{campaign_id}/snippet.mp3
 
-Stilurile (effects.py): prima variantă din fiecare tip e curată, variantele în plus au efecte (explozii,
-glitch, zoom pe beat, velocity). La final, cele mai bune `artist_clips` (după scor) merg pe contul artistului,
-restul la fan page-uri (`clips.audience`). Clipurile apar în aplicație pe rând, pe măsură ce sunt gata.
+Cine primește reel-ul (`clips.audience`), hotărât din plan (planner.plan_clips):
+- contul artistului (`artist_clips`): câte unul din fiecare tip (lip-sync, POV, teaser, challenge, countdown,
+  behind the scenes), montaj lustruit (curat, versuri pop, cinematic), durate 15–30 s, hook-ul principal;
+- fan page-urile: variantele în plus, bucle scurte de 7–11 s pe alt snippet, cu alt hook și efecte puternice
+  (drop, explozii, glitch, dream, pe beat, velocity).
+Un reel de artist care pică o verificare trece la fan page-uri. Clipurile apar în aplicație pe rând.
+Kitul (scenele brute pentru fan page-uri) se face DUPĂ ce jobul e marcat gata, ca notificarea să vină repede.
 
-Payload (opțional): {"max_clips": 14, "artist_clips": 5, "kinds": ["teaser", "lipsync"], "kit": true}
+Payload (opțional): {"max_clips": 8, "artist_clips": 4, "kinds": ["teaser", "lipsync"], "kit": true}
 """
 
 import json
@@ -23,8 +27,9 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from . import analyze, beats, checks, config, editor, effects, kits, llm, lyrics, media, planner, storage
 
-# Câte clipuri merg pe contul artistului (cele cu scorul cel mai mare); restul merg la fan page-uri
-ARTIST_CLIPS = 5
+# Câte clipuri merg pe contul artistului; restul merg la fan page-uri
+ARTIST_CLIPS = 4
+MAX_CLIPS = 8
 
 
 def _face_hints(campaign_id: str) -> dict:
@@ -78,10 +83,19 @@ def _update_audience(db, clip_id: str, audience: str, verificari: dict) -> None:
         db.table("clips").update({"checks": verificari}).eq("id", clip_id).execute()
 
 
-def run(db, job) -> None:
+def _audience_reason(plan: dict, style: str, audience: str, has_problems: bool) -> str:
+    if audience == "artist":
+        return "Montaj lustruit, câte unul din fiecare tip, durată potrivită pentru contul oficial"
+    if has_problems and plan.get("role") == "artist":
+        return "Are o problemă la verificări, așa că merge la fan page-uri, nu pe contul oficial"
+    return f"Variantă scurtă, bună de reluat, cu efecte ({effects.LABEL.get(style, style)}) pentru fan page-uri"
+
+
+def run(db, job):
     campaign_id = job["campaign_id"]
     payload = job.get("payload") or {}
-    max_clips = int(payload.get("max_clips", 14))
+    max_clips = int(payload.get("max_clips", MAX_CLIPS))
+    artist_n = int(payload.get("artist_clips", ARTIST_CLIPS))
 
     campaign = db.table("campaigns").select("*").eq("id", campaign_id).single().execute().data
     artist = db.table("artists").select("name").eq("id", campaign["artist_id"]).single().execute().data["name"]
@@ -100,7 +114,7 @@ def run(db, job) -> None:
     print(f"   piesa: {song.name if song else '—'} · {len(beat_list)} beat-uri · {len(song_words)} cuvinte cu timpi")
 
     plans = planner.plan_clips(scene_rows, snippets, beat_list, song_len, has_song=song is not None,
-                               max_clips=max_clips, kinds=payload.get("kinds"))
+                               max_clips=max_clips, kinds=payload.get("kinds"), artist_count=artist_n)
     if not plans:
         raise ValueError("Nu pot face niciun clip din scenele analizate (verifică piesa și filmările).")
     planner.schedule(plans, campaign.get("release_date"), campaign.get("days_before") or 10, campaign.get("days_after") or 10)
@@ -158,9 +172,11 @@ def run(db, job) -> None:
             file_song = storage.upload(db, "clips", info["song"], f"{campaign_id}/{clip_id}_song.mp4")
             file_nosong = storage.upload(db, "clips", info["nosong"], f"{campaign_id}/{clip_id}_nosong.mp4")
 
-            # până la final, artistul primește prima variantă din fiecare tip; la final decide scorul
-            audience = "fan" if plan.get("style") in effects.FAN_STYLES and plan.get("variant") else "artist"
+            audience = plan.get("role", "artist")
+            if audience == "artist" and verificari["probleme"]:
+                audience = "fan"  # pe contul artistului merg doar reel-urile fără probleme
             verificari["audience"] = audience
+            verificari["motiv_public"] = _audience_reason(plan, info["style"], audience, bool(verificari["probleme"]))
             row = {
                 "id": clip_id,
                 "campaign_id": campaign_id,
@@ -188,33 +204,20 @@ def run(db, job) -> None:
             print(f"   clip {plan['kind']:<9} {info['style']:<9} {plan['length']:5.1f} s · {len(plan['segments'])} cadre{lip} · "
                   f"{len(verificari['probleme'])} probleme · scor {scor} · {', '.join(motive[:2])}")
 
-    # Cine primește clipul: cele mai bune (scor) merg pe contul artistului, restul la fan page-uri
-    artist_n = int(payload.get("artist_clips", ARTIST_CLIPS))
-    ranked = sorted(rows, key=lambda r: -r["potential_score"])
-    top: set = set()
-    kinds_taken: set = set()
-    for r in ranked:  # întâi cel mai bun clip din fiecare tip, ca pe contul artistului să fie varietate
-        if len(top) < artist_n and r["kind"] not in kinds_taken:
-            top.add(r["id"])
-            kinds_taken.add(r["kind"])
-    for r in ranked:  # dacă au rămas locuri, următoarele după scor
-        if len(top) < artist_n:
-            top.add(r["id"])
     used = set()
     for r in rows:
-        audience = "artist" if r["id"] in top else "fan"
-        r["checks"]["audience"] = audience
-        _update_audience(db, r["id"], audience, r["checks"])
-        if audience == "artist":
+        if r["audience"] == "artist":
             used.update(seg["scene"]["id"] for seg in r["_plan"]["segments"])
-    print(f"   {len(top)} clipuri pentru artist, {len(rows) - len(top)} pentru fan page-uri")
+    n_artist = sum(1 for r in rows if r["audience"] == "artist")
+    print(f"   {n_artist} clipuri pentru artist, {len(rows) - n_artist} pentru fan page-uri")
 
     storage.remove(db, [f for c in old for f in (c.get("file_song"), c.get("file_nosong")) if f and f.startswith("clips/")])
     if old:
         db.table("clips").delete().in_("id", [c["id"] for c in old]).execute()
 
     kits.set_destinations(db, campaign_id, used)
+    _progress(db, job, f"gata: {len(rows)} clipuri · {n_artist} pentru artist, {len(rows) - n_artist} pentru fan page-uri")
     if payload.get("kit", True):
-        _progress(db, job, "kitul pentru fan page-uri")
-        kits.build(db, campaign, artist, scene_rows, used, folder, song, snippets, hints)
-    _progress(db, job, f"gata: {len(rows)} clipuri")
+        # main.run_job o rulează după ce jobul e marcat gata: notificarea nu mai așteaptă kitul
+        return lambda: kits.build(db, campaign, artist, scene_rows, used, folder, song, snippets, hints)
+    return None

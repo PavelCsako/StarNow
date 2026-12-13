@@ -24,6 +24,7 @@ export type ClipChecks = {
   stil?: string;
   efecte?: string[];
   motive?: string[];
+  motiv_public?: string;
 };
 
 // Stilurile de montaj (checks.stil).

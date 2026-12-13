@@ -16,6 +16,7 @@ from . import config, editor, media, storage
 SNIPPET_PREFERENCE = ["chorus", "hook", "drop", "verse"]
 SNIPPET_LEN = (15.0, 30.0)
 SCENE_MAX = 15.0  # o scenă din kit are cel mult 15 secunde
+KIT_MAX = 12  # câte scene intră în kit
 
 
 def set_destinations(db, campaign_id: str, used_ids: set) -> None:
@@ -48,7 +49,9 @@ def build(db, campaign: dict, artist: str, scene_rows: list[dict], used_ids: set
     meta = f"StarNow kit · {artist} — {campaign['song_title']}"
 
     paths = []
-    kit_scenes = [s for s in scene_rows if s["id"] not in used_ids]
+    # cele mai lungi scene nefolosite, cel mult KIT_MAX (o filmare lungă ar da sute de scene)
+    kit_scenes = sorted((s for s in scene_rows if s["id"] not in used_ids),
+                        key=lambda s: -(float(s["end_s"]) - float(s["start_s"])))[:KIT_MAX]
     for scene in kit_scenes:
         src = folder / scene["source_file"]
         start = float(scene["start_s"])

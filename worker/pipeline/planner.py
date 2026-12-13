@@ -256,17 +256,23 @@ def original_audio(kind: str, scenes: list[dict], used: dict) -> dict | None:
 
 
 def plan_clips(scenes: list[dict], snippets: list[dict], beat_list: list[float], song_len: float,
-               has_song: bool, max_clips: int = 6, kinds: list[str] | None = None) -> list[dict]:
-    order = [k for k in (kinds or ORDER) if k in KINDS]
-    if not kinds:  # dacă mai e loc, mai facem variante (pentru fan page-uri) din tipurile care merg
-        order += FAN_ORDER
+               has_song: bool, max_clips: int = 6, kinds: list[str] | None = None,
+               artist_count: int | None = None) -> list[dict]:
+    """Întâi clipurile pentru contul artistului (`artist_count`, câte unul din fiecare tip, montaj curat),
+    apoi variantele pentru fan page-uri (bucle scurte, alt snippet, alt hook, efecte), până la `max_clips`.
+    Fiecare plan primește `role`: artist | fan (effects.assign_styles alege stilul după el)."""
+    base = [k for k in (kinds or ORDER) if k in KINDS]
+    artist_count = max_clips if artist_count is None else max(1, min(artist_count, max_clips))
+    order = [(k, "artist") for k in base] + [(k, "fan") for k in ([] if kinds else FAN_ORDER)]
     used: dict = {}
     made: dict = {}  # câte variante am făcut din fiecare tip
     plans = []
     any_synced = any(s.get("song_offset_s") is not None for s in scenes)
-    for kind in order:
+    for kind, role in order:
         if len(plans) >= max_clips:
             break
+        if role == "artist" and sum(1 for p in plans if p["role"] == "artist") >= artist_count:
+            continue
         rule = KINDS[kind]
         if rule["audio"] == "original":
             if kind in {p["kind"] for p in plans}:
@@ -285,6 +291,7 @@ def plan_clips(scenes: list[dict], snippets: list[dict], beat_list: list[float],
         if plan is None:
             continue
         plan["variant"] = made.get(kind, 0)
+        plan["role"] = role if rule["audio"] == "song" else "artist"  # behind the scenes: pe contul artistului
         made[kind] = made.get(kind, 0) + 1
         for seg in plan["segments"]:
             used[seg["scene"]["id"]] = used.get(seg["scene"]["id"], 0) + 1

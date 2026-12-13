@@ -227,6 +227,7 @@ export function NewReels() {
         <>
           <ReelSection
             title="Pentru contul tău"
+            hint="Montaje lustruite, câte unul din fiecare tip (POV, teaser, challenge, countdown), cu hook-ul principal și fără probleme la verificări."
             empty="Niciun reel din ultimul montaj pe contul tău. Poți lua unul de la fan page-uri."
             clips={batch.artist}
             onMove={(clip, next) => void moveClip(clip, next)}
@@ -234,6 +235,7 @@ export function NewReels() {
           <ReelSection
             title="Pentru fan page-uri"
             fan
+            hint="Variante scurte, bune de reluat, pe alt fragment din piesă, cu alt hook și efecte puternice: drop, explozii, glitch, pe beat."
             empty="Niciun reel din ultimul montaj pentru fan page-uri. Poți da unul mai departe de pe contul tău."
             clips={batch.fan}
             onMove={(clip, next) => void moveClip(clip, next)}
@@ -297,12 +299,14 @@ function EmptyState({
 
 function ReelSection({
   title,
+  hint,
   fan,
   empty,
   clips,
   onMove,
 }: {
   title: string;
+  hint: string;
   fan?: boolean;
   empty: string;
   clips: ClipRow[];
@@ -321,6 +325,7 @@ function ReelSection({
           {clips.length}
         </span>
       </h2>
+      <p className="-mt-1 max-w-3xl text-sm text-muted-foreground">{hint}</p>
       {clips.length === 0 ? (
         <p className="rounded-[20px] border border-line bg-card p-4 text-sm text-muted-foreground">{empty}</p>
       ) : (
@@ -361,6 +366,9 @@ function ReelCard({ clip, onMove }: { clip: ClipRow; onMove: (next: ClipAudience
             </Badge>
           )}
         </div>
+        {checks.motiv_public && (
+          <p className={cn("text-xs font-medium", forFans ? "text-fan" : "text-brand")}>{checks.motiv_public}</p>
+        )}
         {reasons.length > 0 && (
           <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
             {reasons.map((reason) => (

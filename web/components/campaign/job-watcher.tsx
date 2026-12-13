@@ -32,7 +32,12 @@ function fetchClipCounts(campaignId: string): Promise<{ artist: number; fan: num
   if (!supabase) return Promise.resolve({ artist: 0, fan: 0 });
   return Promise.resolve(supabase.from("clips").select("*").eq("campaign_id", campaignId)).then(
     ({ data }) => {
-      const clips = (data ?? []) as Clip[];
+      // doar reel-urile făcute de AI la ultimul montaj (au `checks.stil`), nu clipurile demo sau cele vechi
+      const all = ((data ?? []) as Clip[]).filter(
+        (c) => typeof (c.checks as Record<string, unknown> | null)?.stil === "string",
+      );
+      const newest = Math.max(0, ...all.map((c) => Date.parse(c.created_at)));
+      const clips = all.filter((c) => newest - Date.parse(c.created_at) < 15 * 60 * 1000);
       const fan = clips.filter((c) => clipAudience(c) === "fan").length;
       return { artist: clips.length - fan, fan };
     },

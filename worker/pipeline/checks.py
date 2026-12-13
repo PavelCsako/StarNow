@@ -52,7 +52,7 @@ def verifica_clip(path: Path, kind: str, cu_sunet: bool = True) -> list[str]:
         probleme.append(f"codec video {video.get('codec_name')}, trebuie H.264")
     if abs(_fps(video) - 30) > 0.5:
         probleme.append(f"{_fps(video):.1f} fps, trebuie 30")
-    if not minim - 0.3 <= durata <= maxim + 0.3:
+    if not minim - 1.0 <= durata <= maxim + 0.3:  # o secundă toleranță: tăietura se aliniază pe beat
         probleme.append(f"durată {durata:.1f} s, recomandat {minim}–{maxim} s pentru {kind}")
     if durata > MAX_DURATA:
         probleme.append(f"durată {durata:.1f} s, peste {MAX_DURATA} s")

@@ -59,9 +59,14 @@ def run_job(db, job) -> bool:
         handler = HANDLERS.get(job["type"])
         if handler is None:
             raise ValueError(f"Tip de job necunoscut: {job['type']}")
-        handler(db, job)
+        after = handler(db, job)
         set_job(db, job["id"], status="done", finished_at=now())
         print(f"   gata în {time.time() - started:.0f} s: {job['id']}")
+        if callable(after):  # ce nu trebuie să întârzie notificarea (ex. kitul pentru fan page-uri)
+            try:
+                after()
+            except Exception:
+                traceback.print_exc()
         return True
     except Exception as exc:  # eroarea ajunge în tabelă, ca s-o vadă și aplicația web
         traceback.print_exc()

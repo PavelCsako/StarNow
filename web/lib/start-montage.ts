@@ -3,7 +3,7 @@ import { listFiles } from "@/lib/storage";
 import { supabase } from "@/lib/supabase";
 
 /** Câte reel-uri face un montaj: 14 în total, dintre care 5 pentru contul artistului. */
-export const RENDER_PAYLOAD = { max_clips: 14, artist_clips: 5 } as const;
+export const RENDER_PAYLOAD = { max_clips: 8, artist_clips: 4 } as const;
 
 /**
  * Pornește montajul complet al campaniei: întâi analiza filmărilor, apoi generarea reel-urilor.
