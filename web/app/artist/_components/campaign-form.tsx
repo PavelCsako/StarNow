@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, FileAudio, FileVideo, HardDrive, Loader2, Sparkles, Trash2, Upload } from "lucide-react";
+import { CheckCircle2, FileAudio, FileVideo, HardDrive, Loader2, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { DEMO_ARTIST_ID } from "@/lib/demo";
 import { newId } from "@/lib/id";
+import { adminFetch } from "@/lib/accounts";
 import { startMontage } from "@/lib/start-montage";
 import { fileExtension, listFiles, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, safeFileName, uploadWithProgress } from "@/lib/storage";
 import { formatBytes, formatSeconds } from "@/lib/format";
@@ -87,6 +88,17 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
       cancelled = true;
     };
   }, [editing]);
+
+  async function removeStored(name: string) {
+    if (!editing) return;
+    try {
+      await adminFetch("/api/footage", { method: "DELETE", body: JSON.stringify({ campaignId: editing.id, name }) });
+      setStored((s) => (s ? { ...s, footage: s.footage.filter((f) => f.name !== name) } : s));
+      toast.success("Filmarea a fost scoasă", { description: "Nu mai intră în montajele următoare." });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Nu am putut scoate filmarea. Încearcă din nou.");
+    }
+  }
 
   function updateItem(key: string, patch: Partial<FootageItem>) {
     setFootage((items) => items.map((item) => (item.key === key ? { ...item, ...patch } : item)));
@@ -372,8 +384,17 @@ function CampaignFormFields({ mode, editing }: { mode: "new" | "edit"; editing: 
               <p className="text-xs font-medium text-muted-foreground">Deja încărcate ({stored.footage.length})</p>
               <div className="flex flex-wrap gap-1.5">
                 {stored.footage.map((f) => (
-                  <Badge key={f.name} variant="secondary">
+                  <Badge key={f.name} variant="secondary" className="gap-1 pr-1">
                     {f.name} · {formatBytes(f.size)}
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void removeStored(f.name)}
+                      aria-label={`Scoate filmarea ${f.name}`}
+                      className="rounded-full p-0.5 hover:bg-foreground/10 disabled:opacity-50"
+                    >
+                      <X className="size-3" aria-hidden />
+                    </button>
                   </Badge>
                 ))}
               </div>

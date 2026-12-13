@@ -47,6 +47,15 @@ def fetch_inputs(db, campaign: dict, folder: Path) -> int:
     for name, size in storage.list_files(db, "raw", f"{campaign_id}/filmari").items():
         if Path(name).suffix.lower() in config.VIDEO_EXT:
             wanted.append((f"raw/{campaign_id}/filmari/{name}", folder / name, size))
+    # Filmările scoase din aplicație dispar și de aici (doar cele descărcate de worker, nu cele puse de mână)
+    marker = folder / ".din_aplicatie.json"
+    previous = set(json.loads(marker.read_text(encoding="utf-8"))) if marker.exists() else set()
+    current = {local.name for remote, local, _ in wanted if "/filmari/" in remote}
+    for name in previous - current:
+        stale = folder / name
+        if stale.exists():
+            stale.unlink()
+            print(f"   scot filmarea ștearsă din aplicație: {name}")
     fetched = 0
     for remote, local, size in wanted:
         if local.exists() and (not size or local.stat().st_size == size):
@@ -54,6 +63,7 @@ def fetch_inputs(db, campaign: dict, folder: Path) -> int:
         print(f"   descarc din aplicație: {remote} ({size / 1e6:.1f} MB)")
         storage.download(db, remote, local)
         fetched += 1
+    marker.write_text(json.dumps(sorted(current)), encoding="utf-8")
     return fetched
 
 
