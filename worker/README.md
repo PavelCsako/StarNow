@@ -42,15 +42,20 @@ Worker-ul ia numele artistului și al piesei din baza de date, deci merge la fel
 
 Jobul `render` face implicit 14 reel-uri. Prima variantă din fiecare tip e curată, iar variantele în plus sunt bucle scurte (7–11 s) pe alte bucăți din piesă, cu alt hook și alt stil (`pipeline/effects.py`). Totul e din FFmpeg și ASS, fără fișiere descărcate:
 
-| Stil | Ce face |
-|---|---|
-| curat | zoom discret pe măsură, flash la refren, versuri karaoke |
-| pop | zoom pe beat, versuri cuvânt cu cuvânt care „sar” |
-| beat | zoom puternic pe fiecare beat, flash la fiecare tăietură, versuri 3D |
-| glitch | RGB split și purici pe beat, tremur |
-| boom | explozii de lumină pe începutul măsurilor, flash, tremur, cuvântul cântat uriaș |
-| velocity | tremur, blur de viteză și zoom pe beat |
-| natural | behind the scenes și bloopers, fără efecte |
+| Stil | Pentru | Ce face |
+|---|---|---|
+| curat | artist | zoom discret, tranziții „morph” (dizolvare), versuri karaoke |
+| pop | artist | zoom pe beat, tranziții care alunecă, versuri cuvânt cu cuvânt care „sar” |
+| cinematic | artist (POV) | împingere lentă în cadru, benzi de film, culori teal & orange, grăunte |
+| drop | fan page | întunecat și blurat, 3-2-1 pe beat, apoi drop cu explozie, flash și strobe |
+| boom | fan page | explozii de lumină pe începutul măsurilor, cuvântul cântat uriaș |
+| glitch | fan page | RGB split, purici, tremur, tranziții pixelate |
+| dream | fan page | urme de lumină, strălucire, tranziții radiale |
+| beat | fan page | zoom puternic pe fiecare beat, flash la tăieturi, versuri 3D |
+| velocity | fan page | tremur, blur de viteză, tranziții cu blur de mișcare |
+| vhs | behind the scenes, bloopers | cameră video: REC care clipește, timecode, colțuri de vizor, linii VHS |
+
+Tranzițiile (`xfade`) cad pe tăieturi, care sunt pe beat; durata și sincronizarea cu piesa rămân aceleași. Clipurile se randează câte 3 deodată (`RENDER_PARALLEL`). Pe clip nu mai apar implicit „Editat cu AI” (rămâne în descriere) și linia cu artistul și titlul (`AI_LABEL_ON_VIDEO`, `TITLE_ON_VIDEO`).
 
 Scorul de potențial (`checks.scor_viral`) ține cont de:
 - hook-ul din primele 2 s

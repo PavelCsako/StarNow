@@ -19,6 +19,7 @@ Payload (opțional): {"max_clips": 14, "artist_clips": 5, "kinds": ["teaser", "l
 
 import json
 import uuid
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from . import analyze, beats, checks, config, editor, effects, kits, llm, lyrics, media, planner, storage
 
@@ -111,8 +112,10 @@ def run(db, job) -> None:
     work = config.OUTPUT_DIR / campaign_id / "clips"
     hints = _face_hints(campaign_id)
     rows = []
-    for n, plan in enumerate(plans, start=1):
-        _progress(db, job, f"clip {n}/{len(plans)} · {plan['kind']} · {effects.LABEL[plan['style']]}")
+    # Textele întâi (rapid), apoi montajele în paralel: câte RENDER_PARALLEL procese FFmpeg deodată.
+    # Fiecare clip intră în aplicație imediat ce e gata, în ordinea în care se termină.
+    jobs = []
+    for plan in plans:
         clip_id = str(uuid.uuid4())
         main_id = planner.main_scene_id(plan)
         main_scene = next((s for s in scene_rows if s["id"] == main_id), None)
@@ -123,6 +126,10 @@ def run(db, job) -> None:
                                 lyrics_line=" ".join(w["w"] for w in window[:12]) or None)
         hooks = texts["hooks"] or []
         hook = hooks[plan.get("variant", 0) % len(hooks)] if hooks else None  # variantele iau alt hook
+        jobs.append((plan, clip_id, main_id, texts, hook))
+
+    def make(item):
+        plan, clip_id, main_id, texts, hook = item
         info = editor.render_clip(
             plan, folder, song, work, clip_id, hook=hook,
             title=f"{artist} — {title}" if config.TITLE_ON_VIDEO else None, song_words=song_words,
@@ -137,37 +144,47 @@ def run(db, job) -> None:
         scor, motive = checks.scor_viral(plan, info, verificari["probleme"], _energy(plan), _face_ratio(plan, hints),
                                          effects.POLISH.get(info["style"], 0))
         verificari.update({"stil": info["style"], "efecte": info["effects"], "motive": motive})
-        file_song = storage.upload(db, "clips", info["song"], f"{campaign_id}/{clip_id}_song.mp4")
-        file_nosong = storage.upload(db, "clips", info["nosong"], f"{campaign_id}/{clip_id}_nosong.mp4")
+        return info, verificari, scor, motive, media.duration(info["song"])
 
-        # până la final, artistul primește prima variantă din fiecare tip; la final decide scorul
-        audience = "fan" if info["style"] in effects.FAN_STYLES else "artist"
-        verificari["audience"] = audience
-        row = {
-            "id": clip_id,
-            "campaign_id": campaign_id,
-            "scene_id": main_id,
-            "snippet_id": plan["snippet"]["id"] if plan["snippet"] else None,
-            "kind": plan["kind"],
-            "phase": plan["phase"],
-            "file_song": file_song,
-            "file_nosong": file_nosong,
-            "duration_s": round(media.duration(info["song"]), 2),
-            "caption": texts["caption"],
-            "hashtags": texts["hashtags"][:5],
-            "hooks": texts["hooks"],
-            "status": "draft",
-            "potential_score": scor,
-            "checks": verificari,
-            "scheduled_at": plan.get("scheduled_at"),
-            "audience": audience,
-        }
-        _insert_clip(db, row)  # clipul apare în aplicație imediat, nu abia la final
-        row["_plan"] = plan
-        rows.append(row)
-        lip = f", lip-sync {round(plan['lipsync_ratio'] * 100)}%" if plan["lipsync_ratio"] is not None else ""
-        print(f"   clip {plan['kind']:<9} {info['style']:<8} {plan['length']:5.1f} s · {len(plan['segments'])} cadre{lip} · "
-              f"{len(verificari['probleme'])} probleme · scor {scor} · {', '.join(motive[:2])}")
+    rows = []
+    _progress(db, job, f"montaj: 0/{len(jobs)} clipuri")
+    with ThreadPoolExecutor(max_workers=max(1, config.RENDER_PARALLEL)) as pool:
+        futures = {pool.submit(make, item): item for item in jobs}
+        for fut in as_completed(futures):
+            plan, clip_id, main_id, texts, hook = futures[fut]
+            info, verificari, scor, motive, durata = fut.result()
+            file_song = storage.upload(db, "clips", info["song"], f"{campaign_id}/{clip_id}_song.mp4")
+            file_nosong = storage.upload(db, "clips", info["nosong"], f"{campaign_id}/{clip_id}_nosong.mp4")
+
+            # până la final, artistul primește prima variantă din fiecare tip; la final decide scorul
+            audience = "fan" if plan.get("style") in effects.FAN_STYLES and plan.get("variant") else "artist"
+            verificari["audience"] = audience
+            row = {
+                "id": clip_id,
+                "campaign_id": campaign_id,
+                "scene_id": main_id,
+                "snippet_id": plan["snippet"]["id"] if plan["snippet"] else None,
+                "kind": plan["kind"],
+                "phase": plan["phase"],
+                "file_song": file_song,
+                "file_nosong": file_nosong,
+                "duration_s": round(durata, 2),
+                "caption": texts["caption"],
+                "hashtags": texts["hashtags"][:5],
+                "hooks": texts["hooks"],
+                "status": "draft",
+                "potential_score": scor,
+                "checks": verificari,
+                "scheduled_at": plan.get("scheduled_at"),
+                "audience": audience,
+            }
+            _insert_clip(db, row)  # clipul apare în aplicație imediat, nu abia la final
+            row["_plan"] = plan
+            rows.append(row)
+            _progress(db, job, f"montaj: {len(rows)}/{len(jobs)} clipuri · ultimul: {plan['kind']} · {effects.LABEL[info['style']]}")
+            lip = f", lip-sync {round(plan['lipsync_ratio'] * 100)}%" if plan["lipsync_ratio"] is not None else ""
+            print(f"   clip {plan['kind']:<9} {info['style']:<9} {plan['length']:5.1f} s · {len(plan['segments'])} cadre{lip} · "
+                  f"{len(verificari['probleme'])} probleme · scor {scor} · {', '.join(motive[:2])}")
 
     # Cine primește clipul: cele mai bune (scor) merg pe contul artistului, restul la fan page-uri
     artist_n = int(payload.get("artist_clips", ARTIST_CLIPS))

@@ -9,11 +9,13 @@ Varianta `_nosong` se face din varianta `_song` fără re-encodare (doar scoatem
 
 import json
 import shutil
+import threading
 from pathlib import Path
 
 from . import config, effects, lyrics, media, scenes as scenes_mod, subtitles
 
 _face_cache: dict | None = None
+_face_lock = threading.Lock()
 
 
 def _face_cache_file() -> Path:
@@ -22,7 +24,7 @@ def _face_cache_file() -> Path:
 
 UNKNOWN = "necunoscut"
 # H.264 1080×1920 la 30 fps. Plafonul de 6 Mbit/s ține și un clip de 45 s sub limita de 50 MB din Storage.
-VIDEO_ARGS = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-maxrate", "6M", "-bufsize", "12M",
+VIDEO_ARGS = ["-c:v", "libx264", "-preset", "superfast", "-crf", "20", "-maxrate", "6M", "-bufsize", "12M",
               "-r", str(config.FPS), "-pix_fmt", "yuv420p",
               "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
 
@@ -30,17 +32,18 @@ VIDEO_ARGS = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-maxrate"
 def face_x(src: Path, start: float, dur: float) -> float | None:
     """Poziția feței pe orizontală (0–1) în bucata [start, start + dur], cu cache pe disc."""
     global _face_cache
-    if _face_cache is None:
-        f = _face_cache_file()
-        _face_cache = json.loads(f.read_text()) if f.exists() else {}
-    key = f"{Path(src).name}|{Path(src).stat().st_mtime:.0f}|{start:.2f}|{dur:.2f}"
-    if key not in _face_cache:
-        frames_dir = config.OUTPUT_DIR / "cache" / "frames"
-        frames = scenes_mod.extract_frames(src, start, start + dur, count=3, folder=frames_dir)
-        _face_cache[key] = scenes_mod.analyze_frames(frames).get("face_x")
-        _face_cache_file().parent.mkdir(parents=True, exist_ok=True)
-        _face_cache_file().write_text(json.dumps(_face_cache))
-    return _face_cache[key]
+    with _face_lock:  # clipurile se randează în paralel (render.py): un singur fir citește și scrie cache-ul
+        if _face_cache is None:
+            f = _face_cache_file()
+            _face_cache = json.loads(f.read_text()) if f.exists() else {}
+        key = f"{Path(src).name}|{Path(src).stat().st_mtime:.0f}|{start:.2f}|{dur:.2f}"
+        if key not in _face_cache:
+            frames_dir = config.OUTPUT_DIR / "cache" / "frames" / key.replace("|", "_").replace(" ", "_")
+            frames = scenes_mod.extract_frames(src, start, start + dur, count=3, folder=frames_dir)
+            _face_cache[key] = scenes_mod.analyze_frames(frames).get("face_x")
+            _face_cache_file().parent.mkdir(parents=True, exist_ok=True)
+            _face_cache_file().write_text(json.dumps(_face_cache))
+        return _face_cache[key]
 
 
 _hdr_warned = False
@@ -128,8 +131,8 @@ def render_clip(plan: dict, folder: Path, song: Path | None, work_dir: Path, cli
     for seg in segments[:-1]:
         acc += seg["dur"]
         cuts.append(round(acc, 3))
-    if plan["audio"] != "song":
-        style = "natural"
+    if plan["audio"] != "song" and style not in effects.ORIGINAL_STYLES:
+        style = "vhs"
     fx_graph, fx_info = effects.video_graph(style, beats_rel, cuts, length)
     impacts = []
     for at in fx_info["bursts"]:  # la fiecare explozie, cuvântul cântat atunci (sau cel mai apropiat după)
@@ -139,15 +142,23 @@ def render_clip(plan: dict, folder: Path, song: Path | None, work_dir: Path, cli
 
     ass = work_dir / f"{clip_id}.ass"
     has_text = subtitles.build(ass, length, hook=hook, title=title, lyrics_words=clip_lyrics, speech_words=speech,
-                               lyric_style=effects.LYRICS.get(fx_info["style"], "karaoke"), impacts=impacts)
+                               lyric_style=effects.LYRICS.get(fx_info["style"], "karaoke"), impacts=impacts,
+                               extras=fx_info.get("ass"))
 
     # ── comanda FFmpeg ──
     cmd = [media.FFMPEG, "-y", "-loglevel", "error", "-nostdin"]
     filters, crops, audio_labels = [], [], []
     n = len(segments)
+    # Tranzițiile (xfade) pe tăieturi: fiecare cadru, în afară de ultimul, ține cu `tr` secunde mai mult,
+    # iar tranziția începe exact pe tăietură, deci durata totală și sincronizarea cu piesa rămân aceleași.
+    tr_name, tr = effects.transition(fx_info["style"], 0)
+    if n > 1 and tr_name:
+        tr = min(tr, min(seg["dur"] for seg in segments) / 3)
+    if n < 2 or not tr_name or tr < 0.08:
+        tr = 0.0
     for i, seg in enumerate(segments):
         src = folder / seg["scene"]["source_file"]
-        cmd += ["-ss", f"{seg['src_start']:.3f}", "-t", f"{seg['dur'] + 0.5:.3f}", "-i", str(src)]
+        cmd += ["-ss", f"{seg['src_start']:.3f}", "-t", f"{seg['dur'] + tr + 0.5:.3f}", "-i", str(src)]
     for i, seg in enumerate(segments):
         src = folder / seg["scene"]["source_file"]
         face = face_hints.get(f"{seg['scene']['source_file']}@{float(seg['scene']['start_s']):.2f}", UNKNOWN)
@@ -155,9 +166,19 @@ def render_clip(plan: dict, folder: Path, song: Path | None, work_dir: Path, cli
         crops.append(used)
         filters.append(
             f"[{i}:v]{chain},fps={config.FPS},setsar=1,tpad=stop_mode=clone:stop_duration=1,"
-            f"trim=duration={seg['dur']:.3f},setpts=PTS-STARTPTS,format=yuv420p[v{i}]"
+            f"trim=duration={seg['dur'] + (tr if i < n - 1 else 0):.3f},setpts=PTS-STARTPTS,format=yuv420p[v{i}]"
         )
-    filters.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[vc]")
+    if tr:
+        current, offset = "v0", 0.0
+        for i in range(1, n):
+            offset += segments[i - 1]["dur"]
+            name, _ = effects.transition(fx_info["style"], i - 1)
+            nxt = "vc" if i == n - 1 else f"x{i}"
+            filters.append(f"[{current}][v{i}]xfade=transition={name}:duration={tr:.3f}:offset={offset:.3f}[{nxt}]")
+            current = nxt
+        fx_info["effects"] = fx_info["effects"] + ["tranziții între cadre"]
+    else:
+        filters.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[vc]")
     filters += fx_graph
     filters.append(f"[vfx]subtitles={ass.name}[vout]" if has_text else "[vfx]null[vout]")
 

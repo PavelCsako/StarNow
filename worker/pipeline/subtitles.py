@@ -182,7 +182,7 @@ def impact_events(impacts: list[tuple[float, str]], clip_len: float) -> list[str
 def build(path: Path, clip_len: float, hook: str | None = None, title: str | None = None,
           lyrics_words: list[dict] | None = None, speech_words: list[dict] | None = None,
           ai_label: bool | None = None, lyric_style: str = "karaoke",
-          impacts: list[tuple[float, str]] | None = None) -> bool:
+          impacts: list[tuple[float, str]] | None = None, extras: list[str] | None = None) -> bool:
     """Scrie fișierul ASS. Returnează False dacă n-ar fi niciun text pe clip.
 
     `lyric_style`: karaoke (jos, cuvântul cântat se colorează) | pop (cuvânt cu cuvânt, în centru) | 3d.
@@ -203,6 +203,8 @@ def build(path: Path, clip_len: float, hook: str | None = None, title: str | Non
             events += karaoke_events(words, clip_len)
     if impacts:
         events += impact_events(impacts, clip_len)
+    if extras:  # rânduri gata făcute de effects.py (REC, timecode, 3-2-1)
+        events += extras
     if speech_words:
         events += speech_events(speech_words, clip_len)
     if config.AI_LABEL_ON_VIDEO if ai_label is None else ai_label:
