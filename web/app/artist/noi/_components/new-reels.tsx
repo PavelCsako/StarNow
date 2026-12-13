@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeftRight, ArrowRight, Download, Loader2, Sparkles, Upload, Wand2 } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Download, Loader2, Sparkles, Trash2, Upload, Wand2 } from "lucide-react";
+import { adminFetch } from "@/lib/accounts";
 import { fetchMontageReadiness, startMontage, type MontageReadiness } from "@/lib/start-montage";
 import { supabase } from "@/lib/supabase";
 import { clipAudience, type ClipAudience } from "@/lib/types";
@@ -72,6 +73,32 @@ export function NewReels() {
   const [job, setJob] = useState<ActiveJob>({ active: false, progress: null });
   const [readiness, setReadiness] = useState<MontageReadiness | null>(null);
   const [starting, setStarting] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+
+  async function clearGenerated() {
+    if (!campaign) return;
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
+    setClearing(true);
+    try {
+      const res = await adminFetch<{ removed: number }>("/api/clips/generated", {
+        method: "DELETE",
+        body: JSON.stringify({ campaignId: campaign.id }),
+      });
+      setClips((list) =>
+        list ? list.filter((c) => typeof (c.checks as Record<string, unknown> | null)?.stil !== "string") : list,
+      );
+      toast.success(res.removed ? `Am șters ${res.removed} reel-uri` : "Nu era niciun reel de șters");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Nu am putut șterge reel-urile. Încearcă din nou.");
+    } finally {
+      setClearing(false);
+      setConfirmClear(false);
+    }
+  }
 
   useEffect(() => {
     if (!campaign) return;
@@ -185,12 +212,26 @@ export function NewReels() {
                 : "Încă nu ai niciun montaj pentru campania asta."}
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          {batch && !job.active && (
+            <Button
+              size="sm"
+              variant={confirmClear ? "destructive" : "outline"}
+              disabled={clearing}
+              onClick={() => void clearGenerated()}
+              onBlur={() => setConfirmClear(false)}
+            >
+              {clearing ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Trash2 data-icon="inline-start" />}
+              {confirmClear ? "Sigur? Apasă din nou" : "Șterge reel-urile generate"}
+            </Button>
+          )}
         <Button asChild size="sm" variant="outline">
           <Link href="/artist/clipuri">
             Toate clipurile
             <ArrowRight data-icon="inline-end" />
           </Link>
         </Button>
+        </div>
       </header>
 
       {job.active && (
