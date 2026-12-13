@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { askNotificationPermission } from "@/components/campaign/job-watcher";
 import { CheckCircle2, Circle, Loader2, Sparkles, Wand2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { listFiles } from "@/lib/storage";
@@ -64,7 +65,6 @@ export function CampaignOverview() {
   const [data, setData] = useState<Overview | null>(null);
   const [busy, setBusy] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
-  const lastJobsKey = useRef("");
 
   const load = useCallback(async () => {
     if (!campaign) return;
@@ -91,24 +91,12 @@ export function CampaignOverview() {
     return () => window.clearInterval(timer);
   }, [activeJobs, load]);
 
-  // Anunță când un job se termină.
-  useEffect(() => {
-    if (!data) return;
-    const key = data.jobs.map((j) => `${j.id}:${j.status}`).join("|");
-    if (lastJobsKey.current && key !== lastJobsKey.current) {
-      for (const job of data.jobs) {
-        if (!lastJobsKey.current.includes(`${job.id}:${job.status}`)) {
-          if (job.status === "done") toast.success(`${JOB_LABEL[job.type]}: gata`);
-          if (job.status === "failed") toast.error(`${JOB_LABEL[job.type]}: a eșuat`, { description: job.error ?? undefined });
-        }
-      }
-    }
-    lastJobsKey.current = key;
-  }, [data]);
+  // Notificările de final (cu butonul „Vezi reel-urile”) le dă JobWatcher, montat în antetul secțiunii artistului.
 
   async function addJobs(types: ("analyze" | "render")[]) {
     if (!supabase || !campaign) return;
     setBusy(true);
+    askNotificationPermission(); // ca notificarea „Reel-urile sunt gata” să apară și când fereastra e în spate
     // Câte un insert pe rând, ca `created_at` să păstreze ordinea (worker-ul ia joburile după created_at).
     for (const type of types) {
       const { error } = await supabase

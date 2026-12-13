@@ -7,6 +7,7 @@ import { AUTH_REQUIRED, useAuth } from "@/components/auth/auth-provider";
 import { useArtistScope } from "@/components/auth/use-artist-scope";
 import { CampaignProvider, useCampaign } from "@/components/campaign/campaign-context";
 import { CampaignSelect } from "@/components/campaign/campaign-select";
+import { JobWatcher } from "@/components/campaign/job-watcher";
 import { ArtistBadge, SectionHeader } from "@/components/layout/section-header";
 
 // Drop-ul e la manager; artistul face videoclipurile și își vede rezultatele (Acasă și Rezultate).
@@ -24,6 +25,7 @@ const TABS = [
 export function ArtistShell({ children }: { children: React.ReactNode }) {
   return (
     <CampaignProvider>
+      <JobWatcher />
       <div className="flex min-h-full flex-col">
         <Header />
         <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 sm:py-8">{children}</main>
